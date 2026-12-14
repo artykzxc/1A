@@ -7,10 +7,12 @@ export function initSoundStudio(audio, studio, onMode) {
     const mode = studio.querySelector('#studio-mode');
     const details = studio.closest('details');
     const samples = new Uint8Array(256);
-    let frame = 0, until = 0;
+    let frame = 0, until = 0, lastDraw = 0;
     function stopMeter() { cancelAnimationFrame(frame); frame = 0; ctx?.clearRect(0,0,canvas.width,canvas.height); }
     function draw(now) {
         if (!ctx || !audio.analyser || audio.quietAudio() || motionOff() || !details?.open || now >= until) { stopMeter(); return; }
+        if (now - lastDraw < 33) { frame = requestAnimationFrame(draw); return; }
+        lastDraw = now;
         audio.analyser.getByteTimeDomainData(samples);
         ctx.clearRect(0,0,canvas.width,canvas.height);
         ctx.strokeStyle = getComputedStyle(studio).getPropertyValue('--acc').trim() || '#aaa';
@@ -28,11 +30,11 @@ export function initSoundStudio(audio, studio, onMode) {
         if (!button) return;
         if (audio.quietAudio()) { status.textContent = 'Включите звук и установите громкость выше нуля.'; return; }
         audio.stopAudio(); stopMeter();
-        if (!audio.sfx(button.dataset.soundPreview)) return;
+        if (!audio.sfx(button.dataset.soundPreview, undefined, true)) return;
         status.textContent = 'Прослушивание: ' + button.textContent;
         until = performance.now()+2500;
         if (!motionOff()) frame = requestAnimationFrame(draw);
     });
     document.addEventListener('visibilitychange', () => { if(document.hidden) stopMeter(); });
-    details?.addEventListener('toggle', () => { if(!details.open) stopMeter(); });
+    details?.addEventListener('toggle', () => { if(!details.open) { stopMeter(); } });
 }

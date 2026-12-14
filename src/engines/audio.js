@@ -11,6 +11,20 @@ export function createAudioEngine(storage) {
             hapticsEnabled = storage.getItem("pi-haptics") !== "0";
         } catch (_) {}
         const audioNodes = new Set();
+        let idleTimer = 0;
+        const voiceLimit = () => (navigator.hardwareConcurrency || 4) <= 4 ? 8 : 12;
+        function scheduleIdle() {
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => {
+                if (!audioNodes.size && actx?.state === 'running') actx.suspend().catch(() => {});
+            }, 20000);
+        }
+        function suspendAudio() {
+            clearTimeout(idleTimer);
+            stopAudio();
+            if (actx?.state === 'running') actx.suspend().catch(() => {});
+        }
+        document.addEventListener('visibilitychange', () => { if (document.hidden) suspendAudio(); });
         const lastSfx = new Map();
         function quietAudio() { return document.hidden || soundMode === "off" || audioVolume === 0; }
         function updateAudioGain() {
@@ -19,12 +33,13 @@ export function createAudioEngine(storage) {
         function trackAudio(nodes, sources) {
             const entry = {nodes, sources}; audioNodes.add(entry);
             let remaining = sources.length;
-            const cleanup = () => { if (--remaining > 0) return; nodes.forEach(n => {try {n.disconnect()} catch (_) {}}); audioNodes.delete(entry); };
+            const cleanup = () => { if (--remaining > 0) return; nodes.forEach(n => {try {n.disconnect()} catch (_) {}}); audioNodes.delete(entry); if (!audioNodes.size) scheduleIdle(); };
             sources.forEach(n => n.addEventListener("ended", cleanup, {once:true}));
         }
         function stopAudio() {
             for (const entry of audioNodes) {entry.sources.forEach(n => {try {n.stop()} catch (_) {}}); entry.nodes.forEach(n => {try {n.disconnect()} catch (_) {}});}
             audioNodes.clear();
+            scheduleIdle();
         }
         try {
             const savedSnd = storage.getItem(SND_KEY);
@@ -56,6 +71,7 @@ export function createAudioEngine(storage) {
         }
 
         function getCtx() {
+            if (quietAudio()) return null;
             if (!actx) {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (!AC) return null;
@@ -77,11 +93,13 @@ export function createAudioEngine(storage) {
                     reverb.connect(wet);
                     wet.connect(master);
                 } catch (_) {
-                    actx = null;
+                    if (actx) actx.close().catch(() => {});
+                    actx = master = analyser = reverb = noiseBuf = null;
                     return null;
                 }
             }
             if (actx.state === "suspended" || actx.state === "interrupted") { try { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+            scheduleIdle();
             return actx;
         }
 
@@ -94,7 +112,7 @@ export function createAudioEngine(storage) {
         }
 
         function tone(freq, at, dur, vol, slideTo) {
-            if (quietAudio() || audioNodes.size >= 12) return;
+            if (quietAudio() || audioNodes.size >= voiceLimit()) return;
             const ctx = getCtx();
             if (!ctx) return;
             const v = voice();
@@ -145,7 +163,7 @@ export function createAudioEngine(storage) {
         }
 
         function noise(at, dur, vol, fromHz, toHz) {
-            if (quietAudio() || audioNodes.size >= 12) return;
+            if (quietAudio() || audioNodes.size >= voiceLimit()) return;
             const ctx = getCtx();
             if (!ctx) return;
             if (!noiseBuf) {
@@ -241,12 +259,12 @@ export function createAudioEngine(storage) {
             key: () => tone(1100 + Math.random() * 300, 0, 0.02, 0.15)
         };
 
-        function sfx(name, arg) {
+        function sfx(name, arg, preview = false) {
             try {
                 if (quietAudio() || typeof SFX[name] !== "function") return;
                 const now = performance.now();
-                if (now - (lastSfx.get(name) ?? -Infinity) < (name === "key" ? 85 : 100)) return;
-                if (now - lastEvent < 65) return;
+                if (!preview && now - (lastSfx.get(name) ?? -Infinity) < (name === "key" ? 85 : 100)) return;
+                if (!preview && now - lastEvent < 65) return;
                 lastEvent = now;
                 lastSfx.set(name, now);
                 SFX[name](arg);
@@ -272,6 +290,7 @@ export function createAudioEngine(storage) {
         SND_KEY, SND_MODES, sfx, contextualAudio, buzz, stopAudio, updateAudioGain,
         quietAudio, getCtx,
         get analyser() { return analyser; },
+        get activeVoices() { return audioNodes.size; },
         get soundMode() { return soundMode; },
         set soundMode(value) { soundMode = value; },
         get audioVolume() { return audioVolume; },
