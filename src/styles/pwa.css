@@ -3,3 +3,92 @@
 #pwa-install { width: 100%; min-height: 44px; border-radius: 10px; background: var(--acc); color: var(--accink); border: 0; font: inherit; font-weight: 600; }
 #pwa-status { font-size: .85rem; margin: 8px 0 0; }
 #pwa-status:empty { display: none; }
+
+/* 1A Smart Update Engine */
+
+.pwa-update-panel[hidden] {
+    display: none !important;
+}
+
+.pwa-update-panel {
+    margin-top: 14px;
+    padding: 16px;
+    border: 1px solid currentColor;
+    border-radius: 16px;
+    background: rgba(127, 127, 127, 0.05);
+    animation: pwa-update-enter 0.3s ease both;
+}
+
+.pwa-update-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.pwa-update-description {
+    margin: 8px 0 14px;
+    font-size: 12px;
+    line-height: 1.6;
+    opacity: 0.8;
+}
+
+.pwa-update-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pwa-update-actions button {
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.pwa-update-apply {
+    flex: 1;
+    color: #08151c;
+    background: #2dd4bf;
+    border: 1px solid transparent;
+}
+
+.pwa-update-later {
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+}
+
+.pwa-update-actions button:active {
+    transform: scale(0.97);
+}
+
+.pwa-update-actions button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+@keyframes pwa-update-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pwa-update-panel {
+        animation: none;
+    }
+
+    .pwa-update-actions button {
+        transition: none;
+    }
+}
