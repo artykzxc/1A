@@ -1,0 +1,22 @@
+/* Theme gallery and settings center */
+html[data-theme] #theme-select-label[hidden]{display:none!important;}
+html[data-theme] .theme-gallery{margin:12px 0 18px;}
+html[data-theme] .theme-gallery h3{font-size:15px;margin:0 0 10px;color:var(--ink);}
+.theme-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+html[data-theme] .theme-choice{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px 5px 9px;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--surface-raised);color:var(--ink);text-align:left;overflow:hidden;}
+.theme-art{display:block;aspect-ratio:3/4;border-radius:9px;background-size:cover;background-position:center 24%;background-color:#17141c;}
+[data-theme-choice="almighty"] .theme-art{background-image:url('../assets/themes/almighty.webp');}
+[data-theme-choice="requiem"] .theme-art{background-image:url('../assets/themes/requiem-mobile.webp');}
+[data-theme-choice="transcendence"] .theme-art{background-image:url('../assets/themes/transcendence.webp');}
+.theme-choice strong,.theme-choice small,.theme-choice-state{padding:0 3px;overflow-wrap:anywhere;}
+.theme-choice strong{font-size:clamp(10px,3vw,13px);line-height:1.3;}
+.theme-choice small{font-size:10px;line-height:1.35;color:var(--mute);}
+.theme-choice-state{font-size:10px;margin-top:auto;color:var(--mute);}
+html[data-theme] .theme-choice[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);}
+.theme-choice[aria-pressed="true"] .theme-choice-state{color:var(--ink);font-weight:700;}
+html[data-theme] .utility-details>summary{font-weight:700;letter-spacing:-.015em;}
+html[data-theme] .utility-details :is(.accent-studio,.sound-studio){border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--surface-raised);}
+html[data-theme] .utility-details>label:not([hidden]){min-height:44px;align-items:center;}
+html[data-theme] .utility-details .quick-tools button{min-height:44px;}
+html[data-theme][data-lite] .theme-art{background-image:none;aspect-ratio:3/1;}
+@media(max-width:340px){.theme-gallery-grid{grid-template-columns:1fr;}.theme-art{aspect-ratio:3/1;}.theme-choice strong{font-size:13px;}}

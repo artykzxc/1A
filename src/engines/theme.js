@@ -20,9 +20,32 @@ function applyAccent(theme) {
   button.style.setProperty("--swatch",k==="default"?({almighty:"#a52339",transcendence:"#7954b3",requiem:"#56738f"}[theme]):accents[k][light?1:0]);
  }
 }
+function initThemeGallery(select) {
+ const gallery=document.createElement("section");gallery.className="theme-gallery";gallery.setAttribute("aria-label","Галерея тем");
+ const heading=document.createElement("h3");heading.textContent="Коллекция тем";gallery.append(heading);
+ const grid=document.createElement("div");grid.className="theme-gallery-grid";
+ const descriptions={almighty:"Багровое затмение",requiem:"Холодное спокойствие",transcendence:"Фиолетовая бесконечность"};
+ for(const mode of THEMES){
+  const button=document.createElement("button");button.type="button";button.className="theme-choice";button.dataset.themeChoice=mode;
+  const art=document.createElement("span");art.className="theme-art";art.setAttribute("aria-hidden","true");
+  const name=document.createElement("strong");name.textContent=THEME_LABELS[mode];
+  const desc=document.createElement("small");desc.textContent=descriptions[mode];
+  const state=document.createElement("span");state.className="theme-choice-state";state.setAttribute("aria-hidden","true");
+  button.append(art,name,desc,state);grid.append(button);
+  button.addEventListener("click",()=>{if(select.value===mode)return;select.value=mode;select.dispatchEvent(new Event("change"));});
+ }
+ gallery.append(grid);const label=select.closest("label");label.before(gallery);label.hidden=true;
+ syncThemeGallery(normalizeTheme(document.documentElement.dataset.theme));
+}
+function syncThemeGallery(mode){
+ for(const button of document.querySelectorAll(".theme-choice")){
+  const active=button.dataset.themeChoice===mode;button.setAttribute("aria-pressed",String(active));button.querySelector(".theme-choice-state").textContent=active?"Активна":"Выбрать";
+ }
+}
 export function initAccentStudio(){
  const themeSelect=document.getElementById("premium-theme");
  if(!themeSelect || document.getElementById("accent-select"))return;
+ initThemeGallery(themeSelect);
  const panel=document.createElement("div");panel.className="accent-studio";
  const heading=document.createElement("strong");heading.textContent="Акцентный цвет";panel.append(heading);
  const select=document.createElement("select");select.id="accent-select";select.hidden=true;
@@ -44,6 +67,7 @@ export function initAccentStudio(){
             applyAccent(validMode);
             const selector = document.getElementById("premium-theme");
             if (selector) selector.value = validMode;
+            syncThemeGallery(validMode);
             document.documentElement.setAttribute("data-theme", validMode);
             const btn = document.getElementById("theme-btn");
             if (btn) {
