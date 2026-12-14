@@ -37,14 +37,9 @@ export function createAudioEngine(storage) {
         let noiseBuf = null;
 
         const VOICES = {
-
-            almighty: { type: "sine", detune: 3, cutoff: 1800, q: 0.8, reverb: 0.15, mul: 0.85, vol: 0.5, attack: 0.012, ring: 1.3 },
-
-            "transcendence": { type: "sine", detune: 4, cutoff: 2100, q: 0.8, reverb: 0.35, mul: 0.85, vol: 0.5, attack: 0.018, ring: 1.5 },
-
-            requiem: { type: "sine", detune: 3, cutoff: 2400, q: 0.8, reverb: 0.15, mul: 0.85, vol: 0.5, attack: 0.012, ring: 1.3 },
-
-
+            almighty: { type: "triangle", detune: 5, cutoff: 1050, q: 0.65, reverb: 0.12, mul: 0.5, vol: 0.36, attack: 0.018, ring: 1.25 },
+            requiem: { type: "sine", bell: true, cutoff: 4200, q: 0.55, reverb: 0.16, mul: 1, vol: 0.26, attack: 0.008, ring: 0.95 },
+            transcendence: { type: "sine", detune: 9, cutoff: 2600, q: 0.65, reverb: 0.38, mul: 0.75, vol: 0.32, attack: 0.028, ring: 1.55 },
         };
 
         function makeImpulse(ctx, seconds, decay) {
@@ -178,6 +173,11 @@ export function createAudioEngine(storage) {
             trackAudio([src,bp,g,send], [src]);
         }
 
+        const signatures = {
+            almighty: () => { tone(440, 0, 0.20, 0.45, 330); tone(660, 0.12, 0.24, 0.28); },
+            requiem: () => { tone(784, 0, 0.10, 0.38); tone(1175, 0.10, 0.17, 0.25); },
+            transcendence: () => { tone(440, 0, 0.30, 0.32); tone(660, 0.08, 0.34, 0.28); tone(880, 0.18, 0.38, 0.22); },
+        };
         const PENTA = [523, 587, 659, 784, 880, 1047];
 
         const SFX = {
@@ -219,11 +219,7 @@ export function createAudioEngine(storage) {
                 noise(0, 0.18, 0.2, 3500, 400);
                 tone(500, 0, 0.16, 0.45, 200);
             },
-            theme: () => {
-                noise(0, 0.25, 0.12, 300, 4800);
-                tone(300, 0, 0.34, 0.5, 1200);
-                tone(1200, 0.28, 0.2, 0.35);
-            },
+            theme: () => (signatures[document.documentElement.dataset.theme] || signatures.almighty)(),
             win: () => {
                 [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.075, 0.28, 0.5));
                 [523, 659, 784, 1047].forEach((f) => tone(f, 0.5, 0.6, 0.35));
