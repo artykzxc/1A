@@ -1,17 +1,17 @@
-import { motionOff, curTheme, particleBudget, onMotionChange } from './performance.js';
+import { fxOff, curTheme, particleBudget, onMotionChange } from './performance.js';
 const fxLayer = document.createElement('div');
 fxLayer.className = 'fx-layer';
 fxLayer.setAttribute('aria-hidden','true');
 document.body.appendChild(fxLayer);
-function particleOff(){ return motionOff(); }
+function particleOff(){ return fxOff(); }
 const ambient = document.createElement('div');
 ambient.className = 'ambient';
 ambient.setAttribute('aria-hidden','true');
 ambient.innerHTML = '<i></i><i></i>';
 document.body.prepend(ambient);
 onMotionChange(() => {
-  ambient.hidden = motionOff();
-  if (motionOff() || fxLayer.childElementCount) {
+  ambient.hidden = fxOff();
+  if (fxOff() || fxLayer.childElementCount) {
     for (const node of fxLayer.children) node.getAnimations?.().forEach(a=>a.cancel());
     fxLayer.replaceChildren();
   }
@@ -24,7 +24,7 @@ onMotionChange(() => {
         }
 
 export function ripple(x,y) {
- if(motionOff() || fxLayer.childElementCount>=particleBudget())return;
+ if(fxOff() || fxLayer.childElementCount>=particleBudget())return;
  const theme=curTheme(), size=theme==='transcendence'?100:theme==='requiem'?64:76;
  const r=document.createElement('div');r.className='touch-wave';
  r.style.cssText=`width:${size}px;height:${size}px;left:${x-size/2}px;top:${y-size/2}px`;

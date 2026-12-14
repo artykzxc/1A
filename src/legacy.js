@@ -1,3 +1,5 @@
+import './engines/atmosphere.js';
+import './engines/lighting.js';
 import { observeContext, contextualFeedback, resetContext } from './engines/contextual.js';
 import { motionOff } from './engines/performance.js';
 import { ripple } from './engines/effects.js';
