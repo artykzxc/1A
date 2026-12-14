@@ -29,7 +29,7 @@ for name,size,maskable in [('apple-touch-icon.png',180,False),('icon-192.png',19
 s=re.sub(r'<link rel="icon"[^\n]+>', '<link rel="icon" type="image/svg+xml" href="/1A/assets/icons/favicon.svg">',s,count=1)
 s=s.replace('name="apple-mobile-web-app-title" content="Расписание"','name="apple-mobile-web-app-title" content="1A"')
 s=s.replace('</head>','    <link rel="stylesheet" href="/src/styles/brand.css">\n</head>',1)
-s=s.replace('<div class="eyebrow">МУКР · ПИ, 2 курс</div>',f'<div class="eyebrow brand-eyebrow"><svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><path d="{paths}" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-name">1A</span><span>· МУКР · ПИ, 2 курс</span></div>',1)
+s=s.replace('<div class="eyebrow">МУКР · ПИ, 2 курс</div>',f'<div class="eyebrow brand-eyebrow"><svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><path d="{paths}" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><span>· МУКР · ПИ, 2 курс</span></div>',1)
 (root/'src/styles/brand.css').write_text('''/* 1A identity: theme-aware, compact mobile header */
 .brand-eyebrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .brand-mark{width:25px;height:25px;flex:none;color:var(--acc);}
