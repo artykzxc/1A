@@ -1,3 +1,4 @@
+import { initSoundStudio } from "./engines/sound-studio.js";
 import './engines/atmosphere.js';
 import { lightTarget } from './engines/lighting.js';
 import { createFeedback } from './engines/feedback.js';
@@ -539,6 +540,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             soundBtn.textContent = SND_LABELS[audio.soundMode];
             soundBtn.setAttribute("aria-label", SND_NAMES[audio.soundMode]);
             soundBtn.title = SND_NAMES[audio.soundMode];
+            document.getElementById("studio-mode").value = audio.soundMode;
             soundBtn.setAttribute("aria-pressed", String(audio.soundMode !== "off"));
         }
         paintSound();
@@ -580,17 +582,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             if (audio.hapticsEnabled) buzz(10); else { try { navigator.vibrate?.(0); } catch (_) {} }
         });
         if (typeof navigator.vibrate !== "function") { hapticInput.disabled = true; document.getElementById("premium-haptic-note").textContent = "Вибрация недоступна в этом браузере"; }
-        // Sound Studio: explicit previews respect mute and current volume.
         const studio = document.getElementById("sound-studio");
-        studio.addEventListener("click", event => {
-            const button = event.target.closest("button[data-sound-preview]");
-            if (!button) return;
-            const status = document.getElementById("sound-studio-status");
-            if (quietAudio()) { status.textContent = "Включите звук и установите громкость выше нуля."; return; }
-            stopAudio();
-            sfx(button.dataset.soundPreview);
-            status.textContent = "Профиль: " + document.documentElement.dataset.theme;
-        });
+        initSoundStudio(audio, studio, () => { storage.setItem(SND_KEY, audio.soundMode); paintSound(); });
         document.addEventListener("change", event => {
             if (event.target.id === "accent-select") sfx("accent");
         });

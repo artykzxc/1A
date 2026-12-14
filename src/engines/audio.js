@@ -33,6 +33,7 @@ export function createAudioEngine(storage) {
 
         let actx = null;
         let master = null;
+        let analyser = null;
         let reverb = null;
         let noiseBuf = null;
 
@@ -65,7 +66,10 @@ export function createAudioEngine(storage) {
                     const comp = actx.createDynamicsCompressor();
                     comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.12;
                     master.connect(comp);
-                    comp.connect(actx.destination);
+                    analyser = actx.createAnalyser();
+                    analyser.fftSize = 256;
+                    comp.connect(analyser);
+                    analyser.connect(actx.destination);
                     reverb = actx.createConvolver();
                     reverb.buffer = makeImpulse(actx, 1.5, 2.8);
                     const wet = actx.createGain();
@@ -246,6 +250,7 @@ export function createAudioEngine(storage) {
                 lastEvent = now;
                 lastSfx.set(name, now);
                 SFX[name](arg);
+                return true;
             } catch (_) {}
         }
 
@@ -266,6 +271,7 @@ export function createAudioEngine(storage) {
     return {
         SND_KEY, SND_MODES, sfx, contextualAudio, buzz, stopAudio, updateAudioGain,
         quietAudio, getCtx,
+        get analyser() { return analyser; },
         get soundMode() { return soundMode; },
         set soundMode(value) { soundMode = value; },
         get audioVolume() { return audioVolume; },
