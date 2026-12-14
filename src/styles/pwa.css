@@ -1,0 +1,5 @@
+#pwa-panel { margin-block: 12px; padding: 12px; border: 1px solid var(--border, #64748b); border-radius: 12px; }
+#pwa-panel[hidden], #pwa-install[hidden] { display: none !important; }
+#pwa-install { width: 100%; min-height: 44px; border-radius: 10px; background: var(--acc); color: var(--accink); border: 0; font: inherit; font-weight: 600; }
+#pwa-status { font-size: .85rem; margin: 8px 0 0; }
+#pwa-status:empty { display: none; }

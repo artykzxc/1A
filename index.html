@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="aurora">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#080e1c">
+    <meta name="color-scheme" content="dark light">
+    <meta name="description" content="Расписание занятий ПИ, 2 курс">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="1A">
+    <link rel="icon" type="image/svg+xml" href="/1A/assets/icons/favicon.svg">
+    <link rel="manifest" href="/1A/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/1A/assets/icons/apple-touch-icon.png">
+    <title>1A — Расписание ПИ, 2 курс</title>
+    <link rel="stylesheet" href="/src/styles/legacy.css">
+    <link rel="stylesheet" href="/src/styles/design.css">
+    <link rel="stylesheet" href="/src/styles/mobile.css">
+    <link rel="stylesheet" href="/src/styles/aurora.css">
+    <link rel="stylesheet" href="/src/styles/cyberpunk.css">
+    <link rel="stylesheet" href="/src/styles/zenith.css">
+    <link rel="stylesheet" href="/src/styles/motion.css">
+<link rel="stylesheet" href="/src/styles/pwa.css">
+    <link rel="stylesheet" href="/src/styles/brand.css">
+</head>
+<body>
+    <div class="wrap">
+        <header class="top">
+            <div>
+                <div class="eyebrow brand-eyebrow"><svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><path d="M32 61 L49 46 V114 M68 114 L94 46 L120 114 M79 90 H109" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-name">1A</span><span>· МУКР · ПИ, 2 курс</span></div>
+                <h1>Расписание занятий</h1>
+                <p class="sub">1 полугодие 2026–2027 · 2 смена</p>
+            </div>
+            <div class="top-btns">
+                <button type="button" class="theme-toggle" id="theme-btn" title="Переключить тему">Aurora</button>
+                <button type="button" class="theme-toggle" id="sound-btn" aria-pressed="true" aria-label="Звук включён" title="Звук включён">🔊</button>
+            </div>
+        </header>
+
+        <div class="seg" id="seg">
+            <button type="button" data-g="1" aria-pressed="true">ПИоч-1-25</button>
+            <button type="button" data-g="2" aria-pressed="false">ПИоч-2-25</button>
+        </div>
+
+        <section class="premium-panel" id="smart-panel" aria-label="Ближайшее занятие"><div class="smart-label" id="smart-label"></div><div class="smart-time" id="smart-time"></div><div id="smart-name"></div><div class="smart-sub" id="smart-sub"></div><div class="smart-track" aria-hidden="true"><div id="smart-progress"></div></div><div class="smart-sub" id="smart-detail"></div></section>
+
+<div class="days" id="days"></div>
+
+        <div class="controls-row">
+            <div class="filters" id="filters">
+                <button type="button" data-k="all" aria-pressed="true">Все</button>
+                <button type="button" data-k="л" aria-pressed="false">Лекции</button>
+                <button type="button" data-k="с" aria-pressed="false">Семинары</button>
+                <button type="button" data-k="я" aria-pressed="false">Занятия</button>
+                <button type="button" data-k="stats" aria-pressed="false">Статистика</button>
+            </div>
+            <input type="search" id="search-input" class="search" placeholder="Предмет, препод, ауд..." autocomplete="off">
+        </div>
+
+        <div class="day-head">
+            <h2 id="dt"></h2>
+            <span class="day-summary" id="summary" aria-live="polite"></span>
+        </div>
+
+        <div id="list"></div>
+<section id="subject-stats" aria-labelledby="ss-title" hidden><h2 id="ss-title">Прогресс дисциплин</h2><p class="ss-note" id="ss-total"></p><div id="ss-rows"></div><p class="ss-note">Один слот — 50 минут. Прогресс отражает завершение по времени, а не посещаемость или освоение материала. Отмены исключены из прогресса. В воскресенье отображается следующая учебная неделя.</p></section>
+<details class="student-tools" id="student-tools"><summary>Инструменты студента</summary><p class="st-meta" id="st-group"></p><div class="st-metrics" id="st-metrics"></div><p class="st-meta">Плановая нагрузка типовой недели, без учёта отмен. Один учебный слот — 50 минут. Это не статистика посещаемости.</p><h3 class="st-heading">Нагрузка по дням</h3><div id="st-days"></div><h3 class="st-heading">Справочник</h3><label class="st-meta" for="st-mode">Раздел справочника</label><select class="st-select" id="st-mode"><option value="subjects">Дисциплины</option><option value="teachers">Преподаватели</option><option value="rooms">Аудитории</option></select><input class="st-select" id="st-search" type="search" placeholder="Поиск в справочнике" aria-label="Поиск в справочнике" autocomplete="off"><div id="st-directory"></div></details>
+<details class="utility-details"><summary>Дополнительные параметры</summary><section id="pwa-panel" hidden><button type="button" id="pwa-install">Установить 1A</button><p id="pwa-status" role="status"></p></section><label>Тема <select id="premium-theme"><option value="cyberpunk">Cyberpunk</option><option value="aurora">Aurora</option><option value="zenith">Zenith</option></select></label><label><input type="checkbox" id="premium-lite"> Экономия энергии</label><label><input type="checkbox" id="premium-compact"> Компактные карточки</label><label>Громкость <output id="premium-volume-label">65%</output><input id="premium-volume" type="range" min="0" max="100" step="5" value="65" aria-label="Громкость звуков"></label><section id="sound-studio" class="sound-studio" aria-label="Sound Studio"><strong>Sound Studio</strong><p class="smart-sub">Звуки текущей темы</p><div class="sound-preview-grid"><button type="button" data-sound-preview="day">Навигация</button><button type="button" data-sound-preview="theme">Переход</button><button type="button" data-sound-preview="accent">Акцент</button><button type="button" data-sound-preview="save">Успех</button><button type="button" data-sound-preview="notification">Сигнал</button><button type="button" data-sound-preview="touch">Касание</button></div><p id="sound-studio-status" class="smart-sub" role="status"></p></section><label><input type="checkbox" id="premium-haptics" checked> Виброотклик <small id="premium-haptic-note"></small></label><div class="quick-tools"><button id="premium-export" type="button">Экспорт данных</button><button id="premium-import" type="button">Импорт данных</button></div><input type="file" id="premium-file" accept="application/json,.json" hidden><p class="smart-sub" id="storage-status" role="status">Экспортируйте данные для резервной копии.</p></details>
+        <p id="semester-info" class="smart-sub" style="text-align:center" role="status"></p>
+    </div>
+
+    <script type="module" src="/src/legacy.js"></script>
+<noscript><section class="wrap"><p>Интерактивные функции недоступны. Расписание:</p><h2>ПИоч-1-25</h2><h3>Понедельник</h3><p>13:00–13:50 · Алгоритмы и структуры данных · 403</p><p>14:00–14:50 · Алгоритмы и структуры данных · 303</p><p>15:00–15:50 · География · 16 БИК</p><p>16:00–16:50 · Алгоритмы и структуры данных · 107кк</p><p>17:00–17:50 · Алгоритмы и структуры данных · 108кк</p><p>18:00–18:50 · Стохастическое моделирование в системах управления · 302</p><h3>Вторник</h3><p>13:00–13:50 · Информационная безопасность · 302</p><p>14:00–14:50 · Социология · 302</p><p>15:00–15:50 · Теория информации · 108кк</p><p>16:00–16:50 · Теория информации · 302</p><p>17:00–17:50 · Стохастическое моделирование в системах управления · 107кк</p><p>18:00–18:50 · Стохастическое моделирование в системах управления · 405</p><h3>Среда</h3><p>13:00–13:50 · География · 302</p><p>14:00–14:50 · Информационная безопасность · 108кк</p><p>16:00–16:50 · Информационная безопасность · 108кк</p><p>17:00–17:50 · Информационная безопасность · 303</p><p>18:00–18:50 · Архитектура вычислительных систем · 303</p><h3>Четверг</h3><p>13:00–13:50 · Социология · 208 шпиль</p><p>14:00–14:50 · Алгоритмические языки и программирование · 108кк</p><p>15:00–15:50 · Алгоритмические языки и программирование · 405</p><p>16:00–16:50 · Алгоритмические языки и программирование · 405</p><p>17:00–17:50 · Алгоритмические языки и программирование · 108кк</p><h3>Пятница</h3><p>13:00–13:50 · Алгоритмические языки и программирование · БЛЗ</p><p>14:00–14:50 · Алгоритмические языки и программирование · 302</p><p>15:00–15:50 · Алгоритмические языки и программирование · 108кк</p><p>16:00–16:50 · Архитектура вычислительных систем · 108кк</p><p>17:00–17:50 · Архитектура вычислительных систем · 302</p><h3>Суббота</h3><p>12:00–12:50 · Digital &amp; AI технологии в ПД · 100</p><p>13:00–13:50 · Digital &amp; AI технологии в ПД · БЛЗ</p><p>14:00–14:50 · Digital &amp; AI технологии в ПД · 303</p><p>15:00–15:50 · Иностранный язык · 108кк</p><p>16:00–16:50 · Иностранный язык · 107кк</p><h2>ПИоч-2-25</h2><h3>Понедельник</h3><p>13:00–13:50 · Алгоритмы и структуры данных · 403</p><p>14:00–14:50 · Алгоритмы и структуры данных · 303</p><p>15:00–15:50 · Алгоритмы и структуры данных · 107кк</p><p>16:00–16:50 · География · 324</p><p>17:00–17:50 · Стохастическое моделирование в системах управления · 102кк</p><p>18:00–18:50 · Стохастическое моделирование в системах управления · 302</p><h3>Вторник</h3><p>13:00–13:50 · Информационная безопасность · 302</p><p>14:00–14:50 · Социология · 302</p><p>15:00–15:50 · Информационная безопасность · 107кк</p><p>16:00–16:50 · Теория информации · 302</p><p>17:00–17:50 · Теория информации · 108кк</p><p>18:00–18:50 · Стохастическое моделирование в системах управления · 405</p><h3>Среда</h3><p>13:00–13:50 · География · 302</p><p>15:00–15:50 · Информационная безопасность · 108кк</p><p>16:00–16:50 · Digital &amp; AI технологии в ПД · 313</p><p>17:00–17:50 · Информационная безопасность · 303</p><p>18:00–18:50 · Архитектура вычислительных систем · 303</p><h3>Четверг</h3><p>13:00–13:50 · Иностранный язык · 313</p><p>14:00–14:50 · Социология · 208 шпиль</p><p>15:00–15:50 · Алгоритмические языки и программирование · 405</p><p>16:00–16:50 · Алгоритмические языки и программирование · 405</p><p>17:00–17:50 · Алгоритмы и структуры данных · 107кк</p><h3>Пятница</h3><p>13:00–13:50 · Алгоритмические языки и программирование · БЛЗ</p><p>14:00–14:50 · Алгоритмические языки и программирование · 302</p><p>15:00–15:50 · Архитектура вычислительных систем · 107кк</p><p>16:00–16:50 · Алгоритмические языки и программирование · 107кк</p><p>17:00–17:50 · Архитектура вычислительных систем · 302</p><h3>Суббота</h3><p>12:00–12:50 · Digital &amp; AI технологии в ПД · 100</p><p>13:00–13:50 · Digital &amp; AI технологии в ПД · БЛЗ</p><p>14:00–14:50 · Иностранный язык · 2 шпиль</p></section></noscript><script type="module" src="/src/core/pwa.js"></script></body>
+</html>

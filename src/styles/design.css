@@ -1,0 +1,51 @@
+/* 1A — Premium Design System 2.0 */
+:root { --space: 16px; --panel-radius: 22px; --surface: var(--card); --depth: 0 8px 28px #0002; }
+:root[data-theme="cyberpunk"] { --panel-radius: 12px; --r-card: 12px; --r-ctl: 8px; --depth: 0 6px 24px #0005; --bg:#080b16; --card:#11182a; --line:#303b56; --mute:#a4b1cb; }
+:root[data-theme="aurora"] { --panel-radius: 26px; --r-card: 24px; --r-ctl: 15px; --bg:#0c1426; --card:#17243a; --line:#354661; --mute:#a7b9d1; --depth:0 10px 30px #0003; }
+:root[data-theme="zenith"] { --panel-radius: 20px; --r-card: 18px; --r-ctl: 12px; --depth:0 5px 20px #33415512; --line:#d4dce7; }
+body { line-height:1.5; }
+.wrap { max-width:720px; padding-top:24px; }
+.top { margin-bottom:18px; }
+.top h1 { font-size:clamp(24px,6vw,38px); letter-spacing:-.045em; line-height:1.15; }
+.top .sub { margin:4px 0 0; }
+.top-btns .theme-toggle { min-height:44px; }
+.eyebrow { font-size:11px; padding:5px 9px; }
+.seg { padding:5px; gap:5px; border-radius:var(--r-ctl); }
+.seg button { min-height:46px; }
+#smart-panel { padding:clamp(18px,4vw,30px); margin:18px 0; border-radius:var(--panel-radius); box-shadow:var(--depth); }
+.smart-time { font-size:clamp(34px,8vw,58px); font-weight:800; }
+.smart-label { letter-spacing:.06em; text-transform:uppercase; }
+#smart-name { font-size:clamp(16px,4vw,22px); }
+.smart-track { height:7px; margin-top:16px; }
+.days { gap:7px; margin:18px 0 12px; }
+.days button { min-height:58px; }
+.controls-row { gap:12px; margin-bottom:20px; }
+#filters { gap:6px; }
+#filters button { flex:1 1 auto; border-radius:var(--r-ctl); }
+.search { min-height:48px; padding:12px 15px; }
+.day-head { margin:18px 0 12px; }
+.day-head h2 { font-size:22px; }
+.card { grid-template-columns:78px minmax(0,1fr); padding:18px 14px; gap:15px; margin-bottom:12px; box-shadow:var(--depth); }
+.card .n { font-size:16px; line-height:1.4; }
+.card .t { font-size:23px; }
+.card .meta { gap:8px; }
+.card .note-btn,.card .att-btn { min-height:44px; }
+.card.is-past { opacity:1; }
+.card.is-past .t,.card.is-past .n { color:var(--mute); }
+.student-tools,.utility-details,#subject-stats { border:1px solid var(--line); border-radius:var(--panel-radius); padding:16px; background:var(--card); box-shadow:var(--depth); margin-top:18px; }
+.utility-details summary,.student-tools summary { min-height:44px; color:var(--ink); font-size:15px; font-weight:700; }
+.utility-details select { min-height:44px; max-width:100%; }
+.utility-details input[type=checkbox] { width:18px; height:18px; vertical-align:middle; }
+.share-btn { min-height:46px; border-radius:var(--r-ctl); }
+:root[data-theme="cyberpunk"] #smart-panel { background:linear-gradient(115deg,#00f0ff12,transparent 60%),var(--card); }
+:root[data-theme="aurora"] #smart-panel { background:radial-gradient(ellipse at 100% 0%,#818cf82b,transparent 65%),linear-gradient(125deg,#2dd4bf15,transparent),var(--card); }
+:root[data-theme="zenith"] #smart-panel { background:linear-gradient(125deg,#e0e7ff,transparent 75%),var(--card); }
+:root[data-theme="zenith"] .card { background:var(--card); }
+:root[data-theme="zenith"] .card.is-live { box-shadow:0 0 0 1px var(--live),var(--depth); }
+.accent-studio .accent-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; }
+.accent-choice { min-height:54px; display:flex; align-items:center; justify-content:center; gap:6px; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:12px; cursor:pointer; padding:6px; }
+.accent-choice[aria-pressed="true"] { border-color:var(--acc); outline:2px solid var(--acc); outline-offset:-3px; }
+.accent-swatch { width:22px; height:22px; border-radius:50%; background:var(--swatch,var(--acc)); border:1px solid var(--line); }
+@media(max-width:380px) { .wrap { padding-top:14px; } .card { grid-template-columns:60px minmax(0,1fr); padding:13px 9px; gap:9px; } .card .t { font-size:19px; } .days { gap:4px; } .top-btns .theme-toggle { padding:6px 8px; } }
+html[data-compact] .card { padding:9px; margin-bottom:5px; }
+html[data-lite] :is(.card,#smart-panel,.student-tools,.utility-details,#subject-stats) { box-shadow:none!important; }

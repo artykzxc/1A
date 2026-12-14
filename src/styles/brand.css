@@ -1,0 +1,4 @@
+/* 1A identity: theme-aware, compact mobile header */
+.brand-eyebrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.brand-mark{width:25px;height:25px;flex:none;color:var(--acc);}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:.03em;color:var(--acc);}

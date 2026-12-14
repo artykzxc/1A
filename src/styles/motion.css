@@ -1,0 +1,14 @@
+/* Theme-specific, bounded touch feedback */
+.touch-wave{position:absolute;pointer-events:none;border:1px solid var(--acc);border-radius:50%;animation:ss-wave .38s ease-out both;}
+html[data-theme="cyberpunk"] .touch-wave{border-radius:8px;animation-name:ss-digital;animation-duration:.24s;}
+html[data-theme="aurora"] .touch-wave{background:color-mix(in srgb,var(--acc) 12%,transparent);animation-duration:.48s;}
+html[data-theme="zenith"] .touch-wave{background:color-mix(in srgb,var(--acc) 9%,transparent);animation-duration:.28s;}
+@keyframes ss-wave{from{transform:scale(.25);opacity:.55}to{transform:scale(1);opacity:0}}
+@keyframes ss-digital{from{transform:scale(.35) rotate(8deg);opacity:.65}to{transform:scale(1) rotate(0);opacity:0}}
+html[data-theme="zenith"] #theme-veil{display:block;background:var(--acc);}
+html[data-theme="aurora"] #smart-progress{transition:width .42s ease;}
+html[data-theme="cyberpunk"] #smart-progress{transition:width .2s ease-out;}
+html[data-theme="zenith"] #smart-progress{transition:width .28s ease-out;}
+html[data-lite] #theme-veil,html[data-lite] .touch-wave,html[data-paused] .touch-wave{display:none!important;}
+html[data-lite] #smart-progress{transition:none!important;}
+@media(prefers-reduced-motion:reduce){.touch-wave,#theme-veil{display:none!important;}#smart-progress{transition:none!important;}}

@@ -1,0 +1,27 @@
+/* Cyberpunk 2.0 — mobile digital interface */
+:root[data-theme="cyberpunk"] {
+ --bg:#070a12; --card:#111827; --ink:#f1f5f9; --mute:#aab8ce; --line:#304158;
+ --acc:#00e5ff; --accink:#07121b; --lec:#67e8f9; --lecbg:#153843;
+ --sem:#f9a8d4; --sembg:#44243c; --oth:#fde68a; --othbg:#40351c;
+ --live:#5eead4; --next:#fde68a; --r-card:9px; --r-ctl:7px; --panel-radius:12px;
+ --depth:0 5px 18px #0005;
+}
+:root[data-theme="cyberpunk"] body {background-image:linear-gradient(#00e5ff08 1px,transparent 1px),linear-gradient(90deg,#00e5ff08 1px,transparent 1px),radial-gradient(ellipse at top,#242044,transparent 65%);background-size:28px 28px,28px 28px,100% 700px;background-repeat:repeat,repeat,no-repeat;animation:none;}
+:root[data-theme="cyberpunk"] .ambient i:nth-child(1){background:radial-gradient(ellipse,#00e5ff,transparent 70%);opacity:.12;}
+:root[data-theme="cyberpunk"] .ambient i:nth-child(2){background:radial-gradient(ellipse,#ec4899,transparent 70%);opacity:.16;}
+:root[data-theme="cyberpunk"] :is(.seg,.student-tools,.utility-details,#subject-stats){background:#111827;border-color:var(--line);}
+:root[data-theme="cyberpunk"] :is(.theme-toggle,.days button,.filters button,.search){background:#131e30;border-color:var(--line);}
+:root[data-theme="cyberpunk"] :is(.seg button,.days button,.filters button)[aria-pressed="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:0 0 12px #00e5ff20;}
+:root[data-theme="cyberpunk"] #smart-panel{position:relative;overflow:hidden;background:linear-gradient(125deg,#12303c,#111827 58%,#261a38);border-color:#426478;box-shadow:inset 0 2px 0 var(--acc),var(--depth);}
+:root[data-theme="cyberpunk"] #smart-panel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 45%,#00e5ff0b 50%,transparent 55%);transform:translateY(-100%);animation:cyber-scan 8s linear infinite;}
+@keyframes cyber-scan{0%{transform:translateY(-100%)} 65%,100%{transform:translateY(100%)}}
+:root[data-theme="cyberpunk"] .smart-time{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.055em;color:var(--ink);text-shadow:0 0 16px #00e5ff30;}
+:root[data-theme="cyberpunk"] #smart-progress{background:linear-gradient(90deg,var(--acc),#a78bfa);}
+:root[data-theme="cyberpunk"] .card{background:linear-gradient(135deg,#172438,#111827 75%);border-top-color:#35465c;border-right-color:var(--line);border-bottom-color:var(--line);box-shadow:var(--depth);}
+:root[data-theme="cyberpunk"] .card.is-live{border-color:var(--live);box-shadow:0 0 12px #5eead425;}
+:root[data-theme="cyberpunk"] .card.is-past{background:#111827;}
+:root[data-theme="cyberpunk"] :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
+@media(hover:none){:root[data-theme="cyberpunk"] .card:hover{transform:none;}}
+:root[data-theme="cyberpunk"][data-lite] body{background-image:none;}
+:root[data-theme="cyberpunk"][data-lite] #smart-panel::after,:root[data-theme="cyberpunk"][data-paused] #smart-panel::after{display:none;}
+@media(prefers-reduced-motion:reduce){:root[data-theme="cyberpunk"] #smart-panel::after{display:none;}}

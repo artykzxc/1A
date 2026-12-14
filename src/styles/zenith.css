@@ -1,0 +1,22 @@
+/* Zenith 2.0 — mobile academic minimalism */
+:root[data-theme="zenith"] {
+ color-scheme:light; --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --mute:#475569; --line:#cbd5e1;
+ --acc:#4f46e5; --accink:#ffffff; --lec:#4338ca; --lecbg:#e0e7ff;
+ --sem:#0f766e; --sembg:#ccfbf1; --oth:#92400e; --othbg:#fef3c7;
+ --live:#166534; --livebg:#dcfce7; --next:#1d4ed8; --nextbg:#dbeafe;
+ --r-card:18px; --r-ctl:12px; --panel-radius:22px; --depth:0 4px 16px #3341550d;
+}
+:root[data-theme="zenith"] body {background-image:radial-gradient(ellipse at top,#e0e7ff80,transparent 560px);animation:none;}
+:root[data-theme="zenith"] :is(.seg,.student-tools,.utility-details,#subject-stats){background:var(--card);border-color:var(--line);box-shadow:var(--depth);}
+:root[data-theme="zenith"] :is(.theme-toggle,.days button,.filters button,.search){background:var(--card);border-color:var(--line);color:var(--ink);}
+:root[data-theme="zenith"] :is(.seg button,.days button,.filters button)[aria-pressed="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:0 2px 6px #33415516;}
+:root[data-theme="zenith"] .days button[aria-pressed="true"] small{color:var(--accink);}
+:root[data-theme="zenith"] #smart-panel{background:linear-gradient(135deg,#eef2ff,white 72%);border-color:#cbd5e1;box-shadow:var(--depth);}
+:root[data-theme="zenith"] .smart-time{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.045em;color:var(--ink);text-shadow:none;}
+:root[data-theme="zenith"] #smart-progress{background:var(--acc);}
+:root[data-theme="zenith"] .card{background:var(--card);box-shadow:var(--depth);border-top-color:var(--line);border-right-color:var(--line);border-bottom-color:var(--line);}
+:root[data-theme="zenith"] .card.is-live{border-color:var(--live);box-shadow:0 0 0 1px var(--live),var(--depth);}
+:root[data-theme="zenith"] .card.is-past{background:#f8fafc;}
+:root[data-theme="zenith"] .card.is-live::after{display:none;}
+:root[data-theme="zenith"] :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
+:root[data-theme="zenith"][data-lite] body{background-image:none;}
