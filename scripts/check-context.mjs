@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { classifyTransition as classify } from '../src/engines/context-state.js';
+const a = {group:1,date:'Monday',time:1000,mode:'before',done:0,total:2,lesson:'a'};
+const b = {...a,time:2000,mode:'live'};
+assert.equal(classify(null,b),null);
+assert.equal(classify(a,b),'lesson-start');
+assert.equal(classify(b,{...b,time:3000}),null);
+assert.equal(classify(b,{...b,time:3000,mode:'break',done:0}),null);
+assert.equal(classify(b,{...b,time:3000,mode:'break',done:1}),'lesson-end');
+assert.equal(classify(b,{...b,time:3000,mode:'finished',done:2}),'day-end');
+assert.equal(classify(a,{...b,group:2}),null);
+assert.equal(classify(a,{...b,time:9000}),null);
+assert.equal(classify(a,{...b,date:'Tuesday'}),null);
+console.log('[ OK ] Context transitions');

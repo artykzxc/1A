@@ -1,4 +1,9 @@
-import { motionOff } from './engines/performance.js';
+import { initSoundStudio } from "./engines/sound-studio.js";
+import './engines/atmosphere.js';
+import { lightTarget } from './engines/lighting.js';
+import { createFeedback } from './engines/feedback.js';
+import { observeContext, contextualFeedback, resetContext } from './engines/contextual.js';
+import { motionOff, quality, setQuality } from './engines/performance.js';
 import { ripple } from './engines/effects.js';
 import { slideCards, titleFx, popPressed } from './engines/motion.js';
 import { THEMES, normalizeTheme, paintTheme, initAccentStudio, exportAccents, restoreAccents } from "./engines/theme.js";
@@ -102,7 +107,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const today = getTodayIndex();
         let day = today === 0 ? 1 : today;
 
-        let themeMode = "aurora";
+        let themeMode = "almighty";
         let lessonNotes = {};
         let attendedLessons = {};
 
@@ -325,6 +330,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 btn.innerHTML = `${DS[idx]}<small>${dateOfDay(idx).getDate()}</small>`;
                 btn.setAttribute("aria-pressed", String(idx === day));
                 btn.classList.toggle("today", idx === activeToday);
+                const date = dateOfDay(idx);
+                btn.setAttribute("aria-label", `${DN[idx]}, ${date.getDate()} ${MONTHS[date.getMonth()]}${idx === activeToday ? ", сегодня" : ""}`);
+                if (idx === activeToday) btn.setAttribute("aria-current", "date");
+                else btn.removeAttribute("aria-current");
             });
         }
 
@@ -430,7 +439,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
                 html += `
                     <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}"${animStyle}>
-                        <div class="t">${item.b}:00<small>до ${item.e}:50</small></div>
+                        <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small></div>
                         <div>
                             <div class="n">${S[item.s]}</div>
                             <div class="meta">
@@ -468,7 +477,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         document.querySelectorAll("#seg button").forEach((btn) => {
             btn.addEventListener("click", () => {
+                const changed = g !== +btn.dataset.g;
                 g = +btn.dataset.g;
+                if (changed) { resetContext(); feedback('group', btn); }
                 openLessonKey = null;
                 try {
                     storage.setItem("pi-group", String(g));
@@ -517,6 +528,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 
         const audio = createAudioEngine(storage);
+        const feedback = createFeedback({visual: contextualFeedback, light: lightTarget, audio: audio.contextualAudio, haptic: audio.buzz, hidden: () => document.hidden});
         const { SND_KEY, SND_MODES, sfx, buzz, stopAudio,
             updateAudioGain, quietAudio, getCtx } = audio;
 
@@ -528,6 +540,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             soundBtn.textContent = SND_LABELS[audio.soundMode];
             soundBtn.setAttribute("aria-label", SND_NAMES[audio.soundMode]);
             soundBtn.title = SND_NAMES[audio.soundMode];
+            document.getElementById("studio-mode").value = audio.soundMode;
             soundBtn.setAttribute("aria-pressed", String(audio.soundMode !== "off"));
         }
         paintSound();
@@ -569,17 +582,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             if (audio.hapticsEnabled) buzz(10); else { try { navigator.vibrate?.(0); } catch (_) {} }
         });
         if (typeof navigator.vibrate !== "function") { hapticInput.disabled = true; document.getElementById("premium-haptic-note").textContent = "Вибрация недоступна в этом браузере"; }
-        // Sound Studio: explicit previews respect mute and current volume.
         const studio = document.getElementById("sound-studio");
-        studio.addEventListener("click", event => {
-            const button = event.target.closest("button[data-sound-preview]");
-            if (!button) return;
-            const status = document.getElementById("sound-studio-status");
-            if (quietAudio()) { status.textContent = "Включите звук и установите громкость выше нуля."; return; }
-            stopAudio();
-            sfx(button.dataset.soundPreview);
-            status.textContent = "Профиль: " + document.documentElement.dataset.theme;
-        });
+        initSoundStudio(audio, studio, () => { storage.setItem(SND_KEY, audio.soundMode); paintSound(); });
         document.addEventListener("change", event => {
             if (event.target.id === "accent-select") sfx("accent");
         });
@@ -594,7 +598,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         document.addEventListener("pointerdown", (event) => {
             if (motionOff()) return;
             const el = event.target.closest ? event.target.closest("button") : null;
-            if (el) ripple(event.clientX, event.clientY);
+            if (el && !el.disabled && event.isPrimary && event.button === 0) ripple(event.clientX, event.clientY);
         }, { passive: true });
 
         /* Звуки и эффекты на клики (делегирование: карточки перерисовываются) */
@@ -876,6 +880,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  const put=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const clock=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
  function smart(){if(document.hidden)return;const now=new Date();const {found,today,done,live,mode}=scheduleState(now,g);
+  const contextEvent = observeContext({group:g,date:now.toDateString(),time:now.getTime(),mode,done,total:today.length,lesson:found ? `${found.end.getTime()}|${found.it.s}` : null});
+  if (contextEvent) feedback(contextEvent, $('smart-panel'));
   if($('smart-panel').dataset.state!==mode)$('smart-panel').dataset.state=mode;
   if(!found){put(smartEls.label,'Нет ближайших занятий');put(smartEls.time,'—');put(smartEls.name,'');put(smartEls.sub,'');put(smartEls.detail,'');smartEls.progress.style.width='0%';return;}
   const seconds=Math.max(0,Math.ceil(((live?found.end:found.start)-now)/1000));const pad=n=>String(n).padStart(2,'0');
@@ -886,9 +892,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   const progress=live?100*(now-found.start)/(found.end-found.start):today.length?100*done/today.length:0;const width=Math.max(0,Math.min(100,progress)).toFixed(2)+'%';if(smartEls.progress.style.width!==width)smartEls.progress.style.width=width;
  }
  document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{smart()}));
- $('premium-export').addEventListener('click',()=>{const data={version:2,semester:activeSemester.id,createdAt:new Date().toISOString(),settings:{accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pi-schedule-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
+ $('premium-export').addEventListener('click',()=>{const data={version:2,semester:activeSemester.id,createdAt:new Date().toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pi-schedule-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
  $('premium-import').addEventListener('click',()=>$('premium-file').click());
- $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version===2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(!confirm('Объединить данные из резервной копии с текущими?'))return;lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version===2){const p=v.settings;restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(THEMES.includes(p.theme)||p.theme==='amoled'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();smart();document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent?'Данные импортированы':'Данные импортированы только в текущий сеанс')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
+ $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version===2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(!confirm('Объединить данные из резервной копии с текущими?'))return;lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version===2){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();resetContext();smart();feedback('restore', $('premium-import'));document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent?'Данные импортированы':'Данные импортированы только в текущий сеанс')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
  let cardStateSignature = "", statsMinute = "", timerId = 0;
  function tick(){
   clearTimeout(timerId); if(document.hidden)return;

@@ -1,48 +1,15 @@
 
-        :root,
-        :root[data-theme="cyberpunk"] {
-            --bg: #090714;
-            --grid: rgba(0, 240, 255, 0.055);
-            --glow: rgba(255, 42, 133, 0.16);
-            --card: rgba(18, 14, 36, 0.92);
-            --ink: #f4efff;
-            --mute: #9e94c4;
-            --line: #2a214d;
-            --lec: #00f0ff;
-            --lecbg: rgba(0, 240, 255, 0.14);
-            --sem: #ff2a85;
-            --sembg: rgba(255, 42, 133, 0.15);
-            --oth: #facc15;
-            --othbg: rgba(250, 204, 21, 0.14);
-            --acc: #ff2a85;
-            --accink: #ffffff;
-            --live: #00f0ff;
-            --livebg: rgba(0, 240, 255, 0.16);
-            --next: #facc15;
-            --nextbg: rgba(250, 204, 21, 0.16);
-            --floral: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23ff2a85' stroke-opacity='0.08' stroke-width='1.1'%3E%3Cpath d='M48 24c5 0 9 4 9 9 0 5-9 12-9 12s-9-7-9-12c0-5 4-9 9-9z'/%3E%3Cpath d='M48 72c-5 0-9-4-9-9 0-5 9-12 9-12s9 7 9 12c0 5-4 9-9 9z'/%3E%3Cpath d='M24 48c0-5 4-9 9-9 5 0 12 9 12 9s-7 9-12 9c-5 0-9-4-9-9z'/%3E%3Cpath d='M72 48c0 5-4 9-9 9-5 0-12-9-12-9s7-9 12-9c5 0 9 4 9 9z'/%3E%3Ccircle cx='48' cy='48' r='3.5'/%3E%3C/g%3E%3C/svg%3E");
-            box-sizing: border-box;
-            padding-top: env(safe-area-inset-top, 0px);
-            padding-bottom: env(safe-area-inset-bottom, 0px);
-            color-scheme: dark;
-        }
+        :root {
+ --bg:#080607;--card:rgba(20,15,18,.86);--ink:#f5efed;--mute:#c2b3b6;--line:#493138;--lec:#e9b5b9;--sem:#ff8997;--oth:#e6c29d;--acc:#a52339;--accink:#fff;--live:#ff9ba6;--next:#e6c29d;--grid:transparent;--glow:#80162c33;--lecbg:#e9b5b91c;--sembg:#ff89971c;--othbg:#e6c29d1c;--livebg:#ff9ba61c;--nextbg:#e6c29d1c;--floral:none;--r-card:15px;--r-ctl:11px;
+ --almighty-art:url("../assets/themes/almighty.webp");
 
-        :root[data-theme="cyberpunk"] .card {
-            box-shadow: 0 0 18px rgba(0, 240, 255, 0.05);
-        }
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;}
 
-        :root[data-theme="cyberpunk"] .card:hover {
-            border-color: rgba(0, 240, 255, 0.55);
-            box-shadow: 0 0 24px rgba(255, 42, 133, 0.18);
-        }
 
-        :root[data-theme="cyberpunk"] .seg button[aria-pressed="true"],
-        :root[data-theme="cyberpunk"] .days button[aria-pressed="true"],
-        :root[data-theme="cyberpunk"] .filters button[aria-pressed="true"],
-        :root[data-theme="cyberpunk"] .reset-btn,
-        :root[data-theme="cyberpunk"] .note-save{
-            box-shadow: 0 0 16px rgba(255, 42, 133, 0.36);
-        }
+
+
+
+
 
 
 
@@ -50,50 +17,15 @@
 
 
         /* Тема «Северное сияние» */
-        :root[data-theme="aurora"] {
-            --bg: #06111a;
-            --grid: rgba(45, 212, 191, 0.06);
-            --glow: rgba(45, 212, 191, 0.15);
-            --card: rgba(11, 29, 43, 0.92);
-            --ink: #e2f4ff;
-            --mute: #7da3b8;
-            --line: #183a4f;
-            --lec: #2dd4bf;
-            --lecbg: rgba(45, 212, 191, 0.15);
-            --sem: #818cf8;
-            --sembg: rgba(129, 140, 248, 0.15);
-            --oth: #fbbf24;
-            --othbg: rgba(251, 191, 36, 0.14);
-            --acc: #2dd4bf;
-            --accink: #04161a;
-            --live: #34d399;
-            --livebg: rgba(52, 211, 153, 0.16);
-            --next: #38bdf8;
-            --nextbg: rgba(56, 189, 248, 0.16);
-            --floral: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%232dd4bf' stroke-opacity='0.075' stroke-width='1.1'%3E%3Cpath d='M48 24c5 0 9 4 9 9 0 5-9 12-9 12s-9-7-9-12c0-5 4-9 9-9z'/%3E%3Cpath d='M48 72c-5 0-9-4-9-9 0-5 9-12 9-12s9 7 9 12c0 5-4 9-9 9z'/%3E%3Cpath d='M24 48c0-5 4-9 9-9 5 0 12 9 12 9s-7 9-12 9c-5 0-9-4-9-9z'/%3E%3Cpath d='M72 48c0 5-4 9-9 9-5 0-12-9-12-9s7-9 12-9c5 0 9 4 9 9z'/%3E%3Ccircle cx='48' cy='48' r='3.5'/%3E%3C/g%3E%3C/svg%3E");
-            color-scheme: dark;
-        }
 
-        :root[data-theme="aurora"] body {
-            animation: auroraDrift 9s ease-in-out infinite alternate;
-        }
 
-        :root[data-theme="aurora"] .card {
-            box-shadow: 0 0 18px rgba(45, 212, 191, 0.05);
-        }
 
-        :root[data-theme="aurora"] .card:hover {
-            border-color: rgba(45, 212, 191, 0.5);
-            box-shadow: 0 0 24px rgba(56, 189, 248, 0.15);
-        }
 
-        :root[data-theme="aurora"] .seg button[aria-pressed="true"],
-        :root[data-theme="aurora"] .days button[aria-pressed="true"],
-        :root[data-theme="aurora"] .filters button[aria-pressed="true"],
-        :root[data-theme="aurora"] .reset-btn,
-        :root[data-theme="aurora"] .note-save {
-            box-shadow: 0 0 15px rgba(45, 212, 191, 0.3);
-        }
+
+
+
+
+
 
         ::selection {
             background: var(--lecbg);
@@ -139,14 +71,7 @@
             }
         }
 
-        @keyframes auroraDrift {
-            0% {
-                background-position: 50% 0%, 0 0, 0 0;
-            }
-            100% {
-                background-position: 62% -12px, 0 0, 0 0;
-            }
-        }
+
 
         body {
             margin: 0;
@@ -967,21 +892,13 @@
         }
 
 
-        :root[data-theme="aurora"] {
-            --disp: Comfortaa, Onest, system-ui, sans-serif;
-            --r-card: 22px;
-            --r-ctl: 14px;
-        }
+
 
         /* Фоновый узор по теме: схема / волны */
-        :root[data-theme="cyberpunk"] {
-            --floral: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='96'%20height='96'%20viewBox='0%200%2096%2096'%3E%3Cg%20fill='none'%20stroke='%2300f0ff'%20stroke-opacity='0.075'%20stroke-width='1'%3E%3Cpath%20d='M0%2048h28l8-8h24l8%208h28M48%200v30M48%2066v30'/%3E%3Ccircle%20cx='48'%20cy='48'%20r='2.5'/%3E%3Cpath%20d='M0%208h10M86%2088h10'/%3E%3C/g%3E%3C/svg%3E");
-        }
 
 
-        :root[data-theme="aurora"] {
-            --floral: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='96'%20height='96'%20viewBox='0%200%2096%2096'%3E%3Cg%20fill='none'%20stroke='%232dd4bf'%20stroke-opacity='0.07'%20stroke-width='1'%3E%3Cpath%20d='M0%2024c16-12%2032%2012%2048%200s32%2012%2048%200'/%3E%3Cpath%20d='M0%2072c16-12%2032%2012%2048%200s32%2012%2048%200'/%3E%3C/g%3E%3C/svg%3E");
-        }
+
+
 
         /* Типографика: выразительный шрифт темы — только для заголовков, дней и времени */
         h1 {
@@ -1029,9 +946,7 @@
             font-weight: 600;
         }
 
-        :root[data-theme="cyberpunk"] h1 {
-            text-shadow: 0 0 18px rgba(255, 42, 133, 0.35);
-        }
+
 
         /* Формы: радиусы зависят от роли элемента, а не «один на всех» */
         .seg {
@@ -1050,15 +965,10 @@
             background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 46%), var(--card);
         }
 
-        :root[data-theme="cyberpunk"] .card {
-            border-color: color-mix(in srgb, var(--lec) 16%, var(--line));
-        }
 
 
-        :root[data-theme="aurora"] .card {
-            border-color: rgba(45, 212, 191, 0.22);
-            background: linear-gradient(135deg, rgba(45, 212, 191, 0.08), rgba(129, 140, 248, 0.05) 60%, rgba(255, 255, 255, 0)), var(--card);
-        }
+
+
 
         /* Идущая пара: свечение берётся из цвета темы, а не всегда голубое */
         :root[data-theme] .card.is-live {
@@ -1384,7 +1294,7 @@ html[data-compact] .meta { margin-top:4px; }
 .seg { border: 1px solid var(--line); background: color-mix(in srgb,var(--card) 80%,var(--bg)); }
 .days button { min-height: 49px; }
 #smart-panel { position:relative; overflow:hidden; padding:17px; margin:14px 0; background:linear-gradient(125deg,var(--lecbg),transparent 75%),var(--card); border-color:color-mix(in srgb,var(--lec) 32%,var(--line)); }
-#smart-panel::before { content:''; position:absolute; inset:0 0 auto; height:2px; background:linear-gradient(90deg,var(--lec),var(--acc),transparent); pointer-events:none; }
+#smart-panel::before { content:""; position:absolute; inset:0 0 auto; height:2px; background:linear-gradient(90deg,var(--lec),var(--acc),transparent); pointer-events:none; }
 .smart-time { font-size:clamp(30px,9vw,42px); letter-spacing:-.045em; line-height:1.15; }
 #smart-name { font-weight:700; margin:5px 0; overflow-wrap:anywhere; }
 .card { gap:12px; padding:15px 12px; }
@@ -1409,20 +1319,20 @@ html[data-compact] .meta { margin-top:4px; }
 
 
 
-:root[data-theme="cyberpunk"] { --r-card: 13px; --r-ctl: 9px; }
 
-:root[data-theme="aurora"] { --r-card: 24px; --r-ctl: 16px; }
+
+
 :root[data-theme] #smart-panel { border-radius:var(--r-card); }
 :root[data-theme] .days button, :root[data-theme] .filters button { border-radius:var(--r-ctl); }
 
 
 
-:root[data-theme="zenith"] body { background-image:none; }
-:root[data-theme="zenith"] .ambient { display:none; }
-:root[data-theme="zenith"] .card { background:var(--card); box-shadow:none; }
-:root[data-theme="zenith"] #smart-panel { background:var(--card); }
 
-:root[data-theme="aurora"] #smart-panel { background:linear-gradient(125deg,#2dd4bf19,#818cf817 65%,transparent),var(--card); }
+
+
+
+
+
 
 
 
@@ -1434,7 +1344,7 @@ html[data-compact] .meta { margin-top:4px; }
 #theme-veil { position:fixed; inset:-40%; pointer-events:none; z-index:999; background:radial-gradient(ellipse, var(--acc), transparent 65%); }
 button { touch-action:manipulation; }
 @media (hover:hover) and (pointer:fine) { button:hover { filter:brightness(1.08); } }
-html[data-lite] #theme-veil, html[data-theme="zenith"] #theme-veil { display:none; }
+html[data-lite] #theme-veil{ display:none; }
 html[data-paused] .ambient *, html[data-paused] .ambient { animation-play-state:paused!important; }
 @media(prefers-reduced-motion:reduce) { #theme-veil { display:none; } }
 
@@ -1444,12 +1354,12 @@ html[data-paused] .ambient *, html[data-paused] .ambient { animation-play-state:
 
 .student-tools {margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card);color:var(--ink)}
 .student-tools summary {cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:space-between;font-weight:700;gap:8px}
-.student-tools summary::after {content:'+';color:var(--acc);font-size:22px}.student-tools[open] summary::after {content:'−'}
+.student-tools summary::after {content:"+";color:var(--acc);font-size:22px}.student-tools[open] summary::after {content:"−"}
 .st-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.st-metric {border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}.st-metric strong {display:block;font-size:20px;color:var(--acc);font-variant-numeric:tabular-nums}.st-metric small,.st-meta {color:var(--mute);font-size:12px;overflow-wrap:anywhere}
 .st-row {padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.st-row:last-child {border-bottom:0}.st-row strong {font-size:14px}.st-bar {height:5px;border-radius:8px;background:var(--line);margin-top:7px;overflow:hidden}.st-bar span {display:block;height:100%;background:var(--acc);border-radius:8px}.st-select {width:100%;padding:10px;margin:8px 0;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;font:inherit}.st-heading {font-size:14px;margin:16px 0 6px}.st-empty {color:var(--mute);font-size:13px}
 
 .st-academic {margin:9px 0 3px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.st-academic summary {font-size:13px;color:var(--acc);min-height:44px;list-style:none}.st-academic summary::-webkit-details-marker{display:none}.student-tools .st-academic summary::after{content:'+'}.student-tools .st-academic[open] summary::after{content:'−'}.st-academic-body{padding:0 0 12px;display:grid;gap:10px}.st-academic-body h4{font-size:12px;color:var(--acc);margin:0 0 4px}.st-academic-body p{font-size:13px;line-height:1.55;margin:0;color:var(--ink);overflow-wrap:anywhere}.st-academic summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.st-academic summary {font-size:13px;color:var(--acc);min-height:44px;list-style:none}.st-academic summary::-webkit-details-marker{display:none}.student-tools .st-academic summary::after{content:"+"}.student-tools .st-academic[open] summary::after{content:"−"}.st-academic-body{padding:0 0 12px;display:grid;gap:10px}.st-academic-body h4{font-size:12px;color:var(--acc);margin:0 0 4px}.st-academic-body p{font-size:13px;line-height:1.55;margin:0;color:var(--ink);overflow-wrap:anywhere}.st-academic summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* v9: mobile performance */
 html[data-paused] *, html[data-paused] *::before, html[data-paused] *::after { animation-play-state: paused !important; }
 @media (max-width: 600px) {
@@ -1477,15 +1387,10 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 @media(max-width:360px){#filters button{padding:6px 8px;font-size:12px}.ss-metric small{font-size:10px}}
 
 /* Zenith: light academic palette */
-:root[data-theme="zenith"] {
- color-scheme: light; --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --mute:#475569; --line:#cbd5e1;
- --lec:#4338ca; --lecbg:#e0e7ff; --sem:#0f766e; --sembg:#ccfbf1; --oth:#92400e; --othbg:#fef3c7;
- --acc:#4f46e5; --accink:#fff; --live:#166534; --livebg:#dcfce7; --next:#1d4ed8; --nextbg:#dbeafe;
- --grid:transparent; --glow:transparent; --floral:none; --r-card:18px; --r-ctl:12px; --disp:system-ui,sans-serif;
-}
-:root[data-theme="zenith"] .card {box-shadow:0 3px 12px #0f172a0c;}
-:root[data-theme="zenith"] .tag-cancel {color:#b91c1c;}
-:root[data-theme="zenith"] .r.loc-spire {color:#6b21a8; background:#f3e8ff;}
+
+
+
+
 .accent-studio {display:grid;gap:8px;margin:12px 0;}
 .accent-studio select {min-height:44px;max-width:100%;}
 

@@ -11,6 +11,20 @@ export function createAudioEngine(storage) {
             hapticsEnabled = storage.getItem("pi-haptics") !== "0";
         } catch (_) {}
         const audioNodes = new Set();
+        let idleTimer = 0;
+        const voiceLimit = () => (navigator.hardwareConcurrency || 4) <= 4 ? 8 : 12;
+        function scheduleIdle() {
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => {
+                if (!audioNodes.size && actx?.state === 'running') actx.suspend().catch(() => {});
+            }, 20000);
+        }
+        function suspendAudio() {
+            clearTimeout(idleTimer);
+            stopAudio();
+            if (actx?.state === 'running') actx.suspend().catch(() => {});
+        }
+        document.addEventListener('visibilitychange', () => { if (document.hidden) suspendAudio(); });
         const lastSfx = new Map();
         function quietAudio() { return document.hidden || soundMode === "off" || audioVolume === 0; }
         function updateAudioGain() {
@@ -19,12 +33,13 @@ export function createAudioEngine(storage) {
         function trackAudio(nodes, sources) {
             const entry = {nodes, sources}; audioNodes.add(entry);
             let remaining = sources.length;
-            const cleanup = () => { if (--remaining > 0) return; nodes.forEach(n => {try {n.disconnect()} catch (_) {}}); audioNodes.delete(entry); };
+            const cleanup = () => { if (--remaining > 0) return; nodes.forEach(n => {try {n.disconnect()} catch (_) {}}); audioNodes.delete(entry); if (!audioNodes.size) scheduleIdle(); };
             sources.forEach(n => n.addEventListener("ended", cleanup, {once:true}));
         }
         function stopAudio() {
             for (const entry of audioNodes) {entry.sources.forEach(n => {try {n.stop()} catch (_) {}}); entry.nodes.forEach(n => {try {n.disconnect()} catch (_) {}});}
             audioNodes.clear();
+            scheduleIdle();
         }
         try {
             const savedSnd = storage.getItem(SND_KEY);
@@ -33,17 +48,14 @@ export function createAudioEngine(storage) {
 
         let actx = null;
         let master = null;
+        let analyser = null;
         let reverb = null;
         let noiseBuf = null;
 
         const VOICES = {
-            cyberpunk: { type: "triangle", detune: 12, cutoff: 3100, q: 2, reverb: 0.08, mul: 1, vol: 0.28, attack: 0.004, ring: 0.8 },
-
-            aurora: { type: "sine", detune: 5, cutoff: 2800, q: 0.7, reverb: 0.38, mul: 0.9, vol: 0.45, attack: 0.025, ring: 1.5 },
-
-            zenith: { type: "sine", bell: true, detune: 0, cutoff: 2900, q: 0.8, reverb: 0.025, mul: 0.95, vol: 0.35, attack: 0.008, ring: 0.9 },
-
-
+            almighty: { type: "triangle", detune: 5, cutoff: 1050, q: 0.65, reverb: 0.12, mul: 0.5, vol: 0.36, attack: 0.018, ring: 1.25 },
+            requiem: { type: "sine", bell: true, cutoff: 4200, q: 0.55, reverb: 0.16, mul: 1, vol: 0.26, attack: 0.008, ring: 0.95 },
+            transcendence: { type: "sine", detune: 9, cutoff: 2600, q: 0.65, reverb: 0.38, mul: 0.75, vol: 0.32, attack: 0.028, ring: 1.55 },
         };
 
         function makeImpulse(ctx, seconds, decay) {
@@ -59,6 +71,7 @@ export function createAudioEngine(storage) {
         }
 
         function getCtx() {
+            if (quietAudio()) return null;
             if (!actx) {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (!AC) return null;
@@ -69,7 +82,10 @@ export function createAudioEngine(storage) {
                     const comp = actx.createDynamicsCompressor();
                     comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.12;
                     master.connect(comp);
-                    comp.connect(actx.destination);
+                    analyser = actx.createAnalyser();
+                    analyser.fftSize = 256;
+                    comp.connect(analyser);
+                    analyser.connect(actx.destination);
                     reverb = actx.createConvolver();
                     reverb.buffer = makeImpulse(actx, 1.5, 2.8);
                     const wet = actx.createGain();
@@ -77,16 +93,18 @@ export function createAudioEngine(storage) {
                     reverb.connect(wet);
                     wet.connect(master);
                 } catch (_) {
-                    actx = null;
+                    if (actx) actx.close().catch(() => {});
+                    actx = master = analyser = reverb = noiseBuf = null;
                     return null;
                 }
             }
             if (actx.state === "suspended" || actx.state === "interrupted") { try { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+            scheduleIdle();
             return actx;
         }
 
         function voice() {
-            return VOICES[document.documentElement.getAttribute("data-theme")] || VOICES.cyberpunk;
+            return VOICES[document.documentElement.getAttribute("data-theme")] || VOICES.almighty;
         }
 
         function level() {
@@ -94,7 +112,7 @@ export function createAudioEngine(storage) {
         }
 
         function tone(freq, at, dur, vol, slideTo) {
-            if (quietAudio() || audioNodes.size >= 12) return;
+            if (quietAudio() || audioNodes.size >= voiceLimit()) return;
             const ctx = getCtx();
             if (!ctx) return;
             const v = voice();
@@ -145,7 +163,7 @@ export function createAudioEngine(storage) {
         }
 
         function noise(at, dur, vol, fromHz, toHz) {
-            if (quietAudio() || audioNodes.size >= 12) return;
+            if (quietAudio() || audioNodes.size >= voiceLimit()) return;
             const ctx = getCtx();
             if (!ctx) return;
             if (!noiseBuf) {
@@ -177,9 +195,17 @@ export function createAudioEngine(storage) {
             trackAudio([src,bp,g,send], [src]);
         }
 
+        const signatures = {
+            almighty: () => { tone(440, 0, 0.20, 0.45, 330); tone(660, 0.12, 0.24, 0.28); },
+            requiem: () => { tone(784, 0, 0.10, 0.38); tone(1175, 0.10, 0.17, 0.25); },
+            transcendence: () => { tone(440, 0, 0.30, 0.32); tone(660, 0.08, 0.34, 0.28); tone(880, 0.18, 0.38, 0.22); },
+        };
         const PENTA = [523, 587, 659, 784, 880, 1047];
 
         const SFX = {
+            'lesson-start': () => { tone(523, 0, 0.13, 0.32); tone(784, 0.13, 0.20, 0.28); },
+            'lesson-end': () => { tone(784, 0, 0.13, 0.28); tone(523, 0.13, 0.22, 0.26); },
+            'day-end': () => { [523,659,784,1047].forEach((f,i) => tone(f,i*0.12,0.26,0.28)); },
             accent: () => { tone(740, 0, 0.07, 0.35); tone(988, 0.045, 0.10, 0.25); },
             close: () => tone(620, 0, 0.09, 0.28, 420),
             touch: () => tone(520, 0, 0.045, 0.22),
@@ -218,11 +244,7 @@ export function createAudioEngine(storage) {
                 noise(0, 0.18, 0.2, 3500, 400);
                 tone(500, 0, 0.16, 0.45, 200);
             },
-            theme: () => {
-                noise(0, 0.25, 0.12, 300, 4800);
-                tone(300, 0, 0.34, 0.5, 1200);
-                tone(1200, 0.28, 0.2, 0.35);
-            },
+            theme: () => (signatures[document.documentElement.dataset.theme] || signatures.almighty)(),
             win: () => {
                 [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.075, 0.28, 0.5));
                 [523, 659, 784, 1047].forEach((f) => tone(f, 0.5, 0.6, 0.35));
@@ -237,28 +259,38 @@ export function createAudioEngine(storage) {
             key: () => tone(1100 + Math.random() * 300, 0, 0.02, 0.15)
         };
 
-        function sfx(name, arg) {
+        function sfx(name, arg, preview = false) {
             try {
                 if (quietAudio() || typeof SFX[name] !== "function") return;
                 const now = performance.now();
-                if (now - (lastSfx.get(name) ?? -Infinity) < (name === "key" ? 85 : 100)) return;
-                if (now - lastEvent < 65) return;
+                if (!preview && now - (lastSfx.get(name) ?? -Infinity) < (name === "key" ? 85 : 100)) return;
+                if (!preview && now - lastEvent < 65) return;
                 lastEvent = now;
                 lastSfx.set(name, now);
                 SFX[name](arg);
+                return true;
             } catch (_) {}
+        }
+
+        // Automatic events never unlock audio or queue sounds for later playback.
+        function contextualAudio(event) {
+            if (quietAudio() || actx?.state !== 'running') return;
+            if (['lesson-start','lesson-end','day-end'].includes(event)) sfx(event);
+            else if (event === 'restore') sfx('save');
         }
 
         function buzz(pattern) {
             try {
-                if (hapticsEnabled && !document.hidden && soundMode !== "off" && navigator.vibrate) navigator.vibrate(pattern);
+                if (hapticsEnabled && !document.hidden && navigator.vibrate) navigator.vibrate(pattern);
             } catch (_) {}
         }
 
 
     return {
-        SND_KEY, SND_MODES, sfx, buzz, stopAudio, updateAudioGain,
+        SND_KEY, SND_MODES, sfx, contextualAudio, buzz, stopAudio, updateAudioGain,
         quietAudio, getCtx,
+        get analyser() { return analyser; },
+        get activeVoices() { return audioNodes.size; },
         get soundMode() { return soundMode; },
         set soundMode(value) { soundMode = value; },
         get audioVolume() { return audioVolume; },

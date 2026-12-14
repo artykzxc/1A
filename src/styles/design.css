@@ -1,8 +1,8 @@
 /* 1A — Premium Design System 2.0 */
 :root { --space: 16px; --panel-radius: 22px; --surface: var(--card); --depth: 0 8px 28px #0002; }
-:root[data-theme="cyberpunk"] { --panel-radius: 12px; --r-card: 12px; --r-ctl: 8px; --depth: 0 6px 24px #0005; --bg:#080b16; --card:#11182a; --line:#303b56; --mute:#a4b1cb; }
-:root[data-theme="aurora"] { --panel-radius: 26px; --r-card: 24px; --r-ctl: 15px; --bg:#0c1426; --card:#17243a; --line:#354661; --mute:#a7b9d1; --depth:0 10px 30px #0003; }
-:root[data-theme="zenith"] { --panel-radius: 20px; --r-card: 18px; --r-ctl: 12px; --depth:0 5px 20px #33415512; --line:#d4dce7; }
+
+
+
 body { line-height:1.5; }
 .wrap { max-width:720px; padding-top:24px; }
 .top { margin-bottom:18px; }
@@ -37,11 +37,11 @@ body { line-height:1.5; }
 .utility-details select { min-height:44px; max-width:100%; }
 .utility-details input[type=checkbox] { width:18px; height:18px; vertical-align:middle; }
 .share-btn { min-height:46px; border-radius:var(--r-ctl); }
-:root[data-theme="cyberpunk"] #smart-panel { background:linear-gradient(115deg,#00f0ff12,transparent 60%),var(--card); }
-:root[data-theme="aurora"] #smart-panel { background:radial-gradient(ellipse at 100% 0%,#818cf82b,transparent 65%),linear-gradient(125deg,#2dd4bf15,transparent),var(--card); }
-:root[data-theme="zenith"] #smart-panel { background:linear-gradient(125deg,#e0e7ff,transparent 75%),var(--card); }
-:root[data-theme="zenith"] .card { background:var(--card); }
-:root[data-theme="zenith"] .card.is-live { box-shadow:0 0 0 1px var(--live),var(--depth); }
+
+
+
+
+
 .accent-studio .accent-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; }
 .accent-choice { min-height:54px; display:flex; align-items:center; justify-content:center; gap:6px; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:12px; cursor:pointer; padding:6px; }
 .accent-choice[aria-pressed="true"] { border-color:var(--acc); outline:2px solid var(--acc); outline-offset:-3px; }

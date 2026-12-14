@@ -1,0 +1,29 @@
+/* 1A Design System 3.0 — shared mobile foundation */
+:root[data-theme] {
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
+  --panel-radius:20px; --r-card:18px; --r-ctl:12px;
+  --surface-raised:color-mix(in srgb,var(--bg) 88%,var(--ink));
+  --surface-solid:color-mix(in srgb,var(--bg) 94%,var(--ink));
+  --depth:0 5px 18px #0003;
+}
+html[data-theme] body {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5;}
+html[data-theme] .wrap {max-width:560px;}
+html[data-theme] :is(.seg,.student-tools,.utility-details,#subject-stats) {background:var(--surface-solid);border:1px solid var(--line);border-radius:var(--panel-radius);}
+html[data-theme] :is(.theme-toggle,.days button,.filters button,.search,.accent-choice) {background:var(--surface-raised);border:1px solid var(--line);color:var(--ink);border-radius:var(--r-ctl);}
+html[data-theme] :is(.seg button,.days button,.filters button,.accent-choice)[aria-pressed="true"] {background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:none;}
+html[data-theme] .days button[aria-pressed="true"] small {color:inherit;opacity:1;}
+html[data-theme] :is(button,input,select,textarea,summary):focus-visible {outline:2px solid var(--lec);outline-offset:3px;}
+html[data-theme] .card {border-radius:var(--r-card);box-shadow:var(--depth);margin-bottom:var(--space-3);}
+html[data-theme] .card.is-past {opacity:1;}
+html[data-theme] .card .n {font-size:16px;line-height:1.4;letter-spacing:-.015em;}
+html[data-theme] .card .t {font-variant-numeric:tabular-nums;}
+html[data-theme] :is(.card .att-btn,.card .note-btn,.note-save,.note-clear,.reset-btn,.share-btn) {min-height:44px;border-radius:var(--r-ctl);}
+html[data-theme] .search {min-height:48px;font-size:16px;}
+html[data-theme] .controls-row {gap:var(--space-3);}
+html[data-theme] #filters {grid-template-columns:repeat(4,minmax(0,1fr));}
+html[data-theme] #filters button:last-child {grid-column:1/-1;}
+html[data-theme] :is(.student-tools,.utility-details) summary {min-height:44px;}
+html[data-theme] .st-metric {background:var(--surface-raised);}
+html[data-theme][data-compact] .card {padding:9px;margin-bottom:5px;gap:8px;}
+html[data-theme][data-lite] :is(.card,#smart-panel,.student-tools,.utility-details,#subject-stats) {box-shadow:none!important;}
+@media(max-width:360px) {html[data-theme] .top-btns {flex-wrap:wrap;justify-content:flex-end;} html[data-theme] #filters button {font-size:11px;}}
