@@ -13,7 +13,14 @@ export function particleBudget(){return fxOff()?0:lowFX()?12:quality()==='cinema
 const select=document.getElementById('fx-quality');
 const saved=storage.getItem('pi-fx-quality');
 root.dataset.fxQuality=modes.includes(saved)?saved:'auto';
-if(select){select.value=quality();select.addEventListener('change',()=>{root.dataset.fxQuality=modes.includes(select.value)?select.value:'auto';storage.setItem('pi-fx-quality',quality());});}
+export function setQuality(value){
+ if(!modes.includes(value)) return false;
+ root.dataset.fxQuality=value;
+ if(select) select.value=value;
+ storage.setItem('pi-fx-quality',value);
+ return true;
+}
+if(select){select.value=quality();select.addEventListener('change',()=>setQuality(select.value));}
 export function onMotionChange(fn){listeners.add(fn);fn();return ()=>listeners.delete(fn);}
 function sync(){
  root.toggleAttribute('data-paused',document.hidden);

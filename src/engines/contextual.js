@@ -1,4 +1,4 @@
-import { motionOff, curTheme } from './performance.js';
+import { fxOff, curTheme } from './performance.js';
 import { ring, burst, ripple } from './effects.js';
 
 import { classifyTransition } from './context-state.js';
@@ -8,7 +8,7 @@ export function resetContext() { previous = null; }
 document.addEventListener('visibilitychange', resetContext);
 window.addEventListener('pageshow', resetContext);
 export function contextualFeedback(event, target) {
-    if (motionOff() || !target) return;
+    if (fxOff() || !target) return;
     const r = target.getBoundingClientRect();
     if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return;
     const x = Math.max(0, Math.min(innerWidth, r.left + r.width / 2));
