@@ -37,11 +37,12 @@ export function createAudioEngine(storage) {
         let noiseBuf = null;
 
         const VOICES = {
-            cyberpunk: { type: "triangle", detune: 12, cutoff: 3100, q: 2, reverb: 0.08, mul: 1, vol: 0.28, attack: 0.004, ring: 0.8 },
 
-            aurora: { type: "sine", detune: 5, cutoff: 2800, q: 0.7, reverb: 0.38, mul: 0.9, vol: 0.45, attack: 0.025, ring: 1.5 },
+            almighty: { type: "sine", detune: 3, cutoff: 1800, q: 0.8, reverb: 0.15, mul: 0.85, vol: 0.5, attack: 0.012, ring: 1.3 },
 
-            zenith: { type: "sine", bell: true, detune: 0, cutoff: 2900, q: 0.8, reverb: 0.025, mul: 0.95, vol: 0.35, attack: 0.008, ring: 0.9 },
+            "transcendence": { type: "sine", detune: 4, cutoff: 2100, q: 0.8, reverb: 0.35, mul: 0.85, vol: 0.5, attack: 0.018, ring: 1.5 },
+
+            requiem: { type: "sine", detune: 3, cutoff: 2400, q: 0.8, reverb: 0.15, mul: 0.85, vol: 0.5, attack: 0.012, ring: 1.3 },
 
 
         };
@@ -86,7 +87,7 @@ export function createAudioEngine(storage) {
         }
 
         function voice() {
-            return VOICES[document.documentElement.getAttribute("data-theme")] || VOICES.cyberpunk;
+            return VOICES[document.documentElement.getAttribute("data-theme")] || VOICES.almighty;
         }
 
         function level() {

@@ -1,21 +1,23 @@
 import { storage } from "../core/storage.js";
-export const THEMES = Object.freeze(["cyberpunk", "aurora", "zenith"]);
-const THEME_LABELS = {cyberpunk:"Cyberpunk",aurora:"Aurora",zenith:"Zenith"};
-const THEME_COLORS = {cyberpunk:"#070a12",aurora:"#080e1c",zenith:"#f1f5f9"};
-export function normalizeTheme(mode) {return mode === "amoled" ? "zenith" : THEMES.includes(mode) ? mode : "aurora";}
+export const THEMES = Object.freeze(["almighty", "requiem", "transcendence"]);
+const THEME_LABELS = {almighty:"Eclipse",transcendence:"Transcendence",requiem:"Requiem"};
+const THEME_COLORS = {almighty:"#080607",transcendence:"#0c0812",requiem:"#070b10"};
+const LEGACY_THEMES = Object.freeze({cyberpunk:"almighty",aurora:"transcendence",zenith:"requiem",amoled:"requiem"});
+export function normalizeTheme(mode) {return THEMES.includes(mode) ? mode : Object.hasOwn(LEGACY_THEMES,mode) ? LEGACY_THEMES[mode] : "almighty";}
 const accents = {indigo:["#a5b4fc","#4338ca"],violet:["#c4b5fd","#6d28d9"],cyan:["#67e8f9","#0e7490"],emerald:["#6ee7b7","#047857"],rose:["#fda4af","#be123c"],amber:["#fcd34d","#92400e"],blue:["#93c5fd","#1d4ed8"],teal:["#5eead4","#0f766e"],ruby:["#fda4af","#9f1239"],orange:["#fdba74","#9a3412"],orchid:["#f0abfc","#a21caf"],lime:["#bef264","#3f6212"]};
-export function exportAccents(){return Object.fromEntries(THEMES.map(t=>{const k=storage.getItem("pi-accent-"+t);return [t,Object.prototype.hasOwnProperty.call(accents,k)?k:"default"];}));}
-export function restoreAccents(values){if(!values||typeof values!=="object"||Array.isArray(values))return;for(const t of THEMES){const k=values[t];if(k==="default"||Object.prototype.hasOwnProperty.call(accents,k))storage.setItem("pi-accent-"+t,k);}applyAccent(normalizeTheme(document.documentElement.dataset.theme));}
+function migrateAccent(t){const key="pi-accent-"+t;const old=Object.keys(LEGACY_THEMES).find(k=>LEGACY_THEMES[k]===t);const value=storage.getItem(key) ?? storage.getItem("pi-accent-"+old);if(value!==null && storage.getItem(key)===null)storage.setItem(key,value);return value;}
+export function exportAccents(){return Object.fromEntries(THEMES.map(t=>{const k=migrateAccent(t);return [t,Object.prototype.hasOwnProperty.call(accents,k)?k:"default"];}));}
+export function restoreAccents(values){if(!values||typeof values!=="object"||Array.isArray(values))return;for(const t of THEMES){const k=values[t] ?? values[Object.keys(LEGACY_THEMES).find(k=>LEGACY_THEMES[k]===t)];if(k==="default"||Object.prototype.hasOwnProperty.call(accents,k))storage.setItem("pi-accent-"+t,k);}applyAccent(normalizeTheme(document.documentElement.dataset.theme));}
 function applyAccent(theme) {
- const root=document.documentElement, key=storage.getItem("pi-accent-"+theme);
- const valid=Object.prototype.hasOwnProperty.call(accents,key); const light=theme==="zenith";
+ const root=document.documentElement, key=migrateAccent(theme);
+ const valid=Object.prototype.hasOwnProperty.call(accents,key); const light=false;
  for(const prop of ["--acc","--accink"]) root.style.removeProperty(prop);
  if(valid){root.style.setProperty("--acc",accents[key][light?1:0]);root.style.setProperty("--accink",light?"#ffffff":"#0f172a");}
  const select=document.getElementById("accent-select");if(select)select.value=valid?key:"default";
  for(const button of document.querySelectorAll(".accent-choice")){
   const k=button.dataset.accent;
   button.setAttribute("aria-pressed",String(k===(valid?key:"default")));
-  button.style.setProperty("--swatch",k==="default"?({cyberpunk:"#00e5ff",aurora:"#2dd4bf",zenith:"#4f46e5"}[theme]):accents[k][light?1:0]);
+  button.style.setProperty("--swatch",k==="default"?({almighty:"#a52339",transcendence:"#7954b3",requiem:"#56738f"}[theme]):accents[k][light?1:0]);
  }
 }
 export function initAccentStudio(){
@@ -54,8 +56,8 @@ export function initAccentStudio(){
             if (previous && previous !== validMode && document.body && document.body.animate && !document.hidden && !document.documentElement.hasAttribute("data-lite") && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
                 const old = document.getElementById("theme-veil"); if (old) old.remove();
                 const veil = document.createElement("div"); veil.id = "theme-veil"; veil.setAttribute("aria-hidden", "true"); document.body.appendChild(veil);
-                const frames = validMode === "cyberpunk" ? [{opacity:.12,transform:"scaleX(.4)"},{opacity:0,transform:"scaleX(1.2)"}] : validMode === "zenith" ? [{opacity:.08},{opacity:0}] : [{opacity:.16,transform:"scale(.8)"},{opacity:0,transform:"scale(1.4)"}];
-                const a = veil.animate(frames, {duration:validMode === "aurora" ? 420 : 240,easing:"ease-out"});
+                const frames = validMode === "almighty" ? [{opacity:.12,transform:"scaleX(.4)"},{opacity:0,transform:"scaleX(1.2)"}] : validMode === "requiem" ? [{opacity:.08},{opacity:0}] : [{opacity:.16,transform:"scale(.8)"},{opacity:0,transform:"scale(1.4)"}];
+                const a = veil.animate(frames, {duration:validMode === "transcendence" ? 420 : 240,easing:"ease-out"});
                 a.onfinish = a.oncancel = () => veil.remove();
             }
             return validMode;

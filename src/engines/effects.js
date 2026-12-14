@@ -3,7 +3,7 @@ const fxLayer = document.createElement('div');
 fxLayer.className = 'fx-layer';
 fxLayer.setAttribute('aria-hidden','true');
 document.body.appendChild(fxLayer);
-function particleOff(){ return motionOff() || curTheme() === 'zenith'; }
+function particleOff(){ return motionOff(); }
 const ambient = document.createElement('div');
 ambient.className = 'ambient';
 ambient.setAttribute('aria-hidden','true');
@@ -25,7 +25,7 @@ onMotionChange(() => {
 
 export function ripple(x,y) {
  if(motionOff() || fxLayer.childElementCount>=particleBudget())return;
- const theme=curTheme(), size=theme==='aurora'?100:theme==='zenith'?64:76;
+ const theme=curTheme(), size=theme==='transcendence'?100:theme==='requiem'?64:76;
  const r=document.createElement('div');r.className='touch-wave';
  r.style.cssText=`width:${size}px;height:${size}px;left:${x-size/2}px;top:${y-size/2}px`;
  fxLayer.appendChild(r);r.addEventListener('animationend',()=>r.remove(),{once:true});
@@ -64,7 +64,7 @@ export function ripple(x,y) {
             const theme = curTheme();
             const s = 4 + Math.random() * 5;
             p.style.background = c;
-            if (theme === "aurora") {
+            if (theme === "transcendence") {
                 p.style.width = p.style.height = (s * 1.3) + "px";
                 p.style.borderRadius = "50%";
                 p.style.boxShadow = `0 0 10px ${c}`;
@@ -83,7 +83,7 @@ export function ripple(x,y) {
             if (particleOff() || !fxLayer.animate) return;
             count = Math.min(count, Math.max(0, particleBudget() - fxLayer.childElementCount));
             const colors = fxColors();
-            const lift = curTheme() === "aurora" ? -50 : 60;
+            const lift = curTheme() === "transcendence" ? -50 : 60;
             for (let i = 0; i < count; i++) {
                 const p = makeParticle(colors, i);
                 p.style.left = x + "px";

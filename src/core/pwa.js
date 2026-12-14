@@ -251,7 +251,7 @@ async function initializePWA() {
     await navigator.serviceWorker.ready;
 
     status.textContent =
-      '1A v1.0.3 · Расписание доступно автономно.';
+      '1A v1.1.0 · Расписание доступно автономно.';
 
     notifyUpdate();
     checkUpdate();

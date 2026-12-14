@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="aurora">
+<html lang="ru" data-theme="almighty">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#080e1c">
-    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#080607">
+    <meta name="color-scheme" content="dark">
     <meta name="description" content="Расписание занятий ПИ, 2 курс">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -16,12 +16,10 @@
     <link rel="stylesheet" href="/src/styles/legacy.css">
     <link rel="stylesheet" href="/src/styles/design.css">
     <link rel="stylesheet" href="/src/styles/mobile.css">
-    <link rel="stylesheet" href="/src/styles/aurora.css">
-    <link rel="stylesheet" href="/src/styles/cyberpunk.css">
-    <link rel="stylesheet" href="/src/styles/zenith.css">
     <link rel="stylesheet" href="/src/styles/motion.css">
 <link rel="stylesheet" href="/src/styles/pwa.css">
     <link rel="stylesheet" href="/src/styles/brand.css">
+    <link rel="stylesheet" href="/src/styles/cinematic.css">
 </head>
 <body>
     <div class="wrap">
@@ -32,7 +30,7 @@
                 <p class="sub">1 полугодие 2026–2027 · 2 смена</p>
             </div>
             <div class="top-btns">
-                <button type="button" class="theme-toggle" id="theme-btn" title="Переключить тему">Aurora</button>
+                <button type="button" class="theme-toggle" id="theme-btn" title="Переключить тему">Eclipse</button>
                 <button type="button" class="theme-toggle" id="sound-btn" aria-pressed="true" aria-label="Звук включён" title="Звук включён">🔊</button>
             </div>
         </header>
@@ -65,7 +63,7 @@
         <div id="list"></div>
 <section id="subject-stats" aria-labelledby="ss-title" hidden><h2 id="ss-title">Прогресс дисциплин</h2><p class="ss-note" id="ss-total"></p><div id="ss-rows"></div><p class="ss-note">Один слот — 50 минут. Прогресс отражает завершение по времени, а не посещаемость или освоение материала. Отмены исключены из прогресса. В воскресенье отображается следующая учебная неделя.</p></section>
 <details class="student-tools" id="student-tools"><summary>Инструменты студента</summary><p class="st-meta" id="st-group"></p><div class="st-metrics" id="st-metrics"></div><p class="st-meta">Плановая нагрузка типовой недели, без учёта отмен. Один учебный слот — 50 минут. Это не статистика посещаемости.</p><h3 class="st-heading">Нагрузка по дням</h3><div id="st-days"></div><h3 class="st-heading">Справочник</h3><label class="st-meta" for="st-mode">Раздел справочника</label><select class="st-select" id="st-mode"><option value="subjects">Дисциплины</option><option value="teachers">Преподаватели</option><option value="rooms">Аудитории</option></select><input class="st-select" id="st-search" type="search" placeholder="Поиск в справочнике" aria-label="Поиск в справочнике" autocomplete="off"><div id="st-directory"></div></details>
-<details class="utility-details"><summary>Дополнительные параметры</summary><section id="pwa-panel" hidden><button type="button" id="pwa-install">Установить 1A</button><p id="pwa-status" role="status"></p></section><label>Тема <select id="premium-theme"><option value="cyberpunk">Cyberpunk</option><option value="aurora">Aurora</option><option value="zenith">Zenith</option></select></label><label><input type="checkbox" id="premium-lite"> Экономия энергии</label><label><input type="checkbox" id="premium-compact"> Компактные карточки</label><label>Громкость <output id="premium-volume-label">65%</output><input id="premium-volume" type="range" min="0" max="100" step="5" value="65" aria-label="Громкость звуков"></label><section id="sound-studio" class="sound-studio" aria-label="Sound Studio"><strong>Sound Studio</strong><p class="smart-sub">Звуки текущей темы</p><div class="sound-preview-grid"><button type="button" data-sound-preview="day">Навигация</button><button type="button" data-sound-preview="theme">Переход</button><button type="button" data-sound-preview="accent">Акцент</button><button type="button" data-sound-preview="save">Успех</button><button type="button" data-sound-preview="notification">Сигнал</button><button type="button" data-sound-preview="touch">Касание</button></div><p id="sound-studio-status" class="smart-sub" role="status"></p></section><label><input type="checkbox" id="premium-haptics" checked> Виброотклик <small id="premium-haptic-note"></small></label><div class="quick-tools"><button id="premium-export" type="button">Экспорт данных</button><button id="premium-import" type="button">Импорт данных</button></div><input type="file" id="premium-file" accept="application/json,.json" hidden><p class="smart-sub" id="storage-status" role="status">Экспортируйте данные для резервной копии.</p></details>
+<details class="utility-details"><summary>Дополнительные параметры</summary><section id="pwa-panel" hidden><button type="button" id="pwa-install">Установить 1A</button><p id="pwa-status" role="status"></p></section><label>Тема <select id="premium-theme"><option value="almighty">Eclipse</option><option value="requiem">Requiem</option><option value="transcendence">Transcendence</option></select></label><label><input type="checkbox" id="premium-lite"> Экономия энергии</label><label><input type="checkbox" id="premium-compact"> Компактные карточки</label><label>Громкость <output id="premium-volume-label">65%</output><input id="premium-volume" type="range" min="0" max="100" step="5" value="65" aria-label="Громкость звуков"></label><section id="sound-studio" class="sound-studio" aria-label="Sound Studio"><strong>Sound Studio</strong><p class="smart-sub">Звуки текущей темы</p><div class="sound-preview-grid"><button type="button" data-sound-preview="day">Навигация</button><button type="button" data-sound-preview="theme">Переход</button><button type="button" data-sound-preview="accent">Акцент</button><button type="button" data-sound-preview="save">Успех</button><button type="button" data-sound-preview="notification">Сигнал</button><button type="button" data-sound-preview="touch">Касание</button></div><p id="sound-studio-status" class="smart-sub" role="status"></p></section><label><input type="checkbox" id="premium-haptics" checked> Виброотклик <small id="premium-haptic-note"></small></label><div class="quick-tools"><button id="premium-export" type="button">Экспорт данных</button><button id="premium-import" type="button">Импорт данных</button></div><input type="file" id="premium-file" accept="application/json,.json" hidden><p class="smart-sub" id="storage-status" role="status">Экспортируйте данные для резервной копии.</p></details>
         <p id="semester-info" class="smart-sub" style="text-align:center" role="status"></p>
     </div>
 

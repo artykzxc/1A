@@ -1,11 +1,11 @@
 import { gsap } from 'gsap';
 import { motionOff, curTheme, onMotionChange } from './performance.js';
 const profiles = {
- cyberpunk:{duration:.22,stagger:.022,distance:18,ease:'power3.out',press:.94},
- aurora:{duration:.40,stagger:.038,distance:16,ease:'sine.out',press:.96},
- zenith:{duration:.28,stagger:.025,distance:10,ease:'back.out(1.15)',press:.97}
+ almighty:{duration:.22,stagger:.022,distance:18,ease:'power3.out',press:.94},
+ transcendence:{duration:.40,stagger:.038,distance:16,ease:'sine.out',press:.96},
+ requiem:{duration:.28,stagger:.025,distance:10,ease:'back.out(1.15)',press:.97}
 };
-const profile=()=>profiles[curTheme()] || profiles.aurora;
+const profile=()=>profiles[curTheme()] || profiles.transcendence;
 const active=new Map();
 let frame=0;
 function stop(key){const ctx=active.get(key);if(ctx){ctx.revert();active.delete(key);}}
@@ -23,7 +23,7 @@ export function slideCards(mode,dir){
  cards.forEach(card=>card.classList.add('motion-managed'));
  run('cards',tl=>{
  cards.forEach((card,i)=>{
- const from={x:mode==='day'?(dir==='prev'?-1:1)*p.distance:0,y:mode==='group'||curTheme()==='aurora'?p.distance/2:0,scale:mode==='filter'?.98:1,opacity:0};
+ const from={x:mode==='day'?(dir==='prev'?-1:1)*p.distance:0,y:mode==='group'||curTheme()==='transcendence'?p.distance/2:0,scale:mode==='filter'?.98:1,opacity:0};
  tl.fromTo(card,from,{x:0,y:0,scale:1,opacity:parseFloat(getComputedStyle(card).opacity)||1,duration:p.duration,ease:p.ease,immediateRender:false},Math.min(i*p.stagger,.12));
  });
  });
