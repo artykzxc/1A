@@ -21,12 +21,13 @@
     <link rel="stylesheet" href="/src/styles/brand.css">
     <link rel="stylesheet" href="/src/styles/cinematic.css">
     <link rel="stylesheet" href="/src/styles/experience.css">
+    <link rel="stylesheet" href="/src/styles/dashboard.css">
 </head>
 <body>
     <div class="wrap">
         <header class="top">
             <div>
-                <div class="eyebrow brand-eyebrow"><svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><path d="M32 61 L49 46 V114 M68 114 L94 46 L120 114 M79 90 H109" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><span>· МУКР · ПИ, 2 курс</span></div>
+                <div class="eyebrow brand-eyebrow"><svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><path d="M32 61 L49 46 V114 M68 114 L94 46 L120 114 M79 90 H109" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><span>МУКР · ПИ, 2 курс</span></div>
                 <h1>Расписание занятий</h1>
                 <p class="sub">1 полугодие 2026–2027 · 2 смена</p>
             </div>
@@ -36,12 +37,13 @@
             </div>
         </header>
 
-        <div class="seg" id="seg">
+        <div class="group-heading">Учебная группа</div>
+        <div class="seg" id="seg" role="group" aria-label="Учебная группа">
             <button type="button" data-g="1" aria-pressed="true">ПИоч-1-25</button>
             <button type="button" data-g="2" aria-pressed="false">ПИоч-2-25</button>
         </div>
 
-        <section class="premium-panel" id="smart-panel" aria-label="Ближайшее занятие"><div class="smart-label" id="smart-label"></div><div class="smart-time" id="smart-time"></div><div id="smart-name"></div><div class="smart-sub" id="smart-sub"></div><div class="smart-track" aria-hidden="true"><div id="smart-progress"></div></div><div class="smart-sub" id="smart-detail"></div></section>
+        <section class="premium-panel" id="smart-panel" aria-label="Ближайшее занятие"><div class="dashboard-kicker"><span>Учебный день</span><span class="dashboard-state" aria-hidden="true"></span></div><div class="smart-label" id="smart-label"></div><div class="smart-time" id="smart-time"></div><div class="dashboard-lesson"><div id="smart-name"></div><div class="smart-sub" id="smart-sub"></div></div><div class="smart-track" aria-hidden="true"><div id="smart-progress"></div></div><div class="smart-sub" id="smart-detail"></div></section>
 
 <div class="days" id="days"></div>
 
