@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/src/styles/cinematic.css">
     <link rel="stylesheet" href="/src/styles/experience.css">
     <link rel="stylesheet" href="/src/styles/dashboard.css">
+    <link rel="stylesheet" href="/src/styles/schedule-ui.css">
 </head>
 <body>
     <div class="wrap">
@@ -45,17 +46,17 @@
 
         <section class="premium-panel" id="smart-panel" aria-label="Ближайшее занятие"><div class="dashboard-kicker"><span>Учебный день</span><span class="dashboard-state" aria-hidden="true"></span></div><div class="smart-label" id="smart-label"></div><div class="smart-time" id="smart-time"></div><div class="dashboard-lesson"><div id="smart-name"></div><div class="smart-sub" id="smart-sub"></div></div><div class="smart-track" aria-hidden="true"><div id="smart-progress"></div></div><div class="smart-sub" id="smart-detail"></div></section>
 
-<div class="days" id="days"></div>
+<div class="days" id="days" role="group" aria-label="Дни недели"></div>
 
         <div class="controls-row">
-            <div class="filters" id="filters">
+            <div class="filters" id="filters" role="group" aria-label="Тип занятия">
                 <button type="button" data-k="all" aria-pressed="true">Все</button>
                 <button type="button" data-k="л" aria-pressed="false">Лекции</button>
                 <button type="button" data-k="с" aria-pressed="false">Семинары</button>
                 <button type="button" data-k="я" aria-pressed="false">Занятия</button>
                 <button type="button" data-k="stats" aria-pressed="false">Статистика</button>
             </div>
-            <input type="search" id="search-input" class="search" placeholder="Предмет, препод, ауд..." autocomplete="off">
+            <input type="search" id="search-input" class="search" aria-label="Поиск по расписанию" placeholder="Предмет, преподаватель, аудитория" autocomplete="off">
         </div>
 
         <div class="day-head">

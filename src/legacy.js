@@ -325,6 +325,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 btn.innerHTML = `${DS[idx]}<small>${dateOfDay(idx).getDate()}</small>`;
                 btn.setAttribute("aria-pressed", String(idx === day));
                 btn.classList.toggle("today", idx === activeToday);
+                const date = dateOfDay(idx);
+                btn.setAttribute("aria-label", `${DN[idx]}, ${date.getDate()} ${MONTHS[date.getMonth()]}${idx === activeToday ? ", сегодня" : ""}`);
+                if (idx === activeToday) btn.setAttribute("aria-current", "date");
+                else btn.removeAttribute("aria-current");
             });
         }
 
@@ -430,7 +434,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
                 html += `
                     <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}"${animStyle}>
-                        <div class="t">${item.b}:00<small>до ${item.e}:50</small></div>
+                        <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small></div>
                         <div>
                             <div class="n">${S[item.s]}</div>
                             <div class="meta">
