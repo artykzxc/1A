@@ -20,9 +20,8 @@ export function contextualFeedback(event, target) {
         if (event === 'day-end' || event === 'lesson-start') burst(x,y,count, event === 'day-end' ? 70 : 40);
     }
 }
-export function observeContext(current, target) {
+export function observeContext(current) {
     const event = classifyTransition(previous, current);
     previous = current;
-    if (event) contextualFeedback(event, target);
     return event;
 }

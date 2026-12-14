@@ -258,7 +258,7 @@ export function createAudioEngine(storage) {
 
         function buzz(pattern) {
             try {
-                if (hapticsEnabled && !document.hidden && soundMode !== "off" && navigator.vibrate) navigator.vibrate(pattern);
+                if (hapticsEnabled && !document.hidden && navigator.vibrate) navigator.vibrate(pattern);
             } catch (_) {}
         }
 

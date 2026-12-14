@@ -1,5 +1,6 @@
 import './engines/atmosphere.js';
-import './engines/lighting.js';
+import { lightTarget } from './engines/lighting.js';
+import { createFeedback } from './engines/feedback.js';
 import { observeContext, contextualFeedback, resetContext } from './engines/contextual.js';
 import { motionOff, quality, setQuality } from './engines/performance.js';
 import { ripple } from './engines/effects.js';
@@ -477,7 +478,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             btn.addEventListener("click", () => {
                 const changed = g !== +btn.dataset.g;
                 g = +btn.dataset.g;
-                if (changed) { resetContext(); contextualFeedback('group', btn); }
+                if (changed) { resetContext(); feedback('group', btn); }
                 openLessonKey = null;
                 try {
                     storage.setItem("pi-group", String(g));
@@ -526,6 +527,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 
         const audio = createAudioEngine(storage);
+        const feedback = createFeedback({visual: contextualFeedback, light: lightTarget, audio: audio.contextualAudio, haptic: audio.buzz, hidden: () => document.hidden});
         const { SND_KEY, SND_MODES, sfx, buzz, stopAudio,
             updateAudioGain, quietAudio, getCtx } = audio;
 
@@ -885,8 +887,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  const put=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const clock=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
  function smart(){if(document.hidden)return;const now=new Date();const {found,today,done,live,mode}=scheduleState(now,g);
-  const contextEvent = observeContext({group:g,date:now.toDateString(),time:now.getTime(),mode,done,total:today.length,lesson:found ? `${found.end.getTime()}|${found.it.s}` : null}, $('smart-panel'));
-  if (contextEvent) audio.contextualAudio(contextEvent);
+  const contextEvent = observeContext({group:g,date:now.toDateString(),time:now.getTime(),mode,done,total:today.length,lesson:found ? `${found.end.getTime()}|${found.it.s}` : null});
+  if (contextEvent) feedback(contextEvent, $('smart-panel'));
   if($('smart-panel').dataset.state!==mode)$('smart-panel').dataset.state=mode;
   if(!found){put(smartEls.label,'Нет ближайших занятий');put(smartEls.time,'—');put(smartEls.name,'');put(smartEls.sub,'');put(smartEls.detail,'');smartEls.progress.style.width='0%';return;}
   const seconds=Math.max(0,Math.ceil(((live?found.end:found.start)-now)/1000));const pad=n=>String(n).padStart(2,'0');
@@ -899,7 +901,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{smart()}));
  $('premium-export').addEventListener('click',()=>{const data={version:2,semester:activeSemester.id,createdAt:new Date().toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pi-schedule-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
  $('premium-import').addEventListener('click',()=>$('premium-file').click());
- $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version===2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(!confirm('Объединить данные из резервной копии с текущими?'))return;lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version===2){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();resetContext();smart();contextualFeedback('restore', $('premium-import'));audio.contextualAudio('restore');document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent?'Данные импортированы':'Данные импортированы только в текущий сеанс')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
+ $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version===2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(!confirm('Объединить данные из резервной копии с текущими?'))return;lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version===2){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();resetContext();smart();feedback('restore', $('premium-import'));document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent?'Данные импортированы':'Данные импортированы только в текущий сеанс')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
  let cardStateSignature = "", statsMinute = "", timerId = 0;
  function tick(){
   clearTimeout(timerId); if(document.hidden)return;

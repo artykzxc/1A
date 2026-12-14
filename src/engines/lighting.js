@@ -29,11 +29,14 @@ onMotionChange(() => {
  if (theme && theme !== next) { last = -Infinity; pulse(70,25); }
  theme = next;
 });
-document.addEventListener('click', event => {
- if (!(event.target instanceof Element)) return;
- const control = event.target.closest('button:not(:disabled), summary');
+export function lightTarget(control) {
  if (!control) return;
  const r = control.getBoundingClientRect();
+ if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return;
  pulse(Math.max(0,Math.min(100,(r.left+r.width/2)/Math.max(1,innerWidth)*100)),Math.max(0,Math.min(100,(r.top+r.height/2)/Math.max(1,innerHeight)*100)));
+}
+document.addEventListener('click', event => {
+ if (!(event.target instanceof Element)) return;
+ lightTarget(event.target.closest('button:not(:disabled), summary'));
 });
 window.addEventListener('pagehide', clear);
