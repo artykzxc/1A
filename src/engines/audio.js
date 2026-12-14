@@ -181,6 +181,9 @@ export function createAudioEngine(storage) {
         const PENTA = [523, 587, 659, 784, 880, 1047];
 
         const SFX = {
+            'lesson-start': () => { tone(523, 0, 0.13, 0.32); tone(784, 0.13, 0.20, 0.28); },
+            'lesson-end': () => { tone(784, 0, 0.13, 0.28); tone(523, 0.13, 0.22, 0.26); },
+            'day-end': () => { [523,659,784,1047].forEach((f,i) => tone(f,i*0.12,0.26,0.28)); },
             accent: () => { tone(740, 0, 0.07, 0.35); tone(988, 0.045, 0.10, 0.25); },
             close: () => tone(620, 0, 0.09, 0.28, 420),
             touch: () => tone(520, 0, 0.045, 0.22),
@@ -246,6 +249,13 @@ export function createAudioEngine(storage) {
             } catch (_) {}
         }
 
+        // Automatic events never unlock audio or queue sounds for later playback.
+        function contextualAudio(event) {
+            if (quietAudio() || actx?.state !== 'running') return;
+            if (['lesson-start','lesson-end','day-end'].includes(event)) sfx(event);
+            else if (event === 'restore') sfx('save');
+        }
+
         function buzz(pattern) {
             try {
                 if (hapticsEnabled && !document.hidden && soundMode !== "off" && navigator.vibrate) navigator.vibrate(pattern);
@@ -254,7 +264,7 @@ export function createAudioEngine(storage) {
 
 
     return {
-        SND_KEY, SND_MODES, sfx, buzz, stopAudio, updateAudioGain,
+        SND_KEY, SND_MODES, sfx, contextualAudio, buzz, stopAudio, updateAudioGain,
         quietAudio, getCtx,
         get soundMode() { return soundMode; },
         set soundMode(value) { soundMode = value; },

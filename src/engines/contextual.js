@@ -24,4 +24,5 @@ export function observeContext(current, target) {
     const event = classifyTransition(previous, current);
     previous = current;
     if (event) contextualFeedback(event, target);
+    return event;
 }
