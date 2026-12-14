@@ -12,3 +12,9 @@ html[data-theme="requiem"] #smart-progress{transition:width .28s ease-out;}
 html[data-lite] #theme-veil,html[data-lite] .touch-wave,html[data-paused] .touch-wave{display:none!important;}
 html[data-lite] #smart-progress{transition:none!important;}
 @media(prefers-reduced-motion:reduce){.touch-wave,#theme-veil{display:none!important;}#smart-progress{transition:none!important;}}
+
+/* Immediate feedback without delaying native controls. */
+@media (prefers-reduced-motion:no-preference) {
+ html:not([data-lite]):not([data-paused]) :is(.theme-choice,.accent-choice,.theme-toggle) {transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;}
+}
+html[data-paused] #smart-progress {transition:none!important;}

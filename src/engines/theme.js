@@ -81,7 +81,7 @@ export function initAccentStudio(){
                 const old = document.getElementById("theme-veil"); if (old) old.remove();
                 const veil = document.createElement("div"); veil.id = "theme-veil"; veil.setAttribute("aria-hidden", "true"); document.body.appendChild(veil);
                 const frames = validMode === "almighty" ? [{opacity:.12,transform:"scaleX(.4)"},{opacity:0,transform:"scaleX(1.2)"}] : validMode === "requiem" ? [{opacity:.08},{opacity:0}] : [{opacity:.16,transform:"scale(.8)"},{opacity:0,transform:"scale(1.4)"}];
-                const a = veil.animate(frames, {duration:validMode === "transcendence" ? 420 : 240,easing:"ease-out"});
+                const a = veil.animate(frames, {duration:validMode === "transcendence" ? 480 : validMode === "almighty" ? 380 : 240,easing:"ease-out"});
                 a.onfinish = a.oncancel = () => veil.remove();
             }
             return validMode;

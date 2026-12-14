@@ -1,0 +1,33 @@
+/* Student Tools 2.0 — shared, theme-aware mobile surfaces */
+html[data-theme] :is(#student-tools,#subject-stats) {padding:16px;margin-block:16px;}
+#student-tools > summary {font-size:17px;line-height:1.35;list-style:none;}
+#student-tools > summary::-webkit-details-marker {display:none;}
+.st-summary-hint {display:block;color:var(--mute);font-size:12px;font-weight:500;margin-top:3px;}
+#student-tools .st-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:14px;}
+#student-tools .st-metric:nth-child(2) {grid-column:1/-1;grid-row:2;}
+#student-tools .st-metric {padding:14px;border-radius:var(--r-ctl);}
+#student-tools .st-metric strong {font-size:clamp(20px,6vw,28px);line-height:1.25;overflow-wrap:anywhere;}
+#student-tools .st-metric small {display:block;margin-top:5px;line-height:1.4;}
+#student-tools .st-heading {font-size:16px;margin:22px 0 10px;}
+#student-tools :is(#st-days,#st-directory) {display:grid;gap:8px;}
+#student-tools .st-row {padding:12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--surface-raised);}
+#student-tools .st-row strong {font-size:15px;line-height:1.4;}
+#student-tools .st-row .st-meta {margin-top:4px;line-height:1.5;}
+#student-tools .st-bar,#subject-stats .ss-track {height:8px;margin-top:10px;}
+#student-tools .st-select {min-height:48px;background:var(--surface-raised);border-radius:var(--r-ctl);}
+#student-tools .st-academic {background:var(--surface-solid);}
+#student-tools .st-academic-body {gap:14px;}
+#student-tools .st-academic-body p {font-size:14px;}
+#subject-stats h2 {font-size:19px;line-height:1.35;}
+#ss-rows {display:grid;gap:10px;}
+#subject-stats :is(.ss-week,.ss-row) {padding:12px;margin:0;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--surface-raised);}
+#subject-stats .ss-name {font-size:14px;line-height:1.4;}
+#subject-stats .ss-count {white-space:normal;overflow-wrap:anywhere;}
+#subject-stats .ss-top > .ss-count {flex-shrink:0;}
+#subject-stats .ss-row[data-complete="true"] {border-inline-start:3px solid var(--live);}
+html[data-theme] .note-editor {padding:12px;border-radius:var(--r-ctl);}
+html[data-theme] .note-editor textarea {width:100%;min-height:96px;resize:vertical;}
+html[data-theme] .note-actions {flex-wrap:wrap;gap:8px;}
+html[data-theme] .note-actions button {flex:1 1 100px;min-height:44px;}
+@media(max-width:360px) {html[data-theme] :is(#student-tools,#subject-stats) {padding:12px;} #student-tools .st-metric {padding:10px;} #subject-stats .ss-top {flex-wrap:wrap;}}
+html[data-theme][data-lite] :is(#student-tools,#subject-stats) * {box-shadow:none!important;}
