@@ -247,7 +247,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 badge.hidden=!counts.open; badge.textContent=counts.overdue?`ДЗ: ${counts.open} · просрочено ${counts.overdue}`:`ДЗ: ${counts.open}`;badge.dataset.overdue=String(counts.overdue>0);
             }
         }
-        const workspace=createWorkspace({store:personal,ready:personalReady,getSubject:subjectInfo,getUpcoming:subject=>upcomingLessons({subject,group:g,blocks:(gr,d)=>blocks(gr,d,'all',''),calendar:activeSemester.calendar,isCancelled:(gr,date,item)=>lessonNotes[lessonDateKey(gr,date,item)]?.status==='cancelled'}),onChange:paintHomeworkBadges,sound:name=>sfx(name)});
+        const workspace=createWorkspace({store:personal,ready:personalReady,getSubject:subjectInfo,getUpcoming:subject=>upcomingLessons({subject,group:g,limit:Infinity,maxDays:4,blocks:(gr,d)=>blocks(gr,d,'all',''),calendar:activeSemester.calendar,isCancelled:(gr,date,item)=>lessonNotes[lessonDateKey(gr,date,item)]?.status==='cancelled'}),onChange:paintHomeworkBadges,sound:name=>sfx(name)});
         document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)workspace.open(trigger.dataset.workspaceSubject,trigger);});
         document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();workspace.open(trigger.dataset.workspaceSubject,trigger);}});
 

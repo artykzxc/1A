@@ -1,5 +1,5 @@
 // Academic Workspace 1.0 — local, semester-scoped personal records.
-import {localDate, lessonTargetId, lessonLabel, isHomeworkOverdue} from '../core/lesson-deadlines.js';
+import {localDate, lessonTargetId, lessonLabel, lessonTime, lessonKinds, groupLessonDays, isHomeworkOverdue} from '../core/lesson-deadlines.js';
 import {MAX_PHOTOS, preparePhoto} from '../core/photos.js';
 export {localDate};
 export function homeworkSummary(items, today = localDate(), now = new Date()) {
@@ -61,21 +61,54 @@ export function createWorkspace({store, ready=store.ready, getSubject, getUpcomi
         const savedTarget=item?.dueLesson;
         const exactMatch=savedTarget&&upcoming.some(t=>lessonTargetId(t)===lessonTargetId(savedTarget)&&t.end===savedTarget.end);
         const current=savedTarget?(exactMatch?lessonTargetId(savedTarget):'saved-lesson'):item?.dueDate?'legacy-date':'none';
+        const rows=[];
+        const selectKey=key=>{
+            due.value=key;
+            for(const row of rows){
+                const active=row.keys.includes(key);
+                row.radio.checked=active;
+                if(row.select){
+                    row.chooser.hidden=!active;
+                    if(active)row.select.value=key;
+                }
+                const target=deadlineChoices.get(active?key:row.select?.value??row.keys[0])?.dueLesson;
+                if(row.day&&target){
+                    row.label.dataset.kind=target.kind;
+                    row.detail.textContent=`${lessonTime(target)} · ${lessonKinds[target.kind]}${row.keys.length>1&&!active?` · ещё ${row.keys.length-1}`:''} · ауд. ${target.rooms}`;
+                }
+            }
+        };
         const addOption=(key,target,date,title,detail,kind)=>{
             deadlineChoices.set(key,{dueDate:date,dueLesson:target});
             const label=el('label','aw-deadline-option');if(kind)label.dataset.kind=kind;
             const radio=el('input');radio.type='radio';radio.name='due-choice';radio.value=key;
-            radio.addEventListener('change',()=>{due.value=key;});
+            radio.addEventListener('change',()=>selectKey(key));
             const text=el('span','aw-deadline-copy');text.append(el('strong','',title));if(detail)text.append(el('small','',detail));
-            label.append(radio,text);options.append(label);return radio;
+            label.append(radio,text);options.append(label);rows.push({radio,label,keys:[key]});
         };
         if(savedTarget&&!exactMatch)addOption(current,item.dueLesson,item.dueDate,lessonLabel(item.dueLesson),`Сохранённая пара · группа ${item.dueLesson.group} · вне списка ближайших`,item.dueLesson.kind);
         if(item?.dueDate&&!item.dueLesson)addOption('legacy-date',null,item.dueDate,dateLabel(item.dueDate),'Старый срок без привязки к паре');
-        for(const [i,t] of upcoming.entries())addOption(lessonTargetId(t),t,t.date,lessonLabel(t),`${i===0?'Ближайшая · ':''}ауд. ${t.rooms} · группа ${t.group}`,t.kind);
+        for(const [i,day] of groupLessonDays(upcoming).entries()){
+            const keys=day.lessons.map(t=>lessonTargetId(t));
+            day.lessons.forEach((t,j)=>deadlineChoices.set(keys[j],{dueDate:t.date,dueLesson:t}));
+            const group=el('div','aw-deadline-day'),label=el('label','aw-deadline-option');
+            const radio=el('input');radio.type='radio';radio.name='due-choice';radio.value=keys[0];
+            const text=el('span','aw-deadline-copy'),detail=el('small');
+            const title=new Date(day.date+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
+            text.append(el('strong','',`${title}${i===0?' · ближайший день':''}`),detail);label.append(radio,text);group.append(label);
+            const row={radio,label,keys,day,detail};
+            if(keys.length>1){
+                const chooser=el('label','aw-deadline-time-choice');chooser.hidden=true;
+                const select=el('select');chooser.append(el('span','','Конкретная пара'),select);
+                day.lessons.forEach((t,j)=>{const option=el('option','',`${lessonTime(t)} · ${lessonKinds[t.kind]} · ауд. ${t.rooms}`);option.value=keys[j];select.append(option);});
+                select.addEventListener('change',()=>selectKey(select.value));group.append(chooser);row.select=select;row.chooser=chooser;
+            }
+            radio.addEventListener('change',()=>selectKey(row.select?.value??keys[0]));
+            rows.push(row);options.append(group);
+        }
         addOption('none',null,null,'Без срока','Можно выполнить в любое время');
-        due.value=item?current:upcoming.length?lessonTargetId(upcoming[0]):'none';
-        for(const radio of options.querySelectorAll('input'))radio.checked=radio.value===due.value;
-        $('.aw-deadline-help').textContent=upcoming.length?'Плановые занятия твоей группы. Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
+        selectKey(item?current:upcoming.length?lessonTargetId(upcoming[0]):'none');
+        $('.aw-deadline-help').textContent=upcoming.length?'Выбери день. Если в этот день несколько пар, уточни время. Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
     }
     function begin(item=null){
         if(!writable()||!discard())return;
