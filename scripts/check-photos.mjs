@@ -19,6 +19,8 @@ const homework=await store.saveHomework('A',{title:'Текст и фото',phot
 const note=await store.saveNote('IB','',undefined,[photo]);
 assert.equal(store.list('IB').notes[0].body,'');
 assert.equal(store.list('A',{includePhotos:false}).homework[0].photos,undefined);
+assert.equal(store.list('A',{includePhotos:false,includePhotoCount:true}).homework[0].photoCount,1);
+assert.equal(store.list('A',{includePhotos:false,includePhotoCount:true}).homework[0].photos,undefined);
 await store.saveHomework('A',{done:true},homework.id);
 assert.deepEqual(store.list('A').homework[0].photos,[photo]);
 assert.equal(store.list('A').homework[0].dueLesson.start,13);

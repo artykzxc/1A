@@ -158,8 +158,8 @@ export function createPersonalStore({ semester, subjects, primary, mirror, now =
         get status() { return state; },
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
         snapshot() { return copy(data); },
-        list(subject, {includePhotos = true} = {}) {
-            return Object.fromEntries(TYPES.map(type => [type, copy(data[type].filter(x => !x.deleted && (!subject || x.subject === subject)).map(item => { if(includePhotos)return item; const {photos,...rest}=item;return rest; }))]));
+        list(subject, {includePhotos = true, includePhotoCount = false} = {}) {
+            return Object.fromEntries(TYPES.map(type => [type, copy(data[type].filter(x => !x.deleted && (!subject || x.subject === subject)).map(item => { if(includePhotos)return item; const {photos,...rest}=item;return includePhotoCount?{...rest,photoCount:photos?.length??0}:rest; }))]));
         },
         saveHomework(subject, fields, itemId) {
             const patch = Object.fromEntries(['title', 'dueDate', 'dueLesson', 'done', 'photos'].filter(key => Object.prototype.hasOwnProperty.call(fields, key)).map(key => [key, fields[key]]));

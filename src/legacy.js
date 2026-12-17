@@ -1,3 +1,4 @@
+import {createAcademicDashboard} from './dashboard/academic-dashboard.js';
 import {upcomingLessons, lessonTarget, lessonTargetId} from './core/lesson-deadlines.js';
 import { createWorkspace, homeworkSummary } from "./workspace/workspace.js";
 import { initSoundStudio } from "./engines/sound-studio.js";
@@ -248,6 +249,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             }
         }
         const workspace=createWorkspace({store:personal,ready:personalReady,getSubject:subjectInfo,getUpcoming:subject=>upcomingLessons({subject,group:g,limit:Infinity,maxDays:4,blocks:(gr,d)=>blocks(gr,d,'all',''),calendar:activeSemester.calendar,isCancelled:(gr,date,item)=>lessonNotes[lessonDateKey(gr,date,item)]?.status==='cancelled'}),onChange:paintHomeworkBadges,sound:name=>sfx(name)});
+        const dashboard=createAcademicDashboard({store:personal,ready:personalReady,subjects:S,openSubject:(code,source,id)=>workspace.open(code,source,id),sound:name=>sfx(name)});
+        const personalPanelOpen=()=>workspace.isOpen||dashboard.isOpen;
         document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)workspace.open(trigger.dataset.workspaceSubject,trigger);});
         document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();workspace.open(trigger.dataset.workspaceSubject,trigger);}});
 
@@ -547,7 +550,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         });
 
         document.addEventListener("keydown", (event) => {
-            if (workspace.isOpen || event.defaultPrevented) return;
+            if (personalPanelOpen() || event.defaultPrevented) return;
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
                 return;
@@ -669,7 +672,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         /* Стрелки ← / →: слушаем раньше основного обработчика, чтобы знать прежний день */
         document.addEventListener("keydown", (event) => {
-            if (workspace.isOpen || event.defaultPrevented) return;
+            if (personalPanelOpen() || event.defaultPrevented) return;
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
             if (event.key === "ArrowLeft") {
@@ -691,7 +694,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             let locked = false;
 
             document.addEventListener("touchstart", (e) => {
-                if (workspace.isOpen || kindFilter === "stats" || e.touches.length !== 1) return;
+                if (personalPanelOpen() || kindFilter === "stats" || e.touches.length !== 1) return;
                 if (e.target.closest && e.target.closest("textarea, input, select, button, summary, #student-tools, #subject-stats")) return;
                 sx = e.touches[0].clientX;
                 sy = e.touches[0].clientY;
@@ -811,7 +814,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         let stampDay = new Date().toDateString();
         document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState !== "visible" || workspace.isOpen) return;
+            if (document.visibilityState !== "visible" || personalPanelOpen()) return;
             const ds = new Date().toDateString();
             if (ds !== stampDay) {
                 stampDay = ds;
@@ -825,7 +828,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         /* ===== Механика v5: двойной тап, «на сегодня», автопрокрутка, клавиши ===== */
         function focusCurrent() {
-            if (workspace.isOpen || kindFilter === "stats") return;
+            if (personalPanelOpen() || kindFilter === "stats") return;
             if (day !== getTodayIndex()) return;
             const nextTag = document.querySelector("#list .tag-next");
             const card = document.querySelector("#list .card.is-live") || (nextTag ? nextTag.closest(".card") : null);
@@ -857,7 +860,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         }
 
         document.addEventListener("keydown", (event) => {
-            if (workspace.isOpen || event.defaultPrevented) return;
+            if (personalPanelOpen() || event.defaultPrevented) return;
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -947,10 +950,11 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   clearTimeout(timerId); if(document.hidden)return;
   smart();
   const now=new Date();
+  dashboard.refreshMinute(now);
   const minute = String(Math.floor(now.getTime()/60000));
   if(kindFilter==='stats' && statsMinute!==minute){statsMinute=minute;paintSubjectStats();}
   const sig=[weekId(),g,day,now.getFullYear(),now.getMonth(),now.getDate(),now.getHours(),now.getMinutes()].join("|");
-  if(!workspace.isOpen && sig!==cardStateSignature && openLessonKey===null && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {cardStateSignature=sig;render();}
+  if(!personalPanelOpen() && sig!==cardStateSignature && openLessonKey===null && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {cardStateSignature=sig;render();}
   timerId=setTimeout(tick,Math.max(50,1000-Date.now()%1000));
  }
  tick();document.addEventListener('visibilitychange',()=>{clearTimeout(timerId);if(!document.hidden)tick();});
