@@ -1,0 +1,87 @@
+/* Final semantic surface treatments: no changes to layout or personal data. */
+html[data-theme] #list .card {background:linear-gradient(115deg,var(--ambient-primary),transparent 46%),var(--card);}
+html[data-theme] #list .card.л {background:linear-gradient(115deg,var(--lecbg),transparent 50%),var(--card);}
+html[data-theme] #list .card.с {background:linear-gradient(115deg,var(--sembg),transparent 50%),var(--card);}
+html[data-theme] #smart-panel::before {height:3px;background:linear-gradient(90deg,var(--primary),var(--secondary),var(--contrast));}
+html[data-theme] #smart-panel .smart-time {color:var(--ink);}
+html[data-theme] .dashboard-kicker {color:var(--accent-text);}
+html[data-theme] .brand-mark {color:var(--accent-text);}
+html[data-theme] .st-metric strong,html[data-theme] .st-academic summary,html[data-theme] .st-academic-body h4,
+html[data-theme] .ss-count,html[data-theme] .ss-leader,html[data-theme] #smart-panel[data-state="break"] .smart-label {color:var(--accent-text);}
+html[data-theme] .ss-row[data-complete="true"] .ss-count {color:var(--live);}
+html[data-theme] #smart-panel .smart-track {background:var(--line);}
+html[data-theme] #smart-progress {background:linear-gradient(90deg,var(--acc),var(--contrast));}
+html[data-theme] #smart-panel[data-state="live"] #smart-progress {background:var(--live);}
+html[data-theme] .pwa-update-apply {background:var(--acc);color:var(--accink);}
+html[data-theme] #pwa-panel {border-color:var(--line);background:var(--card);}
+html[data-theme] .toast {box-shadow:var(--depth);background:var(--card);}
+html[data-theme] .aw-header {background:linear-gradient(125deg,var(--ambient-primary),transparent 75%),var(--card);}
+html[data-theme] .aw-dialog .aw-primary {box-shadow:0 3px 12px var(--shadow-color);}
+html[data-theme] .aw-item[data-overdue="true"] {border-inline-start:3px solid var(--danger);}
+html[data-theme] .aw-dialog .aw-primary:focus-visible {outline-color:var(--accent-text);}
+html[data-theme][data-lite] :is(#list .card,#smart-panel,.aw-header,.aw-shell) {background:var(--card);}
+html[data-theme][data-lite] .aw-dialog .aw-primary {box-shadow:none;}
+html[data-theme] :is(button,input,select,textarea,summary):focus-visible,
+html[data-theme] #list [data-workspace-subject]:focus-visible,
+html[data-theme] .aw-directory-link:focus-visible {outline-color:var(--accent-text);}
+html[data-theme] .student-tools summary::after {color:var(--accent-text);}
+
+/* Academic Color Language — strong semantic surfaces and readable solid badges.
+   Separate from Accent Studio: custom accent changes never erase lesson identity. */
+:root[data-theme="almighty"] {
+ --lecture-fill:#123458;--lecture-base:#14253f;--lecture-marker:#61cfff;--lecture-on:#071b30;
+ --seminar-fill:#462b22;--seminar-base:#252339;--seminar-marker:#ffab60;--seminar-on:#32190a;
+ --session-fill:#35234f;--session-base:#25203b;--session-marker:#d4a2ff;--session-on:#211036;
+ --room-fill:#203b4c;--room-ink:#b7edff;--due-fill:#42334e;--due-ink:#ffe0a1;
+}
+:root[data-theme="requiem"] {
+ --lecture-fill:#d7efff;--lecture-base:#f2faff;--lecture-marker:#075985;--lecture-on:#ffffff;
+ --seminar-fill:#ffe1ec;--seminar-base:#fff4f8;--seminar-marker:#a51b50;--seminar-on:#ffffff;
+ --session-fill:#eae1ff;--session-base:#f9f5ff;--session-marker:#6035a4;--session-on:#ffffff;
+ --room-fill:#d6edf2;--room-ink:#174c62;--due-fill:#fff0cb;--due-ink:#75420a;
+}
+:root[data-theme="transcendence"] {
+ --lecture-fill:#302451;--lecture-base:#21172f;--lecture-marker:#c6aaff;--lecture-on:#24123d;
+ --seminar-fill:#133e38;--seminar-base:#1e2531;--seminar-marker:#63eac7;--seminar-on:#082c25;
+ --session-fill:#45341d;--session-base:#2b2130;--session-marker:#f5c451;--session-on:#342105;
+ --room-fill:#2d3547;--room-ink:#bde8f9;--due-fill:#47361e;--due-ink:#ffe0a1;
+}
+html[data-theme] :is(#list .card.л,#filters [data-k="л"],.aw-dialog [data-kind="л"]) {
+ --kind-fill:var(--lecture-fill);--kind-base:var(--lecture-base);--kind-marker:var(--lecture-marker);--kind-on:var(--lecture-on);
+}
+html[data-theme] :is(#list .card.с,#filters [data-k="с"],.aw-dialog [data-kind="с"]) {
+ --kind-fill:var(--seminar-fill);--kind-base:var(--seminar-base);--kind-marker:var(--seminar-marker);--kind-on:var(--seminar-on);
+}
+html[data-theme] :is(#list .card.я,#filters [data-k="я"],.aw-dialog [data-kind="я"]) {
+ --kind-fill:var(--session-fill);--kind-base:var(--session-base);--kind-marker:var(--session-marker);--kind-on:var(--session-on);
+}
+html[data-theme] #list .card:is(.л,.с,.я) {
+ background:linear-gradient(115deg,var(--kind-fill) 0%,var(--kind-base) 80%);
+ border:1px solid color-mix(in srgb,var(--kind-marker) 45%,var(--kind-base));
+ border-inline-start:5px solid var(--kind-marker);border-radius:18px;
+ box-shadow:0 5px 16px var(--shadow-color);color:var(--ink);
+}
+html[data-theme] #list .card .t {color:var(--kind-marker,var(--ink));border-right-color:color-mix(in srgb,var(--kind-marker,var(--line)) 36%,transparent);font-weight:800;}
+html[data-theme] #list .card .n {color:var(--ink);font-weight:760;}
+html[data-theme] #list .card .t small,html[data-theme] #list .card .tc {color:var(--mute);}
+html[data-theme] #list .card .tc {font-size:13px;}
+html[data-theme] #list .card .b {background:var(--kind-marker);color:var(--kind-on);font-size:12px;font-weight:780;letter-spacing:.015em;padding:5px 9px;border:1px solid var(--kind-marker);border-radius:8px;}
+html[data-theme] #list .card .r {background:var(--room-fill);color:var(--room-ink);font-weight:650;font-size:12px;border:1px solid color-mix(in srgb,var(--room-ink) 35%,transparent);}
+html[data-theme] #list .card .tag-next {background:var(--due-fill);color:var(--due-ink);border:1px solid currentColor;}
+html[data-theme] #list .card .tag-live {background:var(--live);color:var(--bg);border:1px solid var(--live);animation:none;}
+html[data-theme] #list .card .tag-cancel {background:var(--danger-bg);color:var(--danger);border:1px solid currentColor;}
+html[data-theme] #list .card.is-live {border-color:var(--live);border-inline-start-color:var(--kind-marker);box-shadow:0 0 0 1px var(--live),0 5px 16px var(--shadow-color);}
+html[data-theme] #list .card.is-past:not(.is-cancelled) {opacity:1;border-inline-end:1px solid var(--live);}
+html[data-theme] #list .card.is-past:not(.is-cancelled) :is(.n,.t) {color:var(--ink);}
+html[data-theme] #list .card.is-cancelled {opacity:1;border-style:dashed;border-inline-start-style:solid;}
+html[data-theme] #list .card.is-cancelled .n {color:var(--mute);text-decoration:line-through;}
+html[data-theme] #list .card .auto-done {background:var(--livebg);color:var(--live);border-color:var(--live);}
+html[data-theme] #list .aw-card-hint {gap:6px;padding-top:7px;border-top:1px solid color-mix(in srgb,var(--kind-marker,var(--line)) 24%,transparent);}
+html[data-theme] #list .aw-card-hint .aw-open-label {margin-left:auto;color:var(--mute);}
+html[data-theme] #list .aw-card-hint .aw-arrow {margin-left:0;color:var(--kind-marker,var(--ink));font-weight:800;}
+html[data-theme] #list .aw-card-hint .aw-due-badge {background:var(--due-fill);color:var(--due-ink);border:1px solid currentColor;border-radius:8px;padding:4px 7px;font-weight:750;}
+html[data-theme] #list .aw-card-hint [hidden] {display:none!important;}
+html[data-theme] #filters button:is([data-k="л"],[data-k="с"],[data-k="я"]) {background:var(--kind-fill);color:var(--kind-marker);border-color:var(--kind-marker);}
+html[data-theme] #filters button:is([data-k="л"],[data-k="с"],[data-k="я"])[aria-pressed="true"] {background:var(--kind-marker);color:var(--kind-on);border-color:var(--kind-marker);}
+html[data-theme][data-lite] #list .card:is(.л,.с,.я) {background:var(--kind-fill);box-shadow:none!important;}
+html[data-theme][data-compact] #list .card .aw-card-hint {padding-top:4px;margin-top:5px;}

@@ -1,0 +1,117 @@
+/* Release polish: presentation only. Keep semantic lesson tokens and all existing IDs. */
+html[data-theme] .app-shell {
+  --ui-radius:16px;
+  --ui-surface:var(--surface-solid);
+  --ui-raised:var(--surface-raised);
+  --ui-soft-line:color-mix(in srgb,var(--line) 75%,transparent);
+  padding-top:max(14px,env(safe-area-inset-top,0px));
+}
+html[data-theme] .app-shell .top {margin-bottom:18px;row-gap:5px;}
+html[data-theme] .app-shell .top h1 {font-size:clamp(28px,7vw,36px);line-height:1.15;margin-top:10px;}
+html[data-theme] .app-shell .top .sub {font-size:13px;color:var(--mute);line-height:1.4;}
+html[data-theme] .app-shell .brand-eyebrow {border-color:transparent;background:none;padding:4px 0;}
+html[data-theme] .app-shell #theme-btn {font-size:12px;min-height:44px;}
+/* Schedule: put the actual day within reach without hiding the timer. */
+html[data-theme] .group-heading {font-size:13px;}
+html[data-theme] #smart-panel {padding:14px;}
+html[data-theme] #smart-panel .dashboard-kicker {margin-bottom:8px;}
+html[data-theme] #smart-panel .smart-time {font-size:clamp(36px,10vw,54px);margin:4px 0 10px;line-height:1.06;}
+html[data-theme] #smart-panel .dashboard-lesson {padding:10px 12px;}
+html[data-theme] #smart-panel .smart-kind {margin-bottom:5px;}
+html[data-theme] #smart-panel #smart-name {font-size:16px;line-height:1.35;}
+html[data-theme] #smart-panel #smart-sub {font-size:13px;}
+html[data-theme] #smart-panel #smart-open {padding:2px 0 0;min-height:44px;}
+html[data-theme] #smart-panel .smart-day {margin-top:10px;gap:5px;}
+html[data-theme] #academic-dashboard-summary {margin:10px 0 14px;gap:6px;padding:10px 12px;border-radius:var(--ui-radius);}
+html[data-theme] #academic-dashboard-summary .ad-open-button {background:transparent;border-color:var(--line);color:var(--accent-text);}
+html[data-theme] #academic-dashboard-summary .ad-nearest p {font-size:13px;color:var(--mute);}
+html[data-theme] #days {margin:12px 0 9px;}
+html[data-theme] #days button {min-height:56px;padding-block:6px 9px;}
+html[data-theme] #days button small {margin-top:2px;}
+html[data-theme] .controls-row {gap:8px;}
+html[data-theme] .day-head {margin:12px 0 10px;padding-block:8px;}
+html[data-theme] #list .card:is(.л,.с,.я) {margin-bottom:9px;border-radius:var(--ui-radius);}
+html[data-theme] #list .card .n {font-size:16px;line-height:1.35;}
+html[data-theme] #list .card .meta {margin-top:6px;}
+html[data-theme] #list .card .tc {line-height:1.4;font-size:13px;}
+html[data-theme] #list .card .aw-card-hint {border-top:0;padding-top:0;margin-top:4px;}
+html[data-theme] #list .aw-card-hint .aw-open-label {font-size:12px;}
+html[data-theme] #list .aw-card-hint .aw-arrow {font-size:19px;line-height:1;}
+/* Task workspace: quick actions first, no orphan half-width widget. */
+html[data-theme] #smart-widgets {gap:8px;margin-bottom:16px;}
+html[data-theme] #smart-widgets .sw-grid {gap:8px;}
+html[data-theme] #smart-widgets .sw-tile {padding:12px;background:var(--ui-surface);}
+html[data-theme] #smart-widgets .sw-quick {padding:0;border:0;background:transparent;}
+html[data-theme] #smart-widgets .sw-grid > :is(.sw-window,.sw-progress) {grid-column:1/-1;}
+/* Adjacent informational widgets share a row; separated ones use full width. */
+html[data-theme] #smart-widgets .sw-grid:is(:has(>.sw-window + .sw-progress),:has(>.sw-progress + .sw-window)) > :is(.sw-window,.sw-progress) {grid-column:auto;}
+html[data-theme] #smart-widgets .sw-action {min-height:62px;flex-direction:column;gap:5px;background:var(--ui-raised);border-radius:13px;font-size:13px;}
+html[data-theme] #smart-widgets .sw-action-icon {font-size:22px;}
+html[data-theme] .ad-page .aw-header {padding:4px 0 8px;}
+html[data-theme] .ad-page .aw-header h2 {font-size:22px;margin:0 0 4px;}
+html[data-theme] .ad-page .ad-controls {gap:10px;}
+html[data-theme] .ad-page .ad-metrics .aw-metric {background:var(--ui-raised);padding:12px 9px;border-radius:13px;}
+html[data-theme] .ad-page .aw-metric small {font-size:12px;}
+html[data-theme] .ad-page .ad-filters button {min-height:44px;padding-inline:10px;font-size:13px;}
+html[data-theme] .ad-page .ad-inputs label {font-size:12px;}
+html[data-theme] .ad-page .aw-empty {background:var(--ui-surface);border-style:solid;padding:26px 14px;}
+/* Directory: remove the outer card-in-card frame and clarify actions. */
+html[data-theme] #screen-subjects #student-tools {padding:0;border:0;background:transparent;box-shadow:none;}
+html[data-theme] #student-tools > summary {padding:4px 0 10px;min-height:44px;}
+html[data-theme] #student-tools .st-select {margin:5px 0 7px;}
+html[data-theme] #student-tools #st-directory {gap:10px;margin-top:5px;}
+html[data-theme] #student-tools #st-directory .st-row {padding:14px;background:var(--ui-surface);border:1px solid var(--line);border-radius:var(--ui-radius);}
+html[data-theme] #student-tools #st-directory .st-row > strong {display:block;font-size:16px;line-height:1.35;}
+html[data-theme] #student-tools .st-row .st-meta {font-size:13px;line-height:1.45;}
+html[data-theme] #student-tools .aw-directory-link {display:block;width:100%;text-align:start;color:var(--accent-text);background:var(--ui-raised);font-size:14px;font-weight:700;padding-inline:12px;}
+html[data-theme] #student-tools .aw-directory-link::after {content:'›';float:right;font-size:18px;line-height:1.1;}
+html[data-theme] #student-tools .st-academic {margin:6px 0 0;padding:0 2px;border:0;border-radius:0;background:transparent;border-top:1px solid var(--ui-soft-line);}
+html[data-theme] #student-tools .st-academic summary {font-size:13px;}
+html[data-theme] #student-tools .app-subpanel {background:var(--ui-surface);}
+html[data-theme] .app-progress-panel #ss-title {font-size:17px;}
+html[data-theme] #subject-stats .ss-row {background:var(--ui-raised);}
+/* Settings: clear section headers, consistent native controls, fewer nested borders. */
+html[data-theme] .app-settings-intro p {font-size:14px;margin:0 0 10px;}
+html[data-theme] .app-settings .utility-details {padding:8px 14px;border-radius:var(--ui-radius);margin:10px 0;background:var(--ui-surface);box-shadow:none;}
+html[data-theme] .app-settings .utility-details>summary,
+html[data-theme] .app-subpanel>summary {display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;font-size:15px;min-height:48px;padding:9px 0;}
+html[data-theme] .app-settings .utility-details>summary::-webkit-details-marker,
+html[data-theme] .app-subpanel>summary::-webkit-details-marker {display:none;}
+html[data-theme] .app-settings .utility-details>summary::after,
+html[data-theme] .app-subpanel>summary::after {content:'+';font-size:20px;color:var(--accent-text);font-weight:500;flex:none;}
+html[data-theme] .app-settings .utility-details[open]>summary::after,
+html[data-theme] .app-subpanel[open]>summary::after {content:'−';}
+html[data-theme] .app-settings .utility-details[open]>summary {border-bottom:1px solid var(--ui-soft-line);}
+html[data-theme] .app-settings .utility-details>label {font-size:14px;margin:8px 0;color:var(--ink);}
+html[data-theme] .app-settings .utility-details :is(.accent-studio,.sound-studio,#backup-center,.sw-options) {background:transparent;border:0;padding:8px 0;box-shadow:none;}
+html[data-theme] .app-settings .utility-details :is(select,input[type=search]) {font-size:16px;}
+html[data-theme] .app-settings .utility-details input[type=checkbox] {width:20px;height:20px;flex:none;}
+html[data-theme] .app-settings #sound-studio label {font-size:14px;color:var(--ink);}
+html[data-theme] .app-settings :is(.sound-preview-grid button,#studio-stop,#backup-center button) {background:var(--ui-raised);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font:inherit;font-size:13px;font-weight:650;min-height:44px;cursor:pointer;}
+html[data-theme] .app-settings #premium-export {background:var(--acc);color:var(--accink);border-color:var(--acc);}
+html[data-theme] .app-settings .sw-option-label {font-size:14px;color:var(--ink);}
+html[data-theme] .app-settings .sw-option {padding-block:5px;border-bottom:1px solid var(--ui-soft-line);}
+html[data-theme] .app-settings .bc-metrics>div {background:var(--ui-raised);}
+html[data-theme] .app-settings .bc-metrics small {font-size:12px;}
+/* Navigation: a clear selected destination without a heavy double border. */
+html[data-theme] {scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));}
+html[data-theme] .app-nav {gap:3px;background:var(--surface-solid);}
+html[data-theme] .app-nav button {min-height:56px;font-size:12px;line-height:1.2;}
+html[data-theme] .app-nav button[aria-current=page] {border-color:transparent;background:color-mix(in srgb,var(--acc) 17%,var(--surface-solid));color:var(--accent-text);}
+html[data-theme] .app-nav button[aria-current=page] svg {stroke-width:2.4;}
+html[data-theme] .app-nav button svg {width:23px;height:23px;}
+@media(min-width:850px){
+ html[data-theme] .app-shell {max-width:760px;padding-top:24px;}
+ html[data-theme] .app-nav {width:min(calc(100% - 28px),730px)!important;}
+ html[data-theme] #smart-panel {padding:16px 18px;}
+ html[data-theme] .app-settings .theme-gallery-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+ html[data-theme] .app-settings .theme-choice {grid-template-columns:minmax(0,1fr);gap:9px;align-items:start;}
+}
+@media(max-width:360px){
+ html[data-theme] .app-shell .top h1 {font-size:28px;}
+ html[data-theme] .app-shell #theme-btn {font-size:11px;}
+ html[data-theme] #smart-panel {padding:12px;}
+ html[data-theme] .app-nav button {font-size:10px;}
+ html[data-theme] #academic-dashboard-summary .ad-open-button {padding-inline:8px;font-size:12px!important;}
+ html[data-theme] .app-settings .utility-details {padding-inline:11px;}
+}

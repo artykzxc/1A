@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createPersonalStore} from '../src/core/personal.js';
+const adapter=()=>({value:null,async read(){return structuredClone(this.value)},async write(value){this.value=structuredClone(value)}});
+const primary=adapter(),mirror=adapter();let lock=Promise.resolve(),seq=0;
+const withLock=task=>{const result=lock.then(task);lock=result.catch(()=>{});return result;};
+const opts={semester:'test',subjects:['A'],primary,mirror,withLock,id:()=>`id-${++seq}`};
+const a=createPersonalStore(opts),b=createPersonalStore(opts);await Promise.all([a.ready,b.ready]);
+const first=await a.saveNote('A','First');await b.saveNote('A','Second');await a.refresh();assert.equal(a.list().notes.length,2);
+await Promise.all([a.saveHomework('A',{title:'A'}),b.saveHomework('A',{title:'B'})]);
+const c=createPersonalStore(opts);await c.ready;assert.equal(c.list().homework.length,2);assert.equal(c.list().notes.length,2);
+await a.removeNote('A',first.id);await b.saveNote('A','Third');await c.refresh();assert.deepEqual(c.list().notes.map(n=>n.body).sort(),['Second','Third']);
+primary.value={version:999};await assert.rejects(b.saveNote('A','Blocked'));assert.equal(primary.value.version,999);assert.equal(b.status,'recovery');
+console.log('Multi-tab: sequential and concurrent writes, refresh, tombstones and corruption guard OK');

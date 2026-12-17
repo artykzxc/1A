@@ -1,26 +1,22 @@
 import { curTheme, fxOff, onMotionChange, lowFX } from './performance.js';
+import { atmosphereProfile } from '../core/atmosphere-profile.js';
 
 const light = document.createElement('div');
 light.className = 'cinematic-light';
 light.setAttribute('aria-hidden', 'true');
 document.body.prepend(light);
-const profiles = {
- almighty: { duration: 650, peak: .62 },
- requiem: { duration: 420, peak: .38 },
- transcendence: { duration: 850, peak: .55 }
-};
 let animation, last = -Infinity, theme;
 function clear() { animation?.cancel(); animation = undefined; }
 function pulse(x, y) {
  if (fxOff() || !light.animate) return;
  const now = performance.now();
- if (now - last < 180) return;
+ if (now - last < 320) return;
  last = now;
  clear();
- const p = profiles[curTheme()] || profiles.almighty;
+ const p = atmosphereProfile(curTheme());
  light.style.setProperty('--light-x', `${x}%`);
  light.style.setProperty('--light-y', `${y}%`);
- animation = light.animate([{opacity:.12},{opacity:p.peak * (lowFX() ? .65 : 1),offset:.3},{opacity:.12}], {duration:p.duration,easing:'ease-in-out'});
+ animation = light.animate([{opacity:0},{opacity:p.pulse * (lowFX() ? .6 : 1),offset:.35},{opacity:0}], {duration:p.duration,easing:'ease-in-out'});
 }
 onMotionChange(() => {
  const next = curTheme();
@@ -37,6 +33,8 @@ export function lightTarget(control) {
 }
 document.addEventListener('click', event => {
  if (!(event.target instanceof Element)) return;
- lightTarget(event.target.closest('button:not(:disabled), summary'));
+ const control=event.target.closest('button:not(:disabled), summary');
+ if(!control?.closest('#smart-open, .aw-primary, .sw-action, [data-theme-choice]'))return;
+ lightTarget(control);
 });
 window.addEventListener('pagehide', clear);

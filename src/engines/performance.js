@@ -1,9 +1,10 @@
 import { storage } from '../core/storage.js';
+import { motionDisabled } from '../core/motion-policy.js';
 const root = document.documentElement;
 const query = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const listeners = new Set();
 export function curTheme(){return root.dataset.theme || 'almighty';}
-export function motionOff(){return document.hidden || root.hasAttribute('data-lite') || !!query?.matches;}
+export function motionOff(){return motionDisabled({hidden:document.hidden,lite:root.hasAttribute('data-lite'),reduced:query?.matches,quality:quality()});}
 const modes = ['auto','lite','balanced','cinematic'];
 export function constrainedDevice(){return (navigator.hardwareConcurrency || 4)<=4 || (navigator.deviceMemory || 8)<=4;}
 export function quality(){return root.dataset.fxQuality || 'auto';}

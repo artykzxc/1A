@@ -1,0 +1,43 @@
+/* Application Shell: four persistent screens and one mobile navigation surface. */
+html[data-theme] .app-shell{max-width:600px;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));}
+.app-screen{min-width:0;display:flow-root;}
+.app-screen[hidden]{display:none!important;}
+.app-screen:not([hidden])[data-motion-direction="none"]{animation:none;}
+html[data-theme] .app-nav{position:fixed;z-index:40;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,600px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));border:1px solid var(--line);border-radius:20px 20px 0 0;background:var(--surface-solid);box-shadow:0 -8px 26px var(--shadow-color);}
+.app-nav button{min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--mute);font:inherit;font-size:11px;font-weight:650;line-height:1.2;cursor:pointer;touch-action:manipulation;}
+.app-nav svg{width:23px;height:23px;flex:none;}
+.app-nav button[aria-current="page"]{color:var(--accent-text);background:var(--surface-raised);border-color:var(--acc);font-weight:750;}
+.app-nav button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;}
+html[data-theme] #filters button:last-child{grid-column:auto;}
+html[data-theme] #academic-dashboard-summary{padding:12px;box-shadow:none;}
+html[data-theme] #academic-dashboard-summary .ad-home-counts{display:none;}
+html[data-theme] #academic-dashboard-summary .ad-nearest p{margin:0;}
+/* The task center is a real screen, not a modal. Its existing list and controls are reused. */
+html[data-theme] .ad-page{position:static;inset:auto;margin:0;width:100%;height:auto;max-height:none;max-width:none;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;}
+.ad-page .aw-shell{height:auto;background:none;}
+html[data-theme] .ad-page .aw-header{background:transparent;border:0;padding:8px 0;}
+.ad-page .aw-top{display:none;}
+.ad-page .ad-controls{padding:8px 0;max-height:none;overflow:visible;}
+.ad-page .aw-scroll{padding:12px 0;overflow:visible;}
+.ad-page .aw-footer{position:static;padding:8px 0;background:transparent;}
+.ad-page .ad-inputs{grid-template-columns:minmax(0,1fr);}
+.ad-page .ad-filters{padding-inline:2px;}
+.app-settings-intro h2{font-size:19px;margin:4px 0;}
+.app-settings-intro p{font-size:13px;color:var(--mute);margin:0;}
+html[data-theme] .app-settings .utility-details{margin:12px 0;padding:12px 14px;}
+.app-settings .utility-details>summary,.app-subpanel>summary{cursor:pointer;min-height:44px;line-height:1.4;padding:10px 0;font-weight:700;}
+.app-subpanel{border:1px solid var(--line);background:var(--card);border-radius:15px;padding:10px 12px;margin-top:12px;min-width:0;}
+html[data-theme] .app-progress-panel #subject-stats{margin:0;padding:4px 0;border:0;background:transparent;box-shadow:none;}
+html[data-theme] #student-tools{margin-top:0;}
+#student-tools .app-subpanel>summary::after{content:"+";}
+#student-tools .app-subpanel[open]>summary::after{content:"−";}
+#widget-settings-host .sw-notice{font-size:12px;color:var(--danger);overflow-wrap:anywhere;}
+#widget-settings-host button{min-height:44px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer;}
+#widget-settings-host .sw-order{width:44px;flex:none;font-size:20px;}
+#widget-settings-host .sw-reset{font-size:12px;padding:8px;}
+html[data-theme] #smart-widgets{margin-top:0;}
+@media(min-width:601px){.app-nav{bottom:12px!important;border-radius:20px!important;width:min(calc(100% - 28px),570px)!important;}.ad-page .ad-inputs{grid-template-columns:1fr 1fr;}}
+@media(max-width:350px){.app-nav button{font-size:10px;gap:3px;}.app-nav svg{width:21px;height:21px;}}
+@media(prefers-reduced-motion:reduce){.app-screen:not([hidden]){animation:none;}}
+html[data-lite] .app-screen:not([hidden]),html[data-paused] .app-screen:not([hidden]){animation:none;}
+html[data-lite] .app-nav{box-shadow:none;}

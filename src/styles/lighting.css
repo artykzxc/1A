@@ -1,10 +1,10 @@
-/* Decorative lighting between character artwork and interactive surfaces. */
-:root[data-theme="almighty"] {--light-color: 190 38 70; --light-shape: ellipse 65% 48%;}
-:root[data-theme="requiem"] {--light-color: 165 205 235; --light-shape: ellipse 48% 30%;}
-:root[data-theme="transcendence"] {--light-color: 151 95 235; --light-shape: ellipse 80% 55%;}
+/* Decorative lighting between abstract backgrounds and interactive surfaces. */
+:root[data-theme="almighty"] {--light-color: 36 107 254; --light-shape: ellipse 65% 48%;}
+:root[data-theme="requiem"] {--light-color: 56 189 248; --light-shape: ellipse 48% 30%;}
+:root[data-theme="transcendence"] {--light-color: 134 84 217; --light-shape: ellipse 80% 55%;}
 .cinematic-light {
- position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.12;
- background:radial-gradient(var(--light-shape,ellipse 65% 48%) at var(--light-x,70%) var(--light-y,25%),rgb(var(--light-color,190 38 70) / .45),transparent 100%);
+ position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:0;
+ background:radial-gradient(var(--light-shape,ellipse 65% 48%) at var(--light-x,70%) var(--light-y,25%),rgb(var(--light-color,36 107 254) / .35),transparent 100%);
 }
 .cinematic-light[hidden],html[data-lite] .cinematic-light,html[data-paused] .cinematic-light {display:none!important;}
 @media(prefers-reduced-motion:reduce){.cinematic-light{display:none!important;}}

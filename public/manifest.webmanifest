@@ -1,13 +1,14 @@
 {
   "id": "./",
-  "name": "1A — Расписание",
+  "name": "1A — Academic Experience",
+  "description": "Расписание, домашние задания, заметки и учебные материалы",
   "short_name": "1A",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080e1c",
-  "theme_color": "#080e1c",
+  "background_color": "#080f24",
+  "theme_color": "#080f24",
   "icons": [
     {
       "src": "assets/icons/icon-192.png",

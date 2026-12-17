@@ -1,5 +1,5 @@
 import { motionOff } from './performance.js';
-const profiles = {almighty:'Eclipse · Dark Resonance', requiem:'Requiem · Silver Resonance', transcendence:'Transcendence · Ethereal Resonance'};
+import { sonicProfile } from '../core/sonic-profile.js';
 export function initSoundStudio(audio, studio, onMode) {
     const canvas = studio.querySelector('#studio-wave');
     const ctx = canvas.getContext('2d');
@@ -20,7 +20,7 @@ export function initSoundStudio(audio, studio, onMode) {
         samples.forEach((v,i) => { const x = i/(samples.length-1)*canvas.width, y = v/256*canvas.height; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); });
         ctx.stroke(); frame = requestAnimationFrame(draw);
     }
-    function sync() { studio.querySelector('#sonic-profile').textContent = profiles[document.documentElement.dataset.theme] || profiles.almighty; mode.value = audio.soundMode; }
+    function sync() { studio.querySelector('#sonic-profile').textContent = sonicProfile(document.documentElement.dataset.theme).name; mode.value = audio.soundMode; }
     new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     sync();
     mode.addEventListener('change', () => { audio.soundMode = mode.value; audio.stopAudio(); stopMeter(); audio.updateAudioGain(); onMode(); });
@@ -30,9 +30,9 @@ export function initSoundStudio(audio, studio, onMode) {
         if (!button) return;
         if (audio.quietAudio()) { status.textContent = 'Включите звук и установите громкость выше нуля.'; return; }
         audio.stopAudio(); stopMeter();
-        if (!audio.sfx(button.dataset.soundPreview, undefined, true)) return;
+        if (!audio.sfx(button.dataset.soundPreview, undefined, true)) { status.textContent = 'Звук пока недоступен. Попробуйте нажать ещё раз.'; return; }
         status.textContent = 'Прослушивание: ' + button.textContent;
-        until = performance.now()+2500;
+        until = performance.now()+650;
         if (!motionOff()) frame = requestAnimationFrame(draw);
     });
     document.addEventListener('visibilitychange', () => { if(document.hidden) stopMeter(); });

@@ -1,48 +1,35 @@
-import { gsap } from 'gsap';
-import { motionOff, curTheme, onMotionChange } from './performance.js';
-const profiles = {
- almighty:{duration:.38,stagger:.028,distance:18,ease:'power4.out',press:.94},
- transcendence:{duration:.48,stagger:.035,distance:16,ease:'sine.inOut',press:.96},
- requiem:{duration:.24,stagger:.018,distance:10,ease:'power2.out',press:.97}
-};
-const profile=()=>profiles[curTheme()] || profiles.transcendence;
-const active=new Map();
-let frame=0;
-function stop(key){const ctx=active.get(key);if(ctx){ctx.revert();active.delete(key);}}
-function run(key,build){
- stop(key); if(motionOff())return;
- const ctx=gsap.context(()=>{});active.set(key,ctx);
- ctx.add(()=>{const tl=gsap.timeline({onComplete:()=>{if(active.get(key)===ctx)stop(key);}});build(tl);});
-}
-onMotionChange(()=>{cancelAnimationFrame(frame);for(const key of [...active.keys()])stop(key);});
-export function slideCards(mode,dir){
- cancelAnimationFrame(frame);stop('cards');if(motionOff())return;
- frame=requestAnimationFrame(()=>{
- if(motionOff())return;
- const cards=[...document.querySelectorAll('#list .card')].filter(c=>{const r=c.getBoundingClientRect();return r.bottom>0 && r.top<innerHeight+120;});if(!cards.length)return;
- const p=profile();
- cards.forEach(card=>card.classList.add('motion-managed'));
- run('cards',tl=>{
- cards.forEach((card,i)=>{
- const from={x:mode==='day'?(dir==='prev'?-1:1)*p.distance:0,y:mode==='group'||curTheme()==='transcendence'?p.distance/2:0,scale:mode==='filter'?.98:1,opacity:0};
- tl.fromTo(card,from,{x:0,y:0,scale:1,opacity:parseFloat(getComputedStyle(card).opacity)||1,duration:p.duration,ease:p.ease,immediateRender:false},Math.min(i*p.stagger,.12));
- });
- });
- });
-}
-export function popPressed(sel){
- requestAnimationFrame(()=>{const b=document.querySelector(sel+' button[aria-pressed="true"]');if(!b||motionOff())return;const p=profile();run(sel,tl=>tl.fromTo(b,{scale:p.press},{scale:1,duration:p.duration,ease:p.ease}));});
-}
-export function titleFx(){const h=document.querySelector('h1');if(!h||motionOff())return;const p=profile();run('title',tl=>tl.fromTo(h,{y:3,opacity:.75},{y:0,opacity:1,duration:p.duration,ease:p.ease}));}
+import { motionOff, curTheme, onMotionChange, lowFX } from './performance.js';
+import { motionProfile } from '../core/motion-policy.js';
 
-// Native details remain immediately operable; animate only their visible contents.
-document.addEventListener('toggle', event => {
- const panel=event.target;
- if(!panel.matches?.('details.utility-details, details.student-tools'))return;
- stop(panel);
- if(!panel.open || motionOff())return;
- const children=[...panel.children].filter(el=>el.tagName!=='SUMMARY' && !el.hidden && el.getClientRects().length);
- if(!children.length)return;
- const p=profile();
- run(panel,tl=>tl.fromTo(children,{y:6,opacity:0},{y:0,opacity:1,duration:p.duration,ease:p.ease,stagger:{each:.018,amount:.08}}));
-},true);
+// List motion is owned by one native animation, started in the same render task.
+// No per-card timelines, delayed fromTo, or inline styles to revert on completion.
+let intent=null;
+let animation=null;
+export function cancelCardMotion(){
+    intent=null;
+    const previous=animation;
+    animation=null;
+    previous?.cancel();
+}
+export function slideCards(mode,dir){
+    cancelCardMotion();
+    if(!motionOff())intent={mode,dir};
+}
+export function playCards(){
+    const next=intent;
+    intent=null;
+    const list=document.getElementById('list');
+    if(!next||motionOff()||!list?.animate||document.documentElement.dataset.screen!=='schedule')return;
+    const p=motionProfile(curTheme(),lowFX());
+    const distance=Math.min(p.distance,8);
+    // Use the independent CSS translate property so a touch gesture's transform
+    // never competes with the transition. No opacity dip below 94%.
+    const start=next.mode==='day'?`${next.dir==='prev'?-distance:distance}px 0`:`0 ${Math.min(distance,4)}px`;
+    const a=list.animate([{translate:start,opacity:.94},{translate:'0 0',opacity:1}],{
+        duration:Math.round(p.duration*1000),easing:'cubic-bezier(.22,.61,.36,1)',fill:'none'
+    });
+    animation=a;
+    a.onfinish=a.oncancel=()=>{if(animation===a)animation=null;};
+}
+onMotionChange(cancelCardMotion);
+document.addEventListener('1a:screenchange',cancelCardMotion);

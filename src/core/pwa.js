@@ -8,6 +8,7 @@ let registration = null;
 let lastCheck = 0;
 let reloading = false;
 let updateRequested = false;
+let reloadPending = false;
 let updateTimer = null;
 
 const UPDATE_INTERVAL = 5 * 60 * 1000;
@@ -51,6 +52,15 @@ let dismissedWorker = null;
 
 // Update detection
 function notifyUpdate() {
+  if (reloadPending) {
+    updatePanel.hidden = false;
+    updateButton.disabled = false;
+    laterButton.disabled = false;
+    updateButton.textContent = 'Перезагрузить';
+    description.textContent = 'Новая версия активирована. Сохраните открытые записи и перезагрузите приложение.';
+    status.textContent = 'Для перехода на новую версию нужна перезагрузка.';
+    return;
+  }
   const worker = registration?.waiting;
 
   if (!worker || worker === dismissedWorker) return;
@@ -81,6 +91,16 @@ function watchWorker(worker) {
 
 // Update application
 updateButton.addEventListener('click', () => {
+  if (reloadPending) {
+    if (document.querySelector('dialog[open]')) {
+      status.textContent = 'Сначала закройте открытый редактор.';
+      return;
+    }
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
+    return;
+  }
   const worker = registration?.waiting;
 
   if (!worker) {
@@ -116,6 +136,7 @@ updateButton.addEventListener('click', () => {
 });
 
 laterButton.addEventListener('click', () => {
+  if (reloadPending) { updatePanel.hidden = true; return; }
   dismissedWorker = registration?.waiting;
   updatePanel.hidden = true;
 
@@ -144,10 +165,10 @@ if ('serviceWorker' in navigator) {
 
       if (!shouldReload || reloading) return;
 
-      reloading = true;
+      updateRequested = false;
+      reloadPending = true;
       clearTimeout(updateTimer);
-
-      window.location.reload();
+      notifyUpdate();
     }
   );
 }

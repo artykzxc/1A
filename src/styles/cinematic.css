@@ -1,67 +1,49 @@
-:root[data-theme="almighty"] {
- --bg:#080607;--card:rgba(20,15,18,.86);--ink:#f5efed;--mute:#c2b3b6;--line:#493138;--lec:#e9b5b9;--sem:#ff8997;--oth:#e6c29d;--acc:#a52339;--accink:#fff;--live:#ff9ba6;--next:#e6c29d;--grid:transparent;--glow:#80162c33;--lecbg:#e9b5b91c;--sembg:#ff89971c;--othbg:#e6c29d1c;--livebg:#ff9ba61c;--nextbg:#e6c29d1c;--floral:none;--r-card:15px;--r-ctl:11px;
- --almighty-art:url("../assets/themes/almighty.webp");
+/* Chromatic Experience 3.0 — abstract, multi-color, theme-specific tokens.
+   Theme IDs remain stable for saved settings, backups and engines. */
+:root, :root[data-theme="almighty"] {
+ color-scheme:dark;
+ --bg:#080f24; --card:#111e38; --ink:#edf5ff; --mute:#a9bddb; --line:#344d74;
+ --acc:#246bfe; --accink:#ffffff; --accent-text:#8cb9ff;
+ --primary:#246bfe; --secondary:#00bfff; --contrast:#ff791f;
+ --lec:#75caff; --sem:#ffae75; --oth:#a5baff; --live:#56e6cb; --next:#ffae75;
+ --danger:#ff9e9e; --danger-bg:#ff77771a; --room-extra:#c7b5ff;
+ --lecbg:#75caff19; --sembg:#ffae7519; --othbg:#a5baff19; --livebg:#56e6cb19; --nextbg:#ffae7519;
+ --glow:#246bfe30; --ambient-primary:#246bfe36; --ambient-secondary:#00bfff14; --ambient-contrast:#ff791f20;
+ --shadow-color:#02071766; --overlay:#020717b8; --grid:transparent; --floral:none;
 }
-html[data-theme="almighty"] body {background:#080607;isolation:isolate;}
-html[data-theme="almighty"] body::before {content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(90deg,#08060799 0%,#08060755 45%,#08060710 100%),linear-gradient(0deg,#080607 0%,transparent 65%),var(--almighty-art);background-position:center,center,right top;background-size:cover;background-repeat:no-repeat;}
-html[data-theme="almighty"] .wrap {position:relative;}
-html[data-theme="almighty"] .top {min-height:150px;align-content:start;}
-html[data-theme="almighty"] .top h1 {font-family:Georgia,serif;font-weight:600;letter-spacing:-.025em;text-shadow:0 2px 12px #000;}
-html[data-theme="almighty"] .sub {text-shadow:0 2px 8px #000;}
-html[data-theme="almighty"] .card,html[data-theme="almighty"] #smart-panel,html[data-theme="almighty"] .student-tools {background:linear-gradient(125deg,#57202a22,transparent 75%),var(--card);box-shadow:0 6px 24px #0005;}
-html[data-theme="almighty"] .card.is-past {opacity:.85;}
-html[data-theme="almighty"] .seg button[aria-pressed="true"],html[data-theme="almighty"] .days button[aria-pressed="true"],html[data-theme="almighty"] .filters button[aria-pressed="true"] {box-shadow:0 0 14px #a5233955;}
-@media(max-width:899px){html[data-theme="almighty"] body::before {background-image:linear-gradient(90deg,#080607bb,#08060722),linear-gradient(0deg,#080607 18%,#080607bb 48%,transparent 100%),var(--almighty-art);background-size:100% 100%,100% 100%,auto 58vh;background-position:center,center,85% top;} }
-html[data-theme="almighty"][data-lite] body::before {display:none;}
-
-/* Requiem — cinematic theme, self-contained artwork */
 :root[data-theme="requiem"] {
- --bg:#070b10;--card:rgba(15,22,30,.86);--ink:#eef4fa;--mute:#b7c4d2;--line:#3b4c60;--lec:#b9ddfa;--sem:#b6c3d6;--oth:#d5c7a9;--acc:#56738f;--accink:#fff;--live:#a9e0ee;--next:#d5c7a9;--grid:transparent;--glow:#426b9033;--lecbg:#b9ddfa1c;--sembg:#b6c3d61c;--othbg:#d5c7a91c;--livebg:#a9e0ee1c;--nextbg:#d5c7a91c;--floral:none;--r-card:15px;--r-ctl:11px;
- --requiem-art:url("../assets/themes/requiem.webp");
+ color-scheme:light;
+ --bg:#c9eaff; --card:#f5fbff; --ink:#102e4a; --mute:#425e77; --line:#91bbd7;
+ --acc:#38bdf8; --accink:#102e4a; --accent-text:#075985;
+ --primary:#38bdf8; --secondary:#ffffff; --contrast:#ff1493;
+ --lec:#075985; --sem:#9d174d; --oth:#51428c; --live:#076452; --next:#9d174d;
+ --danger:#a11940; --danger-bg:#ff149315; --room-extra:#5b3687;
+ --lecbg:#38bdf81c; --sembg:#ff149314; --othbg:#7c62ba14; --livebg:#078c7617; --nextbg:#ff149314;
+ --glow:#38bdf825; --ambient-primary:#38bdf84a; --ambient-secondary:#ffffff99; --ambient-contrast:#ff149321;
+ --shadow-color:#30668c25; --overlay:#102e4a70;
 }
-html[data-theme="requiem"] body {background:#070b10;isolation:isolate;}
-html[data-theme="requiem"] body::before {content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(90deg,#070b1099 0%,#070b1055 45%,#070b1010 100%),linear-gradient(0deg,#070b10 0%,transparent 65%),var(--requiem-art);background-position:center,center,right top;background-size:cover;background-repeat:no-repeat;}
-html[data-theme="requiem"] .wrap {position:relative;}
-html[data-theme="requiem"] .top {min-height:150px;align-content:start;}
-html[data-theme="requiem"] .top h1 {font-family:Georgia,serif;font-weight:600;letter-spacing:-.025em;text-shadow:0 2px 12px #000;}
-html[data-theme="requiem"] .sub {text-shadow:0 2px 8px #000;}
-html[data-theme="requiem"] .card,html[data-theme="requiem"] #smart-panel,html[data-theme="requiem"] .student-tools {background:linear-gradient(125deg,#37536e22,transparent 75%),var(--card);box-shadow:0 6px 24px #0005;}
-html[data-theme="requiem"] .card.is-past {opacity:.85;}
-html[data-theme="requiem"] .seg button[aria-pressed="true"],html[data-theme="requiem"] .days button[aria-pressed="true"],html[data-theme="requiem"] .filters button[aria-pressed="true"] {box-shadow:0 0 14px #56738f55;}
-@media(max-width:899px){html[data-theme="requiem"] body::before {background-image:linear-gradient(90deg,#070b10bb,#070b1022),linear-gradient(0deg,#070b10 18%,#070b10bb 48%,transparent 100%),var(--requiem-art);background-size:100% 100%,100% 100%,auto 58vh;background-position:center,center,85% top;} }
-html[data-theme="requiem"][data-lite] body::before {display:none;}
-
-/* Transcendence — cinematic theme, self-contained artwork */
 :root[data-theme="transcendence"] {
- --bg:#0c0812;--card:rgba(24,17,36,.86);--ink:#f2edf9;--mute:#c6b9d8;--line:#514268;--lec:#cbb1ff;--sem:#c6a6e5;--oth:#e2c5a0;--acc:#7954b3;--accink:#fff;--live:#d1b6ff;--next:#e2c5a0;--grid:transparent;--glow:#7850aa33;--lecbg:#cbb1ff1c;--sembg:#c6a6e51c;--othbg:#e2c5a01c;--livebg:#d1b6ff1c;--nextbg:#e2c5a01c;--floral:none;--r-card:15px;--r-ctl:11px;
- --transcendence-art:url("../assets/themes/transcendence.webp");
+ color-scheme:dark;
+ --bg:#10091e; --card:#20132f; --ink:#f5efff; --mute:#c2b2d7; --line:#594477;
+ --acc:#8654d9; --accink:#ffffff; --accent-text:#c8aaff;
+ --primary:#8654d9; --secondary:#00e5b0; --contrast:#f5c451;
+ --lec:#bfa2ff; --sem:#63eac7; --oth:#f5c451; --live:#63eac7; --next:#f5c451;
+ --danger:#ff9eac; --danger-bg:#ff77771a; --room-extra:#d6b6ff;
+ --lecbg:#bfa2ff19; --sembg:#00e5b019; --othbg:#f5c45119; --livebg:#00e5b019; --nextbg:#f5c45119;
+ --glow:#8654d930; --ambient-primary:#8654d93b; --ambient-secondary:#00e5b018; --ambient-contrast:#f5c45114;
+ --shadow-color:#06030e77; --overlay:#080510b8;
 }
-html[data-theme="transcendence"] body {background:#0c0812;isolation:isolate;}
-html[data-theme="transcendence"] body::before {content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(90deg,#0c081299 0%,#0c081255 45%,#0c081210 100%),linear-gradient(0deg,#0c0812 0%,transparent 65%),var(--transcendence-art);background-position:center,center,right top;background-size:cover;background-repeat:no-repeat;}
-html[data-theme="transcendence"] .wrap {position:relative;}
-html[data-theme="transcendence"] .top {min-height:150px;align-content:start;}
-html[data-theme="transcendence"] .top h1 {font-family:Georgia,serif;font-weight:600;letter-spacing:-.025em;text-shadow:0 2px 12px #000;}
-html[data-theme="transcendence"] .sub {text-shadow:0 2px 8px #000;}
-html[data-theme="transcendence"] .card,html[data-theme="transcendence"] #smart-panel,html[data-theme="transcendence"] .student-tools {background:linear-gradient(125deg,#56377e22,transparent 75%),var(--card);box-shadow:0 6px 24px #0005;}
-html[data-theme="transcendence"] .card.is-past {opacity:.85;}
-html[data-theme="transcendence"] .seg button[aria-pressed="true"],html[data-theme="transcendence"] .days button[aria-pressed="true"],html[data-theme="transcendence"] .filters button[aria-pressed="true"] {box-shadow:0 0 14px #7954b355;}
-@media(max-width:899px){html[data-theme="transcendence"] body::before {background-image:linear-gradient(90deg,#0c0812bb,#0c081222),linear-gradient(0deg,#0c0812 18%,#0c0812bb 48%,transparent 100%),var(--transcendence-art);background-size:100% 100%,100% 100%,auto 58vh;background-position:center,center,85% top;} }
-html[data-theme="transcendence"][data-lite] body::before {display:none;}
-
-
-
-/* Manga artwork: dark tinted paper, separate mobile composition */
-:root[data-theme="requiem"] {--requiem-mobile-art:url("../assets/themes/requiem-mobile.webp");}
-html[data-theme="requiem"] body::before,html[data-theme="transcendence"] body::before {background-image:linear-gradient(90deg,var(--bg) 0%,transparent 85%),linear-gradient(0deg,var(--bg) 0%,transparent 85%),var(--manga-art);background-size:100% 100%,100% 100%,auto 100vh;background-position:center,center,right top;background-blend-mode:normal,normal,multiply;background-color:var(--manga-tint);}
-html[data-theme="requiem"] body::before {--manga-art:var(--requiem-art);--manga-tint:#75899f;}
-html[data-theme="transcendence"] body::before {--manga-art:var(--transcendence-art);--manga-tint:#9b83bd;}
-@media(max-width:899px){html[data-theme="requiem"] body::before {--manga-art:var(--requiem-mobile-art);}html[data-theme="requiem"] body::before,html[data-theme="transcendence"] body::before {background-size:100% 100%,100% 100%,auto 58vh;background-position:center,center,right top;background-image:linear-gradient(90deg,var(--bg),transparent 100%),linear-gradient(0deg,var(--bg) 40%,transparent 100%),var(--manga-art);}}
-
-:root {color-scheme:dark;}
+html[data-theme] body {background:var(--bg);isolation:isolate;}
+html[data-theme] body::before {
+ content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+ background:radial-gradient(ellipse at 85% 0%,var(--ambient-primary),transparent 60%),
+ radial-gradient(ellipse at 0% 42%,var(--ambient-secondary),transparent 55%),
+ radial-gradient(ellipse at 95% 100%,var(--ambient-contrast),transparent 48%),var(--bg);
+}
+html[data-theme] .wrap {position:relative;margin-inline:auto;}
+html[data-theme] .top {min-height:0;align-content:start;}
 html[data-theme] .ambient {opacity:.35;}
-html[data-theme] .wrap {margin-inline:auto;}
 html[data-theme] .seg {background:var(--card);}
-html[data-theme] .top {min-height:150px;}
 html[data-theme] .card {border-left-color:var(--oth);}
 html[data-theme] .card.л {border-left-color:var(--lec);}
 html[data-theme] .card.с {border-left-color:var(--sem);}
