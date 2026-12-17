@@ -1,5 +1,5 @@
 /* Header & Smart Dashboard — presentation only, existing timer retained. */
-html[data-theme] .top {min-height:150px;align-content:start;row-gap:8px;padding-top:4px;margin-bottom:16px;}
+html[data-theme] .top {min-height:0;align-content:start;row-gap:8px;padding-top:4px;margin-bottom:16px;}
 html[data-theme] .brand-eyebrow {background:var(--surface-solid);border:1px solid var(--line);padding:5px 8px;border-radius:12px;gap:5px;min-width:0;}
 html[data-theme] .brand-mark {width:30px;height:30px;}
 html[data-theme] .top h1 {font-family:inherit;font-weight:780;font-size:clamp(24px,7vw,34px);line-height:1.15;margin:12px 0 0;text-shadow:0 2px 12px #000;}

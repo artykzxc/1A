@@ -4,10 +4,10 @@ html[data-theme] .theme-gallery{margin:12px 0 18px;}
 html[data-theme] .theme-gallery h3{font-size:15px;margin:0 0 10px;color:var(--ink);}
 .theme-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
 html[data-theme] .theme-choice{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px 5px 9px;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--surface-raised);color:var(--ink);text-align:left;overflow:hidden;}
-.theme-art{display:block;aspect-ratio:3/4;border-radius:9px;background-size:cover;background-position:center 24%;background-color:#17141c;}
-[data-theme-choice="almighty"] .theme-art{background-image:url('../assets/themes/almighty.webp');}
-[data-theme-choice="requiem"] .theme-art{background-image:url('../assets/themes/requiem-mobile.webp');}
-[data-theme-choice="transcendence"] .theme-art{background-image:url('../assets/themes/transcendence.webp');}
+.theme-art{display:block;aspect-ratio:4/3;border-radius:9px;background-size:cover;background-position:center 24%;background-color:#17141c;}
+[data-theme-choice="almighty"] .theme-art{background-image:radial-gradient(ellipse at 75% 20%,#a52339,#080607 75%);}
+[data-theme-choice="requiem"] .theme-art{background-image:radial-gradient(ellipse at 75% 20%,#56738f,#070b10 75%);}
+[data-theme-choice="transcendence"] .theme-art{background-image:radial-gradient(ellipse at 75% 20%,#7954b3,#0c0812 75%);}
 .theme-choice strong,.theme-choice small,.theme-choice-state{padding:0 3px;overflow-wrap:anywhere;}
 .theme-choice strong{font-size:clamp(10px,3vw,13px);line-height:1.3;}
 .theme-choice small{font-size:10px;line-height:1.35;color:var(--mute);}

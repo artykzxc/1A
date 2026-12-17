@@ -1,7 +1,6 @@
 
         :root {
  --bg:#080607;--card:rgba(20,15,18,.86);--ink:#f5efed;--mute:#c2b3b6;--line:#493138;--lec:#e9b5b9;--sem:#ff8997;--oth:#e6c29d;--acc:#a52339;--accink:#fff;--live:#ff9ba6;--next:#e6c29d;--grid:transparent;--glow:#80162c33;--lecbg:#e9b5b91c;--sembg:#ff89971c;--othbg:#e6c29d1c;--livebg:#ff9ba61c;--nextbg:#e6c29d1c;--floral:none;--r-card:15px;--r-ctl:11px;
- --almighty-art:url("../assets/themes/almighty.webp");
 
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;}
 
