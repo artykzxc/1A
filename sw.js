@@ -1,8 +1,8 @@
 
 const CACHE_PREFIX = '1a-v1-';
-const CACHE = CACHE_PREFIX + 'b64c562961e84053';
+const CACHE = CACHE_PREFIX + '6039dc6bd7a748ed';
 const ROOT = self.registration.scope;
-const FILES = ["assets/icons/apple-touch-icon.png","assets/icons/favicon.svg","assets/icons/icon-192.png","assets/icons/icon-512.png","assets/icons/maskable-512.png","assets/index-BBMaGrEb.css","assets/index-DjecadaV.js","index.html","manifest.webmanifest"];
+const FILES = ["assets/icons/apple-touch-icon.png","assets/icons/favicon.svg","assets/icons/icon-192.png","assets/icons/icon-512.png","assets/icons/maskable-512.png","assets/index-992bvn6w.js","assets/index-BBMaGrEb.css","index.html","manifest.webmanifest"];
 
 const ROOT_PATH = new URL(ROOT).pathname;
 const INDEX_URL = new URL('index.html', ROOT);
