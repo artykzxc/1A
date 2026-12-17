@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {upcomingLessons, lessonTargetId, isHomeworkOverdue, lessonLabel} from '../src/core/lesson-deadlines.js';
+import {createPersonalStore} from '../src/core/personal.js';
+import {homeworkSummary} from '../src/workspace/workspace.js';
+import {E} from '../src/data/schedule.js';
+function blocks(group, day){
+    const items=E.filter(x=>x.d===day&&(x.g===0||x.g===group)).sort((a,b)=>a.h-b.h),out=[];
+    for(const x of items){const last=out.at(-1);if(last&&last.s===x.s&&last.k===x.k&&last.t===x.t&&last.e+1===x.h){last.e=x.h;if(!last.r.includes(x.r))last.r.push(x.r);}else out.push({s:x.s,k:x.k,t:x.t,b:x.h,e:x.h,r:[x.r]});}
+    return out;
+}
+const now=new Date(2026,11,18,12,0), config={subject:'AY',group:2,blocks,now};
+const upcoming=upcomingLessons(config);
+assert.equal(upcoming.length,6);
+assert.deepEqual(upcoming.slice(0,3).map(x=>[x.date,x.start,x.kind]),[['2026-12-18',13,'с'],['2026-12-18',14,'л'],['2026-12-18',16,'с']]);
+assert.equal(new Set(upcoming.map(lessonTargetId)).size,6);
+assert.ok(upcoming.every(x=>x.group===2&&x.subject==='AY'));
+const group1=upcomingLessons({...config,group:1});assert.equal(group1[2].start,15);
+assert.equal(upcomingLessons({...config,now:new Date(2026,11,18,13,0)})[0].start,14);
+assert.equal(upcomingLessons({...config,isCancelled:(_g,_d,x)=>x.b===13})[0].start,14);
+assert.ok(upcomingLessons({...config,calendar:{holidays:['2026-12-18']}}).every(x=>x.date>'2026-12-18'));
+assert.equal(upcomingLessons({...config,calendar:{end:'2026-12-18'}}).length,3);
+assert.deepEqual(upcomingLessons({...config,subject:'UNKNOWN'}),[]);
+assert.ok(upcomingLessons({...config,now:new Date(2026,11,20,12)})[0].date>'2026-12-20');
+assert.match(lessonLabel(upcoming[0]),/13:00–13:50 · семинар/);
+let seq=0;const saved={value:null,read(){return structuredClone(this.value)},write(v){this.value=structuredClone(v)}};
+const storeConfig={semester:'2026-2027-03',subjects:['AY','AV'],primary:saved,id:()=>`id-${++seq}`,now:()=>now};
+let store=createPersonalStore(storeConfig);await store.ready;
+const a=await store.saveHomework('AY',{title:'ДЗ',dueDate:upcoming[0].date,dueLesson:upcoming[0]});
+assert.equal(a.dueLesson.group,2);assert.equal(a.dueLesson.start,13);assert.equal(a.dueLesson.rooms,undefined);
+assert.equal(isHomeworkOverdue(a,new Date(2026,11,18,12,59)),false);
+assert.equal(isHomeworkOverdue(a,new Date(2026,11,18,13,0)),true);
+assert.equal(homeworkSummary([a],'2026-12-18',new Date(2026,11,18,13)).overdue,1);
+const old=await store.saveHomework('AY',{title:'Старая запись',dueDate:'2026-12-18'});
+assert.equal(isHomeworkOverdue(old,new Date(2026,11,18,23,59)),false);
+assert.equal(isHomeworkOverdue(old,new Date(2026,11,19)),true);
+await store.saveHomework('AY',{title:'Изменено'},a.id);
+store=createPersonalStore(storeConfig);await store.ready;
+assert.equal(store.list('AY').homework.find(x=>x.id===a.id).dueLesson.start,13);
+const backup=store.snapshot();await store.importBackup(backup);
+await assert.rejects(store.saveHomework('AY',{dueLesson:{...upcoming[0],subject:'AV'}},a.id));
+await assert.rejects(store.saveHomework('AY',{dueLesson:{...upcoming[0],date:'2026-12-19'}},a.id));
+await assert.rejects(store.saveHomework('AY',{dueLesson:{...upcoming[0],start:24}},a.id));
+await store.saveHomework('AY',{dueDate:null,dueLesson:null},a.id);
+assert.equal(store.list('AY').homework.find(x=>x.id===a.id).dueLesson,undefined);
+await store.saveHomework('AY',{dueDate:upcoming[1].date,dueLesson:upcoming[1]},a.id);
+await store.removeHomework('AY',a.id);await store.importBackup(backup);
+assert.equal(store.list('AY').homework.length,1);
+console.log('Deadlines: real schedule, both groups, same-day lessons, cancellations, holidays, term bounds, overdue time, legacy dates, reload, backup and tombstones OK');

@@ -1,6 +1,7 @@
 // Personal Storage 1.0 — independent of the schedule and theme engines.
-const VERSION = 1;
-const MAX_BYTES = 2_000_000;
+import {validatePhotos} from './photos.js';
+const VERSION = 2;
+const MAX_BYTES = 12_000_000;
 const TYPES = ['homework', 'notes'];
 const copy = value => JSON.parse(JSON.stringify(value));
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -26,16 +27,24 @@ export function createPersonalStore({ semester, subjects, primary, mirror, now =
     const setState = value => { state = value; emit(); };
     const validateItem = (type, raw) => {
         if (!record(raw) || typeof raw.id !== 'string' || !raw.id || raw.id.length > 256 || !known.has(raw.subject) || !validTime(raw.createdAt) || !validTime(raw.updatedAt) || raw.updatedAt < raw.createdAt || typeof raw.deleted !== 'boolean') fail('Некорректная персональная запись');
-        const common = { id: raw.id, subject: raw.subject, createdAt: raw.createdAt, updatedAt: raw.updatedAt, deleted: raw.deleted };
+        const photos = raw.deleted ? [] : validatePhotos(raw.photos);
+        const common = { id: raw.id, subject: raw.subject, createdAt: raw.createdAt, updatedAt: raw.updatedAt, deleted: raw.deleted, ...(photos.length ? {photos} : {}) };
         if (type === 'homework') {
             if (raw.dueDate !== null && !validDate(raw.dueDate)) fail('Некорректный срок');
             if (typeof raw.done !== 'boolean') fail('Некорректный статус');
-            return { ...common, title: text(raw.title, 10000, !raw.deleted), dueDate: raw.dueDate, done: raw.done };
+            const result = { ...common, title: text(raw.title, 10000, !raw.deleted && !photos.length), dueDate: raw.dueDate, done: raw.done };
+            // Optional additive field: older documents with date-only deadlines remain valid.
+            if (raw.dueLesson != null) {
+                const t = raw.dueLesson;
+                if (!record(t) || t.subject !== raw.subject || t.date !== raw.dueDate || !validDate(t.date) || ![1,2].includes(t.group) || !['л','с','я'].includes(t.kind) || !Number.isInteger(t.start) || !Number.isInteger(t.end) || t.start < 0 || t.end > 23 || t.end < t.start || raw.deleted) fail('Некорректная привязка к занятию');
+                result.dueLesson = {date:t.date,group:t.group,subject:t.subject,start:t.start,end:t.end,kind:t.kind};
+            }
+            return result;
         }
-        return { ...common, body: text(raw.body, 10000, !raw.deleted) };
+        return { ...common, body: text(raw.body, 10000, !raw.deleted && !photos.length) };
     };
     function validate(raw) {
-        if (!record(raw) || raw.version !== VERSION || raw.semester !== semester) fail('Неподдерживаемый формат персональных данных');
+        if (!record(raw) || ![1, VERSION].includes(raw.version) || raw.semester !== semester) fail('Неподдерживаемый формат персональных данных');
         const result = empty();
         for (const type of TYPES) {
             if (!Array.isArray(raw[type])) fail('Некорректный список');
@@ -47,7 +56,7 @@ export function createPersonalStore({ semester, subjects, primary, mirror, now =
                 return value;
             }).sort((a, b) => a.id.localeCompare(b.id));
         }
-        if (new TextEncoder().encode(JSON.stringify(result)).length > MAX_BYTES) fail('Персональные данные слишком велики');
+        if (new TextEncoder().encode(JSON.stringify(result)).length > MAX_BYTES) fail('Хранилище записей заполнено (12 МБ). Экспортируйте данные и удалите ненужные фото.');
         return result;
     }
     function merge(left, right) {
@@ -79,6 +88,10 @@ export function createPersonalStore({ semester, subjects, primary, mirror, now =
         // Mirror first: a successful localStorage write survives an interrupted IDB commit.
         const mirrored = await write(mirror, next);
         const saved = await write(primary, next);
+        if (!saved && !mirrored && [data,next].some(doc=>TYPES.some(type=>doc[type].some(item=>item.photos?.length)))) {
+            setState('memory');
+            fail('Не удалось сохранить фото на устройстве. Предыдущие данные не изменены. Освободите место или сделайте экспорт.');
+        }
         data = next;
         setState(saved && mirrored ? 'saved' : saved ? 'indexeddb' : mirrored ? 'localstorage' : 'memory');
     }
@@ -134,8 +147,9 @@ export function createPersonalStore({ semester, subjects, primary, mirror, now =
             const item = next[type].find(x => x.id === itemId && x.subject === subject && !x.deleted);
             if (!item) fail('Запись не найдена');
             item.deleted = true;
+            delete item.photos;
             item.updatedAt = timestamp(item);
-            if (type === 'homework') { item.title = ''; item.dueDate = null; item.done = false; }
+            if (type === 'homework') { item.title = ''; item.dueDate = null; item.done = false; delete item.dueLesson; }
             else item.body = '';
         });
     }
@@ -144,14 +158,15 @@ export function createPersonalStore({ semester, subjects, primary, mirror, now =
         get status() { return state; },
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
         snapshot() { return copy(data); },
-        list(subject) {
-            return Object.fromEntries(TYPES.map(type => [type, copy(data[type].filter(x => !x.deleted && (!subject || x.subject === subject)))]));
+        list(subject, {includePhotos = true} = {}) {
+            return Object.fromEntries(TYPES.map(type => [type, copy(data[type].filter(x => !x.deleted && (!subject || x.subject === subject)).map(item => { if(includePhotos)return item; const {photos,...rest}=item;return rest; }))]));
         },
         saveHomework(subject, fields, itemId) {
-            const patch = Object.fromEntries(['title', 'dueDate', 'done'].filter(key => Object.prototype.hasOwnProperty.call(fields, key)).map(key => [key, fields[key]]));
+            const patch = Object.fromEntries(['title', 'dueDate', 'dueLesson', 'done', 'photos'].filter(key => Object.prototype.hasOwnProperty.call(fields, key)).map(key => [key, fields[key]]));
+            if (Object.hasOwn(patch,'dueDate') && !Object.hasOwn(patch,'dueLesson')) patch.dueLesson = null;
             return upsert('homework', subject, patch, itemId);
         },
-        saveNote(subject, body, itemId) { return upsert('notes', subject, { body }, itemId); },
+        saveNote(subject, body, itemId, photos) { return upsert('notes', subject, { body, ...(photos === undefined ? {} : {photos}) }, itemId); },
         removeHomework(subject, itemId) { return remove('homework', subject, itemId); },
         removeNote(subject, itemId) { return remove('notes', subject, itemId); },
         validateBackup: validate,

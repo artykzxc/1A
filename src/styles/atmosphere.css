@@ -1,4 +1,4 @@
-/* Above character art (-2), below all interactive content. */
+/* Above abstract backgrounds (-2), below all interactive content. */
 .atmosphere-canvas {position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;}
 .atmosphere-canvas[hidden],html[data-lite] .atmosphere-canvas,html[data-paused] .atmosphere-canvas {display:none!important;}
 html[data-atmosphere] .ambient i {animation:none!important;}

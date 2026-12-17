@@ -9,7 +9,12 @@
     "check:personal": "node scripts/check-personal.mjs",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist --dotfiles",
-    "check:workspace": "node scripts/check-workspace.mjs"
+    "check:workspace": "node scripts/check-workspace.mjs",
+    "check:themes": "node scripts/check-themes.mjs",
+    "check:deadlines": "node scripts/check-deadlines.mjs",
+    "check:semantic": "node scripts/check-semantic.mjs",
+    "check": "npm run check:personal && npm run check:workspace && npm run check:themes && npm run check:deadlines && npm run check:semantic && npm run check:photos",
+    "check:photos": "node scripts/check-photos.mjs"
   },
   "repository": {
     "type": "git",

@@ -1,3 +1,4 @@
+import {upcomingLessons, lessonTarget, lessonTargetId} from './core/lesson-deadlines.js';
 import { createWorkspace, homeworkSummary } from "./workspace/workspace.js";
 import { initSoundStudio } from "./engines/sound-studio.js";
 import './engines/atmosphere.js';
@@ -112,6 +113,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         let themeMode = "almighty";
         let lessonNotes = {};
         let attendedLessons = {};
+
+        function lessonDateKey(gr,date,it){const m=new Date(date);m.setDate(m.getDate()-(m.getDay()+6)%7);return `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}|${gr}-${date.getDay()}-${it.b}-${it.s}`;}
 
         function makeLessonKey(gr, d, item) {
             return `${weekId()}|${gr}-${d}-${item.b}-${item.s}`;
@@ -237,11 +240,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         function paintHomeworkBadges(){
             for(const card of document.querySelectorAll('#list [data-workspace-subject]')){
                 const badge=card.querySelector('.aw-badge');
-                const counts=homeworkSummary(personal.list(card.dataset.workspaceSubject).homework);
+                const records=personal.list(card.dataset.workspaceSubject,{includePhotos:false}).homework;
+                const counts=homeworkSummary(records);
+                const dueCount=records.filter(x=>!x.done&&x.dueLesson&&lessonTargetId(x.dueLesson)===card.dataset.deadlineTarget).length;
+                const dueBadge=card.querySelector('.aw-due-badge');dueBadge.hidden=!dueCount;dueBadge.textContent=`К этой паре: ${dueCount} ДЗ`;
                 badge.hidden=!counts.open; badge.textContent=counts.overdue?`ДЗ: ${counts.open} · просрочено ${counts.overdue}`:`ДЗ: ${counts.open}`;badge.dataset.overdue=String(counts.overdue>0);
             }
         }
-        const workspace=createWorkspace({store:personal,ready:personalReady,getSubject:subjectInfo,onChange:paintHomeworkBadges,sound:name=>sfx(name)});
+        const workspace=createWorkspace({store:personal,ready:personalReady,getSubject:subjectInfo,getUpcoming:subject=>upcomingLessons({subject,group:g,blocks:(gr,d)=>blocks(gr,d,'all',''),calendar:activeSemester.calendar,isCancelled:(gr,date,item)=>lessonNotes[lessonDateKey(gr,date,item)]?.status==='cancelled'}),onChange:paintHomeworkBadges,sound:name=>sfx(name)});
         document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)workspace.open(trigger.dataset.workspaceSubject,trigger);});
         document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();workspace.open(trigger.dataset.workspaceSubject,trigger);}});
 
@@ -468,7 +474,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     : ' style="animation:none"';
 
                 html += `
-                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-workspace-subject="${item.s}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину"${animStyle}>
+                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(lessonTargetId(lessonTarget(dateOfDay(day),g,item)))}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину"${animStyle}>
                         <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small></div>
                         <div>
                             <div class="n">${S[item.s]}</div>
@@ -480,7 +486,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                                 ${isDone ? '<span class="auto-done">✓ Прошёл</span>' : ""}
                             </div>
                             ${progressHtml}
-                            <div class="aw-card-hint"><span>Дисциплина</span><span class="aw-badge" hidden></span><span class="aw-arrow" aria-hidden="true">›</span></div>
+                            <div class="aw-card-hint"><span class="aw-due-badge" hidden></span><span class="aw-badge" hidden></span><span class="aw-open-label">Дисциплина</span><span class="aw-arrow" aria-hidden="true">›</span></div>
                         </div>
                     </div>
                 `;
@@ -902,7 +908,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  $('premium-theme').value=themeMode;
  $('premium-theme').addEventListener('change',e=>{applyTheme(e.target.value);write('pi-theme',themeMode);sfx('theme')});
  $('theme-btn').addEventListener('click',()=>{$('premium-theme').value=themeMode});
- function lessonDateKey(gr,date,it){const m=new Date(date);m.setDate(m.getDate()-(m.getDay()+6)%7);return `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}|${gr}-${date.getDay()}-${it.b}-${it.s}`;}
+
  function scheduleState(now,gr){
   const upcoming=[];let today=[];
   for(let offset=0;offset<=7;offset++){
@@ -933,9 +939,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   const progress=live?100*(now-found.start)/(found.end-found.start):today.length?100*done/today.length:0;const width=Math.max(0,Math.min(100,progress)).toFixed(2)+'%';if(smartEls.progress.style.width!==width)smartEls.progress.style.width=width;
  }
  document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{smart()}));
- $('premium-export').addEventListener('click',async ()=>{await personalReady;const data={version:3,semester:activeSemester.id,createdAt:new Date().toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:personal.snapshot()};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pi-schedule-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
+ $('premium-export').addEventListener('click',async ()=>{await personalReady;const data={version:4,semester:activeSemester.id,createdAt:new Date().toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:personal.snapshot()};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pi-schedule-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
  $('premium-import').addEventListener('click',()=>$('premium-file').click());
- $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>10000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2,3].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version>=2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(v.version===3)personal.validateBackup(v.personal);if(!confirm('Объединить данные из резервной копии с текущими?'))return;await personalReady;if(v.version===3)await personal.importBackup(v.personal);await personal.migrateLegacy(notes);lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version>=2){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();resetContext();smart();feedback('restore', $('premium-import'));document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные импортированы':'Данные импортированы. Проверьте хранилище и сделайте экспорт')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
+ $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>24000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2,3,4].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version>=2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(v.version>=3)personal.validateBackup(v.personal);if(!confirm('Объединить данные из резервной копии с текущими?'))return;await personalReady;if(v.version>=3)await personal.importBackup(v.personal);await personal.migrateLegacy(notes);lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version>=2){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();resetContext();smart();feedback('restore', $('premium-import'));document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные импортированы':'Данные импортированы. Проверьте хранилище и сделайте экспорт')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
  let cardStateSignature = "", statsMinute = "", timerId = 0;
  function tick(){
   clearTimeout(timerId); if(document.hidden)return;

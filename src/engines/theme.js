@@ -1,30 +1,38 @@
 import { storage } from "../core/storage.js";
 export const THEMES = Object.freeze(["almighty", "requiem", "transcendence"]);
 const THEME_LABELS = {almighty:"Eclipse",transcendence:"Transcendence",requiem:"Requiem"};
-const THEME_COLORS = {almighty:"#080607",transcendence:"#0c0812",requiem:"#070b10"};
+export const THEME_COLORS = Object.freeze({almighty:"#080f24",transcendence:"#10091e",requiem:"#c9eaff"});
+export const DEFAULT_ACCENTS = Object.freeze({almighty:"#246bfe",transcendence:"#8654d9",requiem:"#38bdf8"});
+const THEME_SURFACES = Object.freeze({almighty:"#111e38",transcendence:"#20132f",requiem:"#f5fbff"});
 const LEGACY_THEMES = Object.freeze({cyberpunk:"almighty",aurora:"transcendence",zenith:"requiem",amoled:"requiem"});
 export function normalizeTheme(mode) {return THEMES.includes(mode) ? mode : Object.hasOwn(LEGACY_THEMES,mode) ? LEGACY_THEMES[mode] : "almighty";}
 const accents = {indigo:["#a5b4fc","#4338ca"],violet:["#c4b5fd","#6d28d9"],cyan:["#67e8f9","#0e7490"],emerald:["#6ee7b7","#047857"],rose:["#fda4af","#be123c"],amber:["#fcd34d","#92400e"],blue:["#93c5fd","#1d4ed8"],teal:["#5eead4","#0f766e"],ruby:["#fda4af","#9f1239"],orange:["#fdba74","#9a3412"],orchid:["#f0abfc","#a21caf"],lime:["#bef264","#3f6212"]};
+export function luminance(hex) {
+ const rgb=hex.replace(/^#/, "").match(/.{2}/g).map(x=>parseInt(x,16)/255);
+ return rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+}
+export function contrastRatio(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+export function contrastInk(hex){return contrastRatio(hex,"#ffffff")>=contrastRatio(hex,"#000000")?"#ffffff":"#000000";}
 function migrateAccent(t){const key="pi-accent-"+t;const old=Object.keys(LEGACY_THEMES).find(k=>LEGACY_THEMES[k]===t);const value=storage.getItem(key) ?? storage.getItem("pi-accent-"+old);if(value!==null && storage.getItem(key)===null)storage.setItem(key,value);return value;}
 export function exportAccents(){return Object.fromEntries(THEMES.map(t=>{const k=migrateAccent(t);return [t,Object.prototype.hasOwnProperty.call(accents,k)?k:"default"];}));}
 export function restoreAccents(values){if(!values||typeof values!=="object"||Array.isArray(values))return;for(const t of THEMES){const k=values[t] ?? values[Object.keys(LEGACY_THEMES).find(k=>LEGACY_THEMES[k]===t)];if(k==="default"||Object.prototype.hasOwnProperty.call(accents,k))storage.setItem("pi-accent-"+t,k);}applyAccent(normalizeTheme(document.documentElement.dataset.theme));}
 function applyAccent(theme) {
  const root=document.documentElement, key=migrateAccent(theme);
- const valid=Object.prototype.hasOwnProperty.call(accents,key); const light=false;
- for(const prop of ["--acc","--accink"]) root.style.removeProperty(prop);
- if(valid){root.style.setProperty("--acc",accents[key][light?1:0]);root.style.setProperty("--accink",light?"#ffffff":"#0f172a");}
+ const valid=Object.prototype.hasOwnProperty.call(accents,key); const light=theme==="requiem";
+ for(const prop of ["--acc","--accink","--accent-text"]) root.style.removeProperty(prop);
+ if(valid){root.style.setProperty("--acc",accents[key][light?1:0]);const chosen=accents[key][light?1:0];root.style.setProperty("--accink",contrastInk(chosen));if ([THEME_COLORS[theme],THEME_SURFACES[theme]].every(surface=>contrastRatio(chosen,surface)>=4.5)) root.style.setProperty("--accent-text",chosen);}
  const select=document.getElementById("accent-select");if(select)select.value=valid?key:"default";
  for(const button of document.querySelectorAll(".accent-choice")){
   const k=button.dataset.accent;
   button.setAttribute("aria-pressed",String(k===(valid?key:"default")));
-  button.style.setProperty("--swatch",k==="default"?({almighty:"#a52339",transcendence:"#7954b3",requiem:"#56738f"}[theme]):accents[k][light?1:0]);
+  button.style.setProperty("--swatch",k==="default"?DEFAULT_ACCENTS[theme]:accents[k][light?1:0]);
  }
 }
 function initThemeGallery(select) {
  const gallery=document.createElement("section");gallery.className="theme-gallery";gallery.setAttribute("aria-label","Галерея тем");
  const heading=document.createElement("h3");heading.textContent="Коллекция тем";gallery.append(heading);
  const grid=document.createElement("div");grid.className="theme-gallery-grid";
- const descriptions={almighty:"Багровое затмение",requiem:"Холодное спокойствие",transcendence:"Фиолетовая бесконечность"};
+ const descriptions={almighty:"Электрический синий · оранжевый",requiem:"Небесный · белый · розовый",transcendence:"Фиолетовый · изумруд · золото"};
  for(const mode of THEMES){
   const button=document.createElement("button");button.type="button";button.className="theme-choice";button.dataset.themeChoice=mode;
   const art=document.createElement("span");art.className="theme-art";art.setAttribute("aria-hidden","true");
