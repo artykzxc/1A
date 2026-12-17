@@ -1,0 +1,36 @@
+/* Motion 3.0: paint-friendly transitions, independent of semantic colors. */
+:root{--motion-ease:cubic-bezier(.22,.61,.36,1);--motion-screen:220ms;--motion-sheet:240ms;--motion-step:4px;--motion-micro:140ms}
+:root[data-theme="requiem"]{--motion-screen:200ms;--motion-sheet:220ms;--motion-step:3px;--motion-micro:130ms}
+:root[data-theme="transcendence"]{--motion-screen:250ms;--motion-sheet:260ms;--motion-step:5px;--motion-micro:150ms}
+.app-screen[data-motion-direction="forward"]{--screen-offset:var(--motion-step)}
+.app-screen[data-motion-direction="back"]{--screen-offset:calc(-1 * var(--motion-step))}
+.app-screen:not([hidden]):is([data-motion-direction="forward"],[data-motion-direction="back"]){animation:motion-screen var(--motion-screen) var(--motion-ease) backwards}
+@keyframes motion-screen{from{opacity:.95;transform:translateY(var(--screen-offset,0px))}to{opacity:1;transform:translateY(0)}}
+.app-nav button{transition:background-color var(--motion-micro) ease,border-color var(--motion-micro) ease,color var(--motion-micro) ease}
+.app-nav button svg{transition:transform var(--motion-micro) var(--motion-ease)}
+.app-nav button[aria-current="page"] svg{transform:translateY(-2px)}
+.app-nav button:active svg{transform:scale(.88)}
+/* Animate actual dialogs only; the embedded task screen never gets a sheet animation. */
+html[data-theme] dialog:is(.aw-dialog,.hw-share-dialog,.schedule-share-dialog,.aw-photo-viewer)[open]{animation:motion-sheet var(--motion-sheet) var(--motion-ease) backwards}
+@keyframes motion-sheet{from{opacity:.95;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+html[data-theme] dialog:is(.aw-dialog,.hw-share-dialog,.schedule-share-dialog,.aw-photo-viewer)[open]::backdrop{animation:motion-backdrop var(--motion-sheet) ease-out backwards}
+@keyframes motion-backdrop{from{opacity:0}to{opacity:1}}
+/* Two equivalent names allow consecutive tab switches to retrigger without forced layout. */
+.aw-content[data-motion-tab="a"]{animation:motion-tab-a 180ms var(--motion-ease) backwards}
+.aw-content[data-motion-tab="b"]{animation:motion-tab-b 180ms var(--motion-ease) backwards}
+@keyframes motion-tab-a{from{opacity:.96;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@keyframes motion-tab-b{from{opacity:.96;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.aw-form:not([hidden]){animation:none}
+@media(hover:hover) and (pointer:fine){.app-nav button:not([aria-current="page"]):hover{background:var(--card);color:var(--ink)}}
+html[data-fx-quality="balanced"]{--motion-screen:190ms;--motion-sheet:210ms;--motion-step:3px}
+/* Disable rather than freeze a half-entered surface when preferences change. */
+html:is([data-lite],[data-paused],[data-fx-quality="lite"]) :is(.app-screen,dialog,.aw-content,.aw-form,.app-nav button,.app-nav svg,#list,.card,#smart-progress){animation:none!important;transition:none!important}
+html:is([data-lite],[data-paused],[data-fx-quality="lite"]) dialog::backdrop{animation:none!important}
+@media(prefers-reduced-motion:reduce){:is(.app-screen,dialog,.aw-content,.aw-form,.app-nav button,.app-nav svg,#list,.card,#smart-progress){animation:none!important;transition:none!important}dialog::backdrop{animation:none!important}}
+
+/* The list animates as a single surface. Never replay per-card entry animation on refresh. */
+html[data-theme] #list .card{animation:none;transition:border-color 140ms ease,box-shadow 140ms ease;}
+html[data-theme] #list .card:hover,html[data-theme] #list .card:active{transform:none;}
+html[data-theme] .app-shell>header{animation:none;}
+/* No full-screen translation when restoring a long scrolled screen. */
+.app-screen[data-restored-scroll="true"]{--screen-offset:0px;}

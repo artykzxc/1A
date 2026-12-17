@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {dayTimeline,chronosContext,formatCountdown,blockCardState,blockRoomLabel} from '../src/core/chronos.js';
+import {classifyTransition} from '../src/engines/context-state.js';
+import {E} from '../src/data/schedule.js';
+const blocks=(group,day)=>{const out=[];for(const x of E.filter(x=>x.d===day&&(x.g===0||x.g===group)).sort((a,b)=>a.h-b.h)){const last=out.at(-1);if(last&&last.s===x.s&&last.k===x.k&&last.t===x.t&&last.e+1===x.h){last.e=x.h;if(!last.r.includes(x.r))last.r.push(x.r);}else out.push({s:x.s,k:x.k,t:x.t,b:x.h,e:x.h,r:[x.r]});}return out;};
+const context=(hour,minute,second=0,opts={})=>chronosContext({now:new Date(2026,11,17,hour,minute,second),group:2,blocks,...opts});
+let c=context(15,0);assert.equal(c.mode,'live');assert.equal(c.current.item.s,'AY');assert.equal(c.seconds,3000);assert.equal(c.next.hour,16);assert.equal(c.current.blockEnd,16);
+c=context(15,25);assert.equal(c.seconds,1500);assert.equal(c.slotProgress,50);
+c=context(15,50);assert.equal(c.mode,'break');assert.equal(c.current,null);assert.equal(c.next.hour,16);assert.equal(c.seconds,600);assert.equal(c.done,3);
+c=context(16,0);assert.equal(c.mode,'live');assert.equal(c.seconds,3000);assert.equal(c.next.hour,17);assert.equal(c.done,3);
+const after=context(18,0);assert.equal(after.mode,'finished');assert.equal(after.done,after.total);assert.equal(after.dayProgress,100);assert.equal(after.remainingMinutes,0);assert.equal(after.next.date,'2026-12-18');
+assert.equal(context(11,0).mode,'before');assert.equal(context(11,0).remainingMinutes,context(11,0).total*50);
+assert.equal(context(15,0,0,{isCancelled:(_g,_date,it)=>it.s==='AY'}).current,null);
+assert.equal(context(15,0,0,{calendar:{holidays:['2026-12-17']}}).mode,'rest');
+assert.equal(context(18,0,0,{calendar:{end:'2026-12-17'}}).next,null);
+assert.equal(context(15,0,0,{calendar:{end:'2026-12-16'}}).mode,'empty');
+assert.equal(context(15,0,0,{calendar:{start:'2026-12-18'}}).today.length,0);
+const sunday=chronosContext({now:new Date(2026,11,20,12),group:1,blocks});assert.equal(sunday.mode,'weekend');assert.equal(sunday.next.date,'2026-12-21');
+for(const group of [1,2]){const date=new Date(2026,11,18);assert.equal(dayTimeline({date,group,blocks}).length,E.filter(x=>x.d===5&&(x.g===0||x.g===group)).length);}
+assert.equal(formatCountdown(90061),'25:01:01');assert.equal(formatCountdown(null),'—');
+const eventShape=(c,time)=>({group:2,date:'day',time,mode:c.mode,done:c.done,total:c.total,lesson:c.current?.id??null});
+assert.equal(classifyTransition(eventShape(context(15,49,59),1),eventShape(context(15,50),1001)),'lesson-end');
+assert.equal(classifyTransition(eventShape(context(15,59,59),1),eventShape(context(16,0),1001)),'lesson-start');
+assert.equal(classifyTransition(eventShape(context(17,49,59),1),eventShape(context(17,50),1001)),'day-end');
+console.log('Chronos: actual groups, merged slots, breaks, day progress, cancellations, calendar bounds, countdowns and transition events OK');
+
+const monday=new Date(2026,11,21),differentRooms={b:13,e:14,s:'A',k:'л',r:['403','303'],roomsByHour:{13:'403',14:'303'}};
+const roomSlots=dayTimeline({date:monday,group:1,blocks:()=>[differentRooms]});
+assert.deepEqual(roomSlots.map(x=>x.room),['403','303']);
+assert.equal(blockRoomLabel(differentRooms),'13:00 — 403 · 14:00 — 303');
+assert.equal(blockCardState(differentRooms,monday,new Date(2026,11,21,13,55)).nextHour,14);
+assert.equal(blockCardState(differentRooms,monday,new Date(2026,11,21,13,55)).waitMins,5);

@@ -16,14 +16,14 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const btn=(text,cls,fn)=>{const n=el('button',cls,text);n.type='button';n.addEventListener('click',fn);return n;};
 const dateLabel=item=>item.dueLesson?`${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:item.dueDate?new Date(item.dueDate+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'Без срока';
 
-export function createAcademicDashboard({store,ready=store.ready,subjects,openSubject,sound=()=>{}}){
+export function createAcademicDashboard({store,ready=store.ready,subjects,openSubject,navigate,sound=()=>{}}){
     const host=document.getElementById('academic-dashboard-summary');
-    const dialog=el('dialog','aw-dialog ad-dialog');dialog.setAttribute('aria-labelledby','ad-title');
-    dialog.innerHTML=`<div class="aw-shell"><header class="aw-header"><div class="aw-top"><span class="aw-kicker">1A / УЧЕБНЫЙ ЦЕНТР</span><button type="button" class="aw-close" aria-label="Закрыть задания">×</button></div><h2 id="ad-title">Мои задания</h2><p class="aw-muted">Все дисциплины текущего семестра</p></header><div class="ad-controls"><div class="ad-metrics"></div><div class="ad-progress"><div class="ad-progress-label"></div><progress max="100" value="0" aria-label="Выполнение заданий"></progress></div><div class="ad-filters" role="group" aria-label="Статус задания"></div><div class="ad-inputs"><label>Дисциплина<select class="ad-subject" aria-label="Фильтр по дисциплине"></select></label><label>Поиск<input type="search" class="ad-search" placeholder="Текст задания" autocomplete="off"></label></div></div><div class="aw-scroll ad-scroll"><div class="aw-content ad-list"></div></div><footer class="aw-footer"><p class="aw-message ad-message" role="status"></p><p class="aw-storage ad-storage"></p></footer></div>`;
-    document.body.append(dialog);
+    const dialog=el('section','aw-dialog ad-dialog ad-page');dialog.setAttribute('aria-labelledby','ad-title');
+    dialog.innerHTML=`<div class="aw-shell"><header class="aw-header"><div class="aw-top"><span class="aw-kicker">1A / УЧЕБНЫЙ ЦЕНТР</span></div><h2 id="ad-title">Все задания</h2><p class="aw-muted">Все дисциплины текущего семестра</p></header><div class="ad-controls"><div class="ad-metrics"></div><div class="ad-progress"><div class="ad-progress-label"></div><progress max="100" value="0" aria-label="Выполнение заданий"></progress></div><div class="ad-filters" role="group" aria-label="Статус задания"></div><div class="ad-inputs"><label>Дисциплина<select class="ad-subject" aria-label="Фильтр по дисциплине"></select></label><label>Поиск<input type="search" class="ad-search" placeholder="Текст задания" autocomplete="off"></label></div></div><div class="aw-scroll ad-scroll"><div class="aw-content ad-list"></div></div><footer class="aw-footer"><p class="aw-message ad-message" role="status"></p><p class="aw-storage ad-storage"></p></footer></div>`;
+    document.getElementById('academic-dashboard-page').append(dialog);
     const $=s=>dialog.querySelector(s), list=$('.ad-list'), selector=$('.ad-subject'), search=$('.ad-search');
-    let loaded=false,pending=false,status='open',trigger=null,navigating=false,expanded=null,lastMinute='',homeSignature='';
-    const mainButton=btn('Все задания →','ad-open-button',()=>open(mainButton));
+    let loaded=false,pending=false,status='open',expanded=null,lastMinute='',homeSignature='';
+    const mainButton=btn('Все задания →','ad-open-button',()=>navigate('tasks'));
     const stats=el('div','ad-home-counts'), nearest=el('div','ad-nearest');
     const header=el('div','ad-home-header');header.append(el('h2','','Мои задания'),mainButton);host.append(header,stats,nearest);
     const option=(value,text)=>{const n=el('option','',text);n.value=value;return n;};
@@ -42,13 +42,13 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         for(const [n,label,cls] of [[m.summary.open,'активных',''],[m.summary.today,'сегодня',''],[m.summary.overdue,'просрочено','ad-danger']]){
             const cell=el('div','ad-home-stat '+cls);cell.append(el('strong','',String(n)),el('small','',label));stats.append(cell);
         }
-        if(m.nearest){const item=m.nearest;const link=btn('','ad-nearest-link',()=>openSubject(item.subject,mainButton,item.id));link.append(el('small','','Ближайший срок'),el('strong','',item.title||'Задание с фото'),el('span','',`${subjects[item.subject]??item.subject} · ${dateLabel(item)}`));nearest.append(link);}
+        if(m.nearest){const item=m.nearest;const link=btn('','ad-nearest-link',()=>openSubject(item.subject,link,item.id));link.append(el('small','','Ближайший срок'),el('strong','',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),el('span','',`${subjects[item.subject]??item.subject} · ${dateLabel(item)}`));nearest.append(link);}
         else nearest.append(el('p','aw-muted',m.summary.open?'Нет предстоящих сроков. Открой задания для подробностей.':'Нет активных заданий. Добавь ДЗ в карточке дисциплины.'));
         if(store.status==='memory'||store.status==='recovery')nearest.append(el('p','ad-danger','Проверь хранилище в настройках и сделай резервную копию.'));
         if(wasNearest)(nearest.querySelector('button')??mainButton).focus({preventScroll:true});
     }
     function render(m=model()){
-        if(!dialog.open)return;
+        if(dialog.closest('[hidden]'))return;
         const active=document.activeElement, focusId=active?.dataset?.taskAction, focusItem=active?.closest('[data-task-id]')?.dataset.taskId;
         const counts=$('.ad-metrics');counts.replaceChildren();
         for(const [n,label,cls] of [[m.summary.open,'активных',''],[m.summary.today,'сегодня',''],[m.summary.overdue,'просрочено','ad-danger']]){const tile=el('div','aw-metric '+cls);tile.append(el('strong','',String(n)),el('small','',label));counts.append(tile);}
@@ -58,25 +58,30 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         $('.ad-storage').textContent=({loading:'Загрузка…',empty:'Локальное хранилище готово',indexeddb:'Сохранено в IndexedDB',localstorage:'Сохранено в localStorage',saved:'Сохранено на устройстве',memory:'Только текущий сеанс! Сделайте экспорт.',recovery:'Хранилище требует восстановления.'})[store.status]??store.status;
         list.replaceChildren();
         if(!loaded){list.append(el('p','aw-muted','Загрузка заданий…'));return;}
-        if(!m.rows.length){const empty=el('div','aw-empty');empty.append(el('span','aw-empty-icon','✓'),el('h3','',m.summary.total?'Ничего не найдено':'Заданий пока нет'),el('p','',m.summary.total?'Попробуй другой фильтр или запрос.':'Создай задание в карточке любой дисциплины.'));list.append(empty);}
+        if(!m.rows.length){const empty=el('div','aw-empty');empty.append(el('span','aw-empty-icon','✓'),el('h3','',m.summary.total?'Ничего не найдено':'Заданий пока нет'),el('p','',m.summary.total?'Попробуй другой фильтр или запрос.':'Добавь задание через быстрые действия или карточку дисциплины.'));list.append(empty);}
         for(const item of m.rows){
             const row=el('article','aw-item ad-item');row.dataset.taskId=item.id;row.dataset.done=String(item.done);row.dataset.overdue=String(item.overdue);if(item.dueLesson)row.dataset.kind=item.dueLesson.kind;
             const top=el('div','aw-item-main');const toggle=btn(item.done?'✓':'○','aw-check',()=>void complete(item));toggle.dataset.taskAction='toggle';toggle.disabled=!writable();toggle.setAttribute('aria-label',item.done?'Вернуть в активные':'Отметить выполненным');toggle.setAttribute('aria-pressed',String(item.done));top.append(toggle);
-            const desc=el('div','aw-description');desc.append(el('small','ad-subject-name',subjects[item.subject]??item.subject),el('p','aw-text',item.title||'Задание с фото'),el('small','ad-due',`${item.overdue?'Просрочено · ':''}${dateLabel(item)}`));top.append(desc);row.append(top);
+            const desc=el('div','aw-description');desc.append(el('small','ad-subject-name',subjects[item.subject]??item.subject),el('p','aw-text',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),el('small','ad-due',`${item.overdue?'Просрочено · ':''}${dateLabel(item)}`));top.append(desc);row.append(top);
             const actions=el('div','aw-item-actions');
             if(item.photoCount){const photo=btn(`${expanded===item.id?'Скрыть':'Фото'} · ${item.photoCount}`,'aw-secondary',()=>{expanded=expanded===item.id?null:item.id;render();});photo.dataset.taskAction='photos';photo.setAttribute('aria-expanded',String(expanded===item.id));actions.append(photo);}
-            const go=btn('Дисциплина →','aw-secondary',()=>{navigating=true;close();openSubject(item.subject,mainButton,item.id);});go.dataset.taskAction='open';actions.append(go);row.append(actions);
+            if(item.documentCount)actions.append(el('span','aw-muted',`Документы: ${item.documentCount}`));
+            const go=btn('Дисциплина →','aw-secondary',()=>{openSubject(item.subject,go,item.id);});go.dataset.taskAction='open';actions.append(go);row.append(actions);
             if(expanded===item.id&&item.photoCount){const grid=el('div','ad-photo-grid');const record=store.list(item.subject).homework.find(x=>x.id===item.id);for(const photo of record?.photos??[]){const img=el('img');img.src=photo.data;img.alt=photo.name;img.loading='lazy';img.decoding='async';grid.append(img);}row.append(grid);}
             list.append(row);
         }
         if(focusItem&&focusId){const row=[...list.children].find(n=>n.dataset.taskId===focusItem);const target=[...(row?.querySelectorAll('[data-task-action]')??[])].find(n=>n.dataset.taskAction===focusId);if(target&&!target.disabled)target.focus({preventScroll:true});else if(!row)$('.ad-filters button[aria-pressed=true]')?.focus({preventScroll:true});}
     }
-    function refresh(){const m=model();paintHome(m);render(m);}
+    function refresh(){
+        if(document.hidden)return;
+        const homeVisible=!host.closest('[hidden]'),tasksVisible=!dialog.closest('[hidden]');
+        if(!homeVisible&&!tasksVisible)return;
+        const m=model();if(homeVisible)paintHome(m);if(tasksVisible)render(m);
+    }
     async function complete(item){if(!writable())return;pending=true;list.querySelectorAll('.aw-check').forEach(b=>b.disabled=true);tell('Сохранение…');try{await store.saveHomework(item.subject,{done:!item.done},item.id);tell(store.status==='memory'?'Изменено только в текущем сеансе. Сделайте экспорт.':item.done?'Возвращено в активные':'Задание выполнено');sound('save');}catch(e){tell(e?.message||'Не удалось сохранить задание');}finally{pending=false;refresh();}}
-    function open(source){if(dialog.open)return;trigger=source;navigating=false;status='open';expanded=null;selector.value='';search.value='';tell('');document.documentElement.classList.add('ad-open');dialog.showModal();refresh();$('.ad-scroll').scrollTop=0;$('.aw-close').focus({preventScroll:true});sound('open');}
-    function close(){dialog.close();document.documentElement.classList.remove('ad-open');}
-    $('.aw-close').addEventListener('click',close);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>{document.documentElement.classList.remove('ad-open');if(!navigating)trigger?.focus({preventScroll:true});trigger=null;expanded=null;list.replaceChildren();});
+    document.addEventListener('1a:screenchange',event=>{if(['tasks','schedule'].includes(event.detail.route))refresh();});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
     selector.addEventListener('change',()=>{expanded=null;render();});search.addEventListener('input',()=>{expanded=null;render();});
-    store.subscribe(refresh);Promise.resolve(ready).then(()=>{loaded=true;refresh();},()=>{loaded=true;refresh();});paintHome(model());
-    return {get isOpen(){return dialog.open;},refreshMinute(now=new Date()){const minute=Math.floor(now.getTime()/60000);if(minute!==lastMinute){lastMinute=minute;refresh();}}};
+    store.subscribe(refresh);Promise.resolve(ready).then(()=>{loaded=true;refresh();},()=>{loaded=true;refresh();});refresh();
+    return {get isOpen(){return false;},refreshMinute(now=new Date()){const minute=Math.floor(now.getTime()/60000);if(minute!==lastMinute){lastMinute=minute;refresh();}}};
 }

@@ -23,3 +23,30 @@ html[data-theme] #smart-panel[data-state="live"] #smart-progress {background:var
 html[data-theme] #smart-detail {font-size:12px;line-height:1.5;}
 @media(max-width:360px){html[data-theme] .top {column-gap:4px;}html[data-theme] .brand-eyebrow {font-size:10px;padding:4px;}html[data-theme] .brand-mark {width:23px;height:23px;}html[data-theme] #theme-btn {max-width:105px;padding-inline:5px;}html[data-theme] #smart-panel {padding:14px;}}
 html[data-theme][data-lite] .top {min-height:0;}
+
+/* Smart Panel 3.0 — state, lesson semantics and separate daily progress. */
+html[data-theme] #smart-panel .dashboard-kicker {margin-bottom:10px;}
+.smart-state {display:inline-flex;gap:7px;align-items:center;text-transform:none;letter-spacing:0;border:1px solid var(--line);border-radius:999px;padding:5px 9px;color:var(--ink);font-size:12px;font-weight:700;}
+html[data-theme] #smart-panel[data-state="live"] .smart-state {color:var(--live);border-color:var(--live);background:var(--livebg);}
+html[data-theme] #smart-panel .smart-time {font-size:clamp(32px,10vw,52px);letter-spacing:-.05em;margin:8px 0 12px;overflow-wrap:anywhere;}
+html[data-theme] #smart-panel .dashboard-lesson {background:var(--smart-kind-fill,var(--card));border:1px solid var(--line);border-inline-start:4px solid var(--smart-kind-marker,var(--acc));padding:12px;border-radius:14px;}
+#smart-panel[data-kind="л"] {--smart-kind-fill:var(--lecture-fill);--smart-kind-marker:var(--lecture-marker);--smart-kind-on:var(--lecture-on);}
+#smart-panel[data-kind="с"] {--smart-kind-fill:var(--seminar-fill);--smart-kind-marker:var(--seminar-marker);--smart-kind-on:var(--seminar-on);}
+#smart-panel[data-kind="я"] {--smart-kind-fill:var(--session-fill);--smart-kind-marker:var(--session-marker);--smart-kind-on:var(--session-on);}
+.smart-kind {display:inline-block;background:var(--smart-kind-marker,var(--acc));color:var(--smart-kind-on,var(--bg));padding:4px 9px;border-radius:7px;font-size:12px;font-weight:750;margin-bottom:7px;}
+html[data-theme] #smart-panel #smart-name {color:var(--ink);overflow-wrap:anywhere;}
+html[data-theme] #smart-panel #smart-sub {color:var(--ink);font-size:12px;line-height:1.5;overflow-wrap:anywhere;}
+html[data-theme] #smart-open {display:block;width:100%;min-height:44px;text-align:start;padding:8px 0 0;background:none;border:0;color:var(--smart-kind-marker,var(--ink));font:inherit;font-size:13px;font-weight:750;}
+#smart-open:focus-visible {outline:2px solid var(--smart-kind-marker,var(--acc));outline-offset:2px;border-radius:6px;}
+.smart-following {display:grid;gap:4px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-solid);min-width:0;}
+.smart-following>span,.smart-following>small {font-size:12px;color:var(--mute);}
+.smart-following>strong {color:var(--ink);font-size:14px;overflow-wrap:anywhere;}
+.smart-day {display:grid;gap:7px;margin-top:14px;}
+.smart-day-head {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mute);font-size:12px;}
+.smart-day-head strong {font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;}
+#smart-day-track {height:6px;border-radius:999px;background:var(--line);overflow:hidden;}
+#smart-day-progress {height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--contrast));border-radius:inherit;}
+html[data-theme] #smart-panel [hidden] {display:none!important;}
+html[data-theme] #smart-panel .dashboard-lesson:has(#smart-name:empty) {display:none;}
+@media(max-width:360px){.smart-state{font-size:11px;padding:4px 6px;}html[data-theme] #smart-panel .dashboard-lesson{padding:10px;}}
+@media(prefers-reduced-motion:reduce){#smart-day-progress,#smart-progress{transition:none!important;}}

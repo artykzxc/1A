@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {createPersonalStore} from '../src/core/personal.js';
+import {parseBackup,summarizePersonal,backupFilename,formatBackupBytes,MAX_BACKUP_BYTES} from '../src/core/backup.js';
+const semester='2026-2027-03', adapter=()=>({value:null,async read(){return this.value},async write(v){this.value=structuredClone(v)}});
+const config={semester,subjects:['A'],primary:adapter(),mirror:adapter(),id:()=> 'id-a',now:()=>new Date('2026-12-18T00:00:00Z')};
+const store=createPersonalStore(config);await store.ready;
+await store.saveHomework('A',{title:'Задание',dueDate:null});
+const snapshot=store.snapshot(), envelope={version:6,semester,createdAt:'2026-12-18T00:00:00Z',settings:{theme:'requiem'},notes:{'2026-12-14|1-1-13-A':{hw:'Старое ДЗ'}},attendance:{},personal:snapshot};
+const parse=v=>parseBackup(JSON.stringify(v),{semester,validatePersonal:store.validateBackup});
+const v=parse(envelope);assert.equal(v.summary.homework,1);assert.equal(v.createdAt,'2026-12-18T00:00:00.000Z');
+const preview=store.previewRestore(v.personal,v.notes);assert.equal(summarizePersonal(preview).homework,2);assert.deepEqual(store.snapshot(),snapshot);
+await store.restoreBackup(v.personal,v.notes);assert.equal(store.list().homework.length,2);await store.restoreBackup(v.personal,v.notes);assert.equal(store.list().homework.length,2);
+await store.removeHomework('A','id-a');await store.restoreBackup(v.personal,v.notes);assert.equal(store.list().homework.length,1);assert.equal(summarizePersonal(store.snapshot()).deleted,1);
+const old=parse({version:1,notes:envelope.notes,attendance:{bad:true}});assert.equal(old.personal,null);assert.equal(old.ignored,1);assert.equal(old.settings,null);
+assert.throws(()=>parse({...envelope,semester:'other'}),/семестра/);assert.throws(()=>parse({...envelope,version:7}),/формат/);assert.throws(()=>parse({...envelope,personal:{}}));assert.throws(()=>parseBackup('{broken',{semester}),/JSON/);assert.throws(()=>parseBackup(' '.repeat(MAX_BACKUP_BYTES+1),{semester}),/большой/);
+assert.match(backupFilename(new Date('2026-12-18T00:00:00Z')),/^1A-backup-2026-12-18.*\.json$/);assert.equal(formatBackupBytes(1024),'1.0 КБ');
+console.log('Backup Center: version validation, preview without writes, merge, legacy migration, tombstones, invalid files, limits and filename OK');

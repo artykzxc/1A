@@ -3,3 +3,22 @@
 .atmosphere-canvas[hidden],html[data-lite] .atmosphere-canvas,html[data-paused] .atmosphere-canvas {display:none!important;}
 html[data-atmosphere] .ambient i {animation:none!important;}
 @media(prefers-reduced-motion:reduce){.atmosphere-canvas{display:none!important;}}
+
+/* Atmosphere 3.0: static layered light, never a moving full-screen blur. */
+html[data-theme] .ambient {display:none!important;}
+:root[data-theme="almighty"] {--aurora-a:#246bfe48;--aurora-b:#00bfff20;--aurora-c:#ff791f27;--aurora-edge:#01081770;}
+:root[data-theme="requiem"] {--aurora-a:#38bdf85c;--aurora-b:#ffffffbf;--aurora-c:#ff14932b;--aurora-edge:#80c8e72b;}
+:root[data-theme="transcendence"] {--aurora-a:#8654d953;--aurora-b:#00e5b029;--aurora-c:#f5c45120;--aurora-edge:#08031375;}
+html[data-theme] body::before {
+ background:radial-gradient(ellipse 85% 55% at 90% 0%,var(--aurora-a),transparent 100%),
+ radial-gradient(ellipse 70% 45% at -10% 48%,var(--aurora-b),transparent 100%),
+ radial-gradient(ellipse 75% 40% at 100% 100%,var(--aurora-c),transparent 100%),
+ linear-gradient(155deg,transparent 45%,var(--aurora-edge)),var(--bg);
+ animation:none;transform:none;
+}
+/* Content surfaces stay opaque; the lesson colors and contrast remain intact. */
+html[data-theme] #smart-panel {box-shadow:0 8px 24px var(--shadow-color),inset 0 1px 0 color-mix(in srgb,var(--primary) 22%,transparent);}
+html[data-theme] .app-nav {box-shadow:0 -6px 20px var(--shadow-color);}
+html[data-theme]:is([data-lite],[data-fx-quality="lite"]) body::before {display:none;}
+html[data-theme]:is([data-lite],[data-fx-quality="lite"]) :is(#smart-panel,.app-nav) {box-shadow:none;}
+@media(prefers-reduced-motion:reduce){html[data-theme] body::before{animation:none;}}

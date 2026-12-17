@@ -1,71 +1,57 @@
-import { curTheme, fxOff, lowFX, onMotionChange } from './performance.js';
+import {curTheme,fxOff,lowFX,quality,onMotionChange} from './performance.js';
+import {atmosphereProfile,atmosphereBudget,canvasSize} from '../core/atmosphere-profile.js';
 
-// One decorative canvas, independent of schedule rendering and touch FX.
-const profiles = {
- almighty: {colors:['36,107,254','0,191,255','255,121,31'], count:22, speed:19, kind:'spark'},
- requiem: {colors:['56,189,248','255,20,147','7,89,133'], count:18, speed:8, kind:'dust'},
- transcendence: {colors:['134,84,217','0,229,176','245,196,81'], count:20, speed:11, kind:'orb'}
-};
-const canvas = document.createElement('canvas');
-canvas.className = 'atmosphere-canvas';
+// One bounded decorative canvas. The static CSS background is always available.
+const canvas=document.createElement('canvas');
+canvas.className='atmosphere-canvas';canvas.hidden=true;
 canvas.setAttribute('aria-hidden','true');
-const ctx = canvas.getContext('2d');
-if (ctx) {
+const ctx=canvas.getContext('2d');
+if(ctx){
  document.body.prepend(canvas);
- const root = document.documentElement;
- let frame = 0, last = 0, w = 0, h = 0, theme = '', particles = [];
- let weak = lowFX();
- let interval = weak ? 1000/24 : 1000/30;
- function seed(p, initial = false) {
-  return {x:Math.random()*w,y:initial?Math.random()*h:h+12,
-   color:p.colors[Math.floor(Math.random()*p.colors.length)],r:0.7+Math.random()*2.2,phase:Math.random()*Math.PI*2,
-   speed:p.speed*(0.5+Math.random()),alpha:0.16+Math.random()*0.36};
+ const root=document.documentElement;
+ let frame=0,last=null,w=0,h=0,theme='',signature='',particles=[],profile,budget,active=false,suspended=false;
+ function seed(initial=false){
+  return {x:Math.random()*w,y:initial?Math.random()*h:h+10,color:`rgb(${profile.colors[Math.floor(Math.random()*profile.colors.length)]})`,r:.8+Math.random()*1.6,phase:Math.random()*Math.PI*2,speed:profile.speed*(.6+Math.random()*.8),alpha:.14+Math.random()*.20};
  }
- function resize() {
-  const nw = Math.max(1,canvas.clientWidth), nh = Math.max(1,canvas.clientHeight);
-  const dpr = Math.min(window.devicePixelRatio || 1, weak ? 1 : 1.5, Math.sqrt(1500000/(nw*nh)));
-  w=nw; h=nh; canvas.width=Math.max(1,Math.round(w*dpr)); canvas.height=Math.max(1,Math.round(h*dpr));
+ function resize(){
+  w=Math.max(1,canvas.clientWidth);h=Math.max(1,canvas.clientHeight);
+  const size=canvasSize(w,h,window.devicePixelRatio||1,budget);
+  canvas.width=size.width;canvas.height=size.height;
   ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-  const p=profiles[theme] || profiles.almighty;
-  particles=Array.from({length:weak?Math.ceil(p.count/2):p.count},()=>seed(p,true));
+  particles=Array.from({length:budget.count},()=>seed(true));last=null;
  }
- function stop() {
-  if(frame) cancelAnimationFrame(frame);
-  frame=0; last=0; ctx.clearRect(0,0,w,h);
-  canvas.hidden=true; root.removeAttribute('data-atmosphere');
+ function stop(){
+  active=false;if(frame)cancelAnimationFrame(frame);frame=0;last=null;
+  canvas.hidden=true;root.removeAttribute('data-atmosphere');
  }
- function tick(now) {
-  frame=0;
-  if(fxOff()) {stop();return;}
-  if(!last || now-last>=interval-1) {
-   const dt=last?Math.min((now-last)/1000,0.08):0;
-   last=now; ctx.clearRect(0,0,w,h);
-   const p=profiles[theme] || profiles.almighty;
-   for(let i=0;i<particles.length;i++) {
-    const a=particles[i]; a.phase+=dt*0.7; a.y-=a.speed*dt;
-    a.x+=Math.sin(a.phase)*dt*(p.kind==='dust'?7:12);
-    if(a.y < -12 || a.x < -15 || a.x>w+15) {particles[i]=seed(p);continue;}
-    const fade=Math.min(1,Math.max(0,a.y/35),Math.max(0,(h+12-a.y)/35));
-    ctx.globalAlpha=a.alpha*fade*(0.8+0.2*Math.sin(a.phase));
-    ctx.fillStyle=ctx.strokeStyle=`rgb(${a.color})`;
-    ctx.beginPath();
-    if(p.kind==='spark') {ctx.lineWidth=1;ctx.moveTo(a.x,a.y);ctx.lineTo(a.x-2,a.y+a.r*3);ctx.stroke();}
-    else if(p.kind==='orb') {ctx.arc(a.x,a.y,a.r*2,0,Math.PI*2);ctx.lineWidth=0.7;ctx.stroke();}
-    else {ctx.arc(a.x,a.y,a.r*0.65,0,Math.PI*2);ctx.fill();}
+ function tick(now){
+  frame=0;if(!active||suspended||fxOff()){stop();return;}
+  if(last===null||now-last>=1000/budget.fps-1){
+   const dt=last===null?0:Math.min((now-last)/1000,.08);last=now;
+   ctx.clearRect(0,0,w,h);
+   for(let i=0;i<particles.length;i++){
+    const a=particles[i];a.phase+=dt*.5;a.y-=a.speed*dt;a.x+=Math.sin(a.phase)*dt*6;
+    if(a.y<-10||a.x<-10||a.x>w+10){particles[i]=seed();continue;}
+    const fade=Math.min(1,Math.max(0,a.y/32),Math.max(0,(h+10-a.y)/32));
+    ctx.globalAlpha=a.alpha*fade;ctx.fillStyle=ctx.strokeStyle=a.color;ctx.beginPath();
+    if(profile.kind==='spark'){ctx.lineWidth=1;ctx.moveTo(a.x,a.y);ctx.lineTo(a.x-1,a.y+a.r*2.4);ctx.stroke();}
+    else if(profile.kind==='orb'){ctx.lineWidth=.8;ctx.arc(a.x,a.y,a.r*1.5,0,Math.PI*2);ctx.stroke();}
+    else{ctx.arc(a.x,a.y,a.r*.8,0,Math.PI*2);ctx.fill();}
    }
    ctx.globalAlpha=1;
   }
   frame=requestAnimationFrame(tick);
  }
- function sync() {
-  if(fxOff()) {stop();return;}
-  const next=curTheme(); canvas.hidden=false; root.setAttribute('data-atmosphere','');
-  const changed=weak!==lowFX(); weak=lowFX(); interval=weak?1000/24:1000/30;
-  if(next!==theme || !frame || changed) {theme=next;resize();}
-  if(!frame) {last=0;frame=requestAnimationFrame(tick);}
+ function sync(){
+  if(suspended||fxOff()){stop();return;}
+  const next=curTheme(),nextBudget=atmosphereBudget({theme:next,low:lowFX(),quality:quality()});
+  const nextSignature=JSON.stringify([next,nextBudget]);
+  canvas.hidden=false;root.setAttribute('data-atmosphere','');
+  if(!active||signature!==nextSignature){theme=next;signature=nextSignature;profile=atmosphereProfile(theme);budget=nextBudget;resize();}
+  active=true;if(!frame)frame=requestAnimationFrame(tick);
  }
- window.addEventListener('resize',()=>{if(frame)resize();},{passive:true});
- window.addEventListener('pagehide',stop);
- window.addEventListener('pageshow',sync);
+ window.addEventListener('resize',()=>{if(active)resize();},{passive:true});
+ window.addEventListener('pagehide',()=>{suspended=true;stop();});
+ window.addEventListener('pageshow',()=>{suspended=false;sync();});
  onMotionChange(sync);
 }
