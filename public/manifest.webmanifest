@@ -1,6 +1,7 @@
 {
   "id": "./",
-  "name": "1A — Расписание",
+  "name": "1A — Academic Experience",
+  "description": "Расписание, домашние задания, заметки и учебные материалы",
   "short_name": "1A",
   "lang": "ru",
   "start_url": "./",

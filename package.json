@@ -1,7 +1,7 @@
 {
   "name": "1a",
-  "version": "2.0.0",
-  "description": "1A — Academic Experience",
+  "version": "3.0.0",
+  "description": "1A — Academic Experience Edition",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
