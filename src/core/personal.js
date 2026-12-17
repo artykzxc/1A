@@ -1,0 +1,211 @@
+// Personal Storage 1.0 — independent of the schedule and theme engines.
+const VERSION = 1;
+const MAX_BYTES = 2_000_000;
+const TYPES = ['homework', 'notes'];
+const copy = value => JSON.parse(JSON.stringify(value));
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const fail = message => { throw new Error(message); };
+const validDate = value => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + 'T00:00:00Z');
+    return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
+};
+const validTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+const compare = (a, b) => a.updatedAt.localeCompare(b.updatedAt) || Number(a.deleted) - Number(b.deleted) || JSON.stringify(a).localeCompare(JSON.stringify(b));
+const text = (value, max, required = false) => {
+    if (typeof value !== 'string' || value.length > max || (required && !value.trim())) fail('Некорректный текст');
+    return value.trim();
+};
+
+export function createPersonalStore({ semester, subjects, primary, mirror, now = () => new Date(), id = () => globalThis.crypto.randomUUID?.() ?? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('') }) {
+    const known = new Set(subjects);
+    const empty = () => ({ version: VERSION, semester, homework: [], notes: [] });
+    let data = empty(), state = 'loading', queue = Promise.resolve(), blocked = false;
+    const listeners = new Set();
+    const emit = () => { for (const fn of listeners) { try { fn(state); } catch (error) { console.error(error); } } };
+    const setState = value => { state = value; emit(); };
+    const validateItem = (type, raw) => {
+        if (!record(raw) || typeof raw.id !== 'string' || !raw.id || raw.id.length > 256 || !known.has(raw.subject) || !validTime(raw.createdAt) || !validTime(raw.updatedAt) || raw.updatedAt < raw.createdAt || typeof raw.deleted !== 'boolean') fail('Некорректная персональная запись');
+        const common = { id: raw.id, subject: raw.subject, createdAt: raw.createdAt, updatedAt: raw.updatedAt, deleted: raw.deleted };
+        if (type === 'homework') {
+            if (raw.dueDate !== null && !validDate(raw.dueDate)) fail('Некорректный срок');
+            if (typeof raw.done !== 'boolean') fail('Некорректный статус');
+            return { ...common, title: text(raw.title, 10000, !raw.deleted), dueDate: raw.dueDate, done: raw.done };
+        }
+        return { ...common, body: text(raw.body, 10000, !raw.deleted) };
+    };
+    function validate(raw) {
+        if (!record(raw) || raw.version !== VERSION || raw.semester !== semester) fail('Неподдерживаемый формат персональных данных');
+        const result = empty();
+        for (const type of TYPES) {
+            if (!Array.isArray(raw[type])) fail('Некорректный список');
+            const ids = new Set();
+            result[type] = raw[type].map(item => {
+                const value = validateItem(type, item);
+                if (ids.has(value.id)) fail('Повторяющийся идентификатор');
+                ids.add(value.id);
+                return value;
+            }).sort((a, b) => a.id.localeCompare(b.id));
+        }
+        if (new TextEncoder().encode(JSON.stringify(result)).length > MAX_BYTES) fail('Персональные данные слишком велики');
+        return result;
+    }
+    function merge(left, right) {
+        const next = empty();
+        for (const type of TYPES) {
+            const map = new Map(left[type].map(item => [item.id, item]));
+            for (const item of right[type]) {
+                const old = map.get(item.id);
+                if (!old || compare(item, old) > 0) map.set(item.id, item);
+            }
+            next[type] = [...map.values()];
+        }
+        return validate(next);
+    }
+    async function read(adapter) {
+        if (!adapter) return { available: false };
+        try {
+            const raw = await adapter.read();
+            if (raw == null) return { available: true };
+            try { return { available: true, data: validate(raw) }; }
+            catch { return { available: true, corrupt: true }; }
+        } catch { return { available: false }; }
+    }
+    async function write(adapter, value) {
+        if (!adapter) return false;
+        try { await adapter.write(copy(value)); return true; } catch { return false; }
+    }
+    async function persist(next) {
+        // Mirror first: a successful localStorage write survives an interrupted IDB commit.
+        const mirrored = await write(mirror, next);
+        const saved = await write(primary, next);
+        data = next;
+        setState(saved && mirrored ? 'saved' : saved ? 'indexeddb' : mirrored ? 'localstorage' : 'memory');
+    }
+    const ready = (async () => {
+        const [a, b] = await Promise.all([read(primary), read(mirror)]);
+        if (a.corrupt || b.corrupt) {
+            // Never silently overwrite a damaged or newer-format document.
+            blocked = true;
+            data = a.data ?? b.data ?? empty();
+            setState('recovery');
+            return;
+        }
+        if (a.data && b.data) {
+            data = merge(a.data, b.data);
+            if (JSON.stringify(a.data) !== JSON.stringify(b.data)) { await persist(data); return; }
+        } else data = a.data ?? b.data ?? empty();
+        setState(a.data && b.data ? 'saved' : a.data ? 'indexeddb' : b.data ? 'localstorage' : a.available || b.available ? 'empty' : 'memory');
+    })().catch(() => { blocked = true; setState('recovery'); });
+    function transact(change) {
+        const task = queue.then(async () => {
+            await ready;
+            if (blocked) fail('Хранилище требует восстановления. Исходные данные не перезаписаны.');
+            const next = copy(data);
+            const result = change(next);
+            const checked = validate(next);
+            if (JSON.stringify(checked) !== JSON.stringify(data)) await persist(checked);
+            return copy(result ?? null);
+        });
+        queue = task.catch(() => {});
+        return task;
+    }
+    function timestamp(old) {
+        return new Date(Math.max(+now(), old ? Date.parse(old.updatedAt) + 1 : 0)).toISOString();
+    }
+    function upsert(type, subject, fields, itemId) {
+        return transact(next => {
+            if (!known.has(subject)) fail('Неизвестная дисциплина');
+            const previous = itemId ? next[type].find(x => x.id === itemId && !x.deleted && x.subject === subject) : null;
+            if (itemId && !previous) fail('Запись не найдена');
+            const updatedAt = timestamp(previous);
+            const candidate = validateItem(type, {
+                ...(type === 'homework' ? { title: '', dueDate: null, done: false } : { body: '' }),
+                ...previous, ...fields, id: previous?.id ?? id(), subject,
+                createdAt: previous?.createdAt ?? updatedAt, updatedAt, deleted: false,
+            });
+            if (previous) next[type] = next[type].map(x => x.id === previous.id ? candidate : x);
+            else next[type].push(candidate);
+            return candidate;
+        });
+    }
+    function remove(type, subject, itemId) {
+        return transact(next => {
+            const item = next[type].find(x => x.id === itemId && x.subject === subject && !x.deleted);
+            if (!item) fail('Запись не найдена');
+            item.deleted = true;
+            item.updatedAt = timestamp(item);
+            if (type === 'homework') { item.title = ''; item.dueDate = null; item.done = false; }
+            else item.body = '';
+        });
+    }
+    return {
+        ready,
+        get status() { return state; },
+        subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+        snapshot() { return copy(data); },
+        list(subject) {
+            return Object.fromEntries(TYPES.map(type => [type, copy(data[type].filter(x => !x.deleted && (!subject || x.subject === subject)))]));
+        },
+        saveHomework(subject, fields, itemId) {
+            const patch = Object.fromEntries(['title', 'dueDate', 'done'].filter(key => Object.prototype.hasOwnProperty.call(fields, key)).map(key => [key, fields[key]]));
+            return upsert('homework', subject, patch, itemId);
+        },
+        saveNote(subject, body, itemId) { return upsert('notes', subject, { body }, itemId); },
+        removeHomework(subject, itemId) { return remove('homework', subject, itemId); },
+        removeNote(subject, itemId) { return remove('notes', subject, itemId); },
+        validateBackup: validate,
+        importBackup(raw) { const incoming = validate(raw); return transact(next => Object.assign(next, merge(next, incoming))); },
+        // Legacy homework is imported once per source key. Tombstones prevent resurrection.
+        migrateLegacy(notes) {
+            return transact(next => {
+                const seen = new Set(next.homework.map(x => x.id));
+                for (const [key, value] of Object.entries(notes ?? {})) {
+                    const match = /^(?:\d{4}-\d{1,2}-\d{1,2}\|)?[12]-[1-6]-\d{1,2}-([A-Z]+)$/.exec(key);
+                    if (!match || !known.has(match[1]) || typeof value?.hw !== 'string' || !value.hw.trim()) continue;
+                    const legacyId = 'legacy:' + key;
+                    if (seen.has(legacyId)) continue;
+                    const createdAt = timestamp();
+                    next.homework.push({ id: legacyId, subject: match[1], title: value.hw.trim().slice(0, 10000), dueDate: null, done: false, createdAt, updatedAt: createdAt, deleted: false });
+                    seen.add(legacyId);
+                }
+            });
+        },
+    };
+}
+
+// Resolve IDB writes only on transaction completion, not request success.
+export function createBrowserPersonalStore({ semester, subjects }) {
+    const key = '1a:personal:' + semester;
+    let database;
+    function open() {
+        if (database) return Promise.resolve(database);
+        return new Promise((resolve, reject) => {
+            const request = globalThis.indexedDB.open('1a-personal', 1);
+            let expired = false;
+            const timer = setTimeout(() => { expired = true; reject(new Error('IDB timeout')); }, 3000);
+            request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains('documents')) request.result.createObjectStore('documents'); };
+            request.onerror = () => { clearTimeout(timer); reject(request.error); };
+            request.onsuccess = () => {
+                clearTimeout(timer);
+                if (expired) { request.result.close(); return; }
+                database = request.result;
+                database.onversionchange = () => { database.close(); database = undefined; };
+                resolve(database);
+            };
+        });
+    }
+    async function transaction(mode, operation) {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('documents', mode);
+            const timer = setTimeout(() => { try { tx.abort(); } catch {} reject(new Error('IDB transaction timeout')); }, 3000);
+            const req = operation(tx.objectStore('documents'));
+            tx.oncomplete = () => { clearTimeout(timer); resolve(req.result); };
+            tx.onabort = tx.onerror = () => { clearTimeout(timer); reject(tx.error ?? new Error('IDB transaction failed')); };
+        });
+    }
+    const primary = { read: () => transaction('readonly', store => store.get(key)), write: value => transaction('readwrite', store => store.put(value, key)) };
+    const mirror = { read: () => { const raw = globalThis.localStorage.getItem(key); if (raw === null) return null; try { return JSON.parse(raw); } catch { return { invalid: true }; } }, write: value => globalThis.localStorage.setItem(key, JSON.stringify(value)) };
+    return createPersonalStore({ semester, subjects, primary, mirror });
+}

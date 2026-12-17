@@ -1,3 +1,4 @@
+import { createWorkspace, homeworkSummary } from "./workspace/workspace.js";
 import { initSoundStudio } from "./engines/sound-studio.js";
 import './engines/atmosphere.js';
 import { lightTarget } from './engines/lighting.js';
@@ -9,6 +10,7 @@ import { slideCards, titleFx, popPressed } from './engines/motion.js';
 import { THEMES, normalizeTheme, paintTheme, initAccentStudio, exportAccents, restoreAccents } from "./engines/theme.js";
 import { createAudioEngine } from "./engines/audio.js";
 import { storage } from "./core/storage.js";
+import { createBrowserPersonalStore } from "./core/personal.js";
 import { activeSemester, semesterKey } from "./data/semester.js";
 import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
@@ -167,6 +169,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         loadNotes();
         loadAttended();
+        const personal = createBrowserPersonalStore({ semester: activeSemester.id, subjects: Object.keys(S) });
+        const personalReady = personal.ready.then(async () => {
+            if (personal.status === 'recovery') return;
+            try {
+                const raw = storage.getItem(semesterKey("pi-lesson-notes"));
+                if (raw) await personal.migrateLegacy(JSON.parse(raw));
+            } catch (error) { console.warn('1A: legacy homework migration failed', error); }
+        });
         applyTheme(themeMode);
 
         const weeklyBlockCache = new Map();
@@ -214,6 +224,26 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             if (cacheKey) weeklyBlockCache.set(cacheKey, out);
             return out;
         }
+
+        function subjectInfo(code) {
+            if (!Object.hasOwn(S,code)) return null;
+            const lessons=[]; let slots=0; const teachers=new Set();
+            for(let d=1;d<=6;d++) for(const item of blocks(g,d,'all','')) if(item.s===code){
+                slots+=item.e-item.b+1; teachers.add(T[item.t]);
+                lessons.push({day:DN[d],time:`${item.b}:00–${item.e}:50`,kind:K[item.k],rooms:item.r.join(', ')});
+            }
+            return {name:S[code],teachers:[...teachers].join(' · '),slots,lessons,knowledge:academic[code]};
+        }
+        function paintHomeworkBadges(){
+            for(const card of document.querySelectorAll('#list [data-workspace-subject]')){
+                const badge=card.querySelector('.aw-badge');
+                const counts=homeworkSummary(personal.list(card.dataset.workspaceSubject).homework);
+                badge.hidden=!counts.open; badge.textContent=counts.overdue?`ДЗ: ${counts.open} · просрочено ${counts.overdue}`:`ДЗ: ${counts.open}`;badge.dataset.overdue=String(counts.overdue>0);
+            }
+        }
+        const workspace=createWorkspace({store:personal,ready:personalReady,getSubject:subjectInfo,onChange:paintHomeworkBadges,sound:name=>sfx(name)});
+        document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)workspace.open(trigger.dataset.workspaceSubject,trigger);});
+        document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();workspace.open(trigger.dataset.workspaceSubject,trigger);}});
 
         function formatWait(mins) {
             if (mins < 60) {
@@ -438,7 +468,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     : ' style="animation:none"';
 
                 html += `
-                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}"${animStyle}>
+                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-workspace-subject="${item.s}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину"${animStyle}>
                         <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small></div>
                         <div>
                             <div class="n">${S[item.s]}</div>
@@ -450,6 +480,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                                 ${isDone ? '<span class="auto-done">✓ Прошёл</span>' : ""}
                             </div>
                             ${progressHtml}
+                            <div class="aw-card-hint"><span>Дисциплина</span><span class="aw-badge" hidden></span><span class="aw-arrow" aria-hidden="true">›</span></div>
                         </div>
                     </div>
                 `;
@@ -470,6 +501,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 </footer>
             `;
             container.innerHTML = html;
+            paintHomeworkBadges();
             initialRenderDone = true;
 
 
@@ -509,6 +541,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         });
 
         document.addEventListener("keydown", (event) => {
+            if (workspace.isOpen || event.defaultPrevented) return;
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
                 return;
@@ -630,6 +663,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         /* Стрелки ← / →: слушаем раньше основного обработчика, чтобы знать прежний день */
         document.addEventListener("keydown", (event) => {
+            if (workspace.isOpen || event.defaultPrevented) return;
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
             if (event.key === "ArrowLeft") {
@@ -651,7 +685,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             let locked = false;
 
             document.addEventListener("touchstart", (e) => {
-                if (kindFilter === "stats" || e.touches.length !== 1) return;
+                if (workspace.isOpen || kindFilter === "stats" || e.touches.length !== 1) return;
                 if (e.target.closest && e.target.closest("textarea, input, select, button, summary, #student-tools, #subject-stats")) return;
                 sx = e.touches[0].clientX;
                 sy = e.touches[0].clientY;
@@ -771,7 +805,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         let stampDay = new Date().toDateString();
         document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState !== "visible") return;
+            if (document.visibilityState !== "visible" || workspace.isOpen) return;
             const ds = new Date().toDateString();
             if (ds !== stampDay) {
                 stampDay = ds;
@@ -785,7 +819,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         /* ===== Механика v5: двойной тап, «на сегодня», автопрокрутка, клавиши ===== */
         function focusCurrent() {
-            if (kindFilter === "stats") return;
+            if (workspace.isOpen || kindFilter === "stats") return;
             if (day !== getTodayIndex()) return;
             const nextTag = document.querySelector("#list .tag-next");
             const card = document.querySelector("#list .card.is-live") || (nextTag ? nextTag.closest(".card") : null);
@@ -817,6 +851,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         }
 
         document.addEventListener("keydown", (event) => {
+            if (workspace.isOpen || event.defaultPrevented) return;
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -850,6 +885,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 (() => {
  const $ = id => document.getElementById(id);
  $('storage-status').textContent=storage.persistent?'Хранилище доступно. Экспортируйте данные перед заменой файла.':'Хранилище недоступно: данные сохраняются только в текущем сеансе.';
+ const personalStatus = $('personal-storage-status');
+ const paintPersonalStatus = () => {
+  const messages = {loading:'Персональные данные: загрузка…', empty:'Персональное хранилище готово.', saved:'Персональные данные: сохранены в двух локальных хранилищах.', indexeddb:'Персональные данные: IndexedDB.', localstorage:'Персональные данные: резервное хранилище localStorage.', memory:'Персональные данные: только текущий сеанс. Сделайте экспорт.', recovery:'Персональные данные: требуется восстановление. Исходные записи не перезаписаны.'};
+  personalStatus.textContent = messages[personal.status];
+ };
+ personal.subscribe(paintPersonalStatus);paintPersonalStatus();
  const read = key => {try{return storage.getItem(key)}catch(_){return null}};
  const write = (key,val) => {try{storage.setItem(key,val);return true}catch(_){return false}};
  for(const [id,attr] of [['premium-lite','lite'],['premium-compact','compact']]) {
@@ -892,9 +933,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   const progress=live?100*(now-found.start)/(found.end-found.start):today.length?100*done/today.length:0;const width=Math.max(0,Math.min(100,progress)).toFixed(2)+'%';if(smartEls.progress.style.width!==width)smartEls.progress.style.width=width;
  }
  document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{smart()}));
- $('premium-export').addEventListener('click',()=>{const data={version:2,semester:activeSemester.id,createdAt:new Date().toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pi-schedule-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
+ $('premium-export').addEventListener('click',async ()=>{await personalReady;const data={version:3,semester:activeSemester.id,createdAt:new Date().toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:personal.snapshot()};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='pi-schedule-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
  $('premium-import').addEventListener('click',()=>$('premium-file').click());
- $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version===2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(!confirm('Объединить данные из резервной копии с текущими?'))return;lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version===2){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();resetContext();smart();feedback('restore', $('premium-import'));document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent?'Данные импортированы':'Данные импортированы только в текущий сеанс')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
+ $('premium-file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>10000000)throw Error();const v=JSON.parse(await f.text());const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!record(v)||![1,2,3].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version>=2&&!record(v.settings)))throw Error();const notes={},att={};const valid=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);for(const [k,n] of Object.entries(v.notes)){if(valid(k)&&n&&typeof n==='object')notes[k]={hw:typeof n.hw==='string'?n.hw.slice(0,10000):'',status:n.status==='cancelled'?'cancelled':'normal'}}for(const [k,a] of Object.entries(v.attendance)){if(valid(k)&&a===true)att[k]=true}if((v.semester??'2026-2027-03')!==activeSemester.id){toast('Резервная копия другого семестра');return;}if(v.version===3)personal.validateBackup(v.personal);if(!confirm('Объединить данные из резервной копии с текущими?'))return;await personalReady;if(v.version===3)await personal.importBackup(v.personal);await personal.migrateLegacy(notes);lessonNotes={...lessonNotes,...notes};attendedLessons={...attendedLessons,...att};saveNotes();saveAttended();if(v.version>=2){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}render();resetContext();smart();feedback('restore', $('premium-import'));document.dispatchEvent(new Event('student-settings-restored'));toast(storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные импортированы':'Данные импортированы. Проверьте хранилище и сделайте экспорт')}catch(_){toast('Не удалось прочитать резервную копию')}finally{e.target.value=''}});
  let cardStateSignature = "", statsMinute = "", timerId = 0;
  function tick(){
   clearTimeout(timerId); if(document.hidden)return;
@@ -903,7 +944,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   const minute = String(Math.floor(now.getTime()/60000));
   if(kindFilter==='stats' && statsMinute!==minute){statsMinute=minute;paintSubjectStats();}
   const sig=[weekId(),g,day,now.getFullYear(),now.getMonth(),now.getDate(),now.getHours(),now.getMinutes()].join("|");
-  if(sig!==cardStateSignature && openLessonKey===null && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {cardStateSignature=sig;render();}
+  if(!workspace.isOpen && sig!==cardStateSignature && openLessonKey===null && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) {cardStateSignature=sig;render();}
   timerId=setTimeout(tick,Math.max(50,1000-Date.now()%1000));
  }
  tick();document.addEventListener('visibilitychange',()=>{clearTimeout(timerId);if(!document.hidden)tick();});
@@ -929,8 +970,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  directory(rows);
  }
  function directory(rows=E.filter(r=>r.g===0||r.g===g)){const mode=el('st-mode').value,q=el('st-search').value.trim().toLocaleLowerCase('ru'),out=el('st-directory');out.replaceChildren();const key=mode==='subjects'?'s':mode==='teachers'?'t':'r';
- const entries=groupBy(rows,key).map(([k,a])=>{const name=key==='s'?S[k]:key==='t'?T[k]:k;const subjects=uniq(a.map(r=>S[r.s])).join(' · '),teachers=uniq(a.map(r=>T[r.t])).join(' · '),rooms=uniq(a.map(r=>r.r)).join(', ');const when=uniq(a.map(r=>DS[r.d])).join(', ');return {name,load:key==='s'?{n:a.length,pct:rows.length?100*a.length/rows.length:0,l:a.filter(r=>r.k==='л').length,s:a.filter(r=>r.k==='с').length,y:a.filter(r=>r.k==='я').length}:null,knowledge:key==='s'?academic[k]:null,meta:key==='s'?`${teachers} · ауд. ${rooms}`:key==='t'?subjects:`${subjects} · ${teachers}`,detail:`${a.length} слотов в неделю · ${when}`};}).sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
- for(const item of entries){if(q&&!`${item.name} ${item.meta} ${item.detail} ${(item.knowledge||[]).join(" ")}`.toLocaleLowerCase('ru').includes(q))continue;const n=node('div','st-row');n.append(node('strong','',item.name),node('div','st-meta',item.meta),node('div','st-meta',item.detail));if(item.knowledge){const panel=node('details','st-academic'), summary=node('summary','','О дисциплине'), body=node('div','st-academic-body');if(item.load){const a=item.load,section=node('section','st-load');section.append(node('h4','','Учебная нагрузка'),node('p','',`${a.n} сл. · ${Math.floor(a.n*50/60)} ч ${a.n*50%60} мин · ${a.pct.toFixed(1).replace('.',',')}% недельной нагрузки`),node('p','',`Лекции: ${a.l} · Семинары: ${a.s} · Занятия: ${a.y}`));const bar=node('div','st-bar'),fill=node('span');fill.style.width=a.pct+'%';bar.append(fill);section.append(bar,node('small','st-meta','Типовая неделя, без учёта отмен.'));body.append(section);}item.knowledge.forEach((value,i)=>{const section=node('section','');section.append(node('h4','',academicLabels[i]),node('p','',value));body.append(section);});body.append(node('small','st-meta','Общеобразовательная справка, не официальная программа курса.'));panel.append(summary,body);n.append(panel);}out.append(n);}if(!out.childElementCount)out.append(node('p','st-empty','Ничего не найдено'));
+ const entries=groupBy(rows,key).map(([k,a])=>{const name=key==='s'?S[k]:key==='t'?T[k]:k;const subjects=uniq(a.map(r=>S[r.s])).join(' · '),teachers=uniq(a.map(r=>T[r.t])).join(' · '),rooms=uniq(a.map(r=>r.r)).join(', ');const when=uniq(a.map(r=>DS[r.d])).join(', ');return {code:key==='s'?k:null,name,load:key==='s'?{n:a.length,pct:rows.length?100*a.length/rows.length:0,l:a.filter(r=>r.k==='л').length,s:a.filter(r=>r.k==='с').length,y:a.filter(r=>r.k==='я').length}:null,knowledge:key==='s'?academic[k]:null,meta:key==='s'?`${teachers} · ауд. ${rooms}`:key==='t'?subjects:`${subjects} · ${teachers}`,detail:`${a.length} слотов в неделю · ${when}`};}).sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
+ for(const item of entries){if(q&&!`${item.name} ${item.meta} ${item.detail} ${(item.knowledge||[]).join(" ")}`.toLocaleLowerCase('ru').includes(q))continue;const n=node('div','st-row');n.append(node('strong','',item.name),node('div','st-meta',item.meta),node('div','st-meta',item.detail));if(item.code){const open=node('button','aw-directory-link','Открыть дисциплину');open.type='button';open.dataset.workspaceSubject=item.code;n.append(open);}if(item.knowledge){const panel=node('details','st-academic'), summary=node('summary','','О дисциплине'), body=node('div','st-academic-body');if(item.load){const a=item.load,section=node('section','st-load');section.append(node('h4','','Учебная нагрузка'),node('p','',`${a.n} сл. · ${Math.floor(a.n*50/60)} ч ${a.n*50%60} мин · ${a.pct.toFixed(1).replace('.',',')}% недельной нагрузки`),node('p','',`Лекции: ${a.l} · Семинары: ${a.s} · Занятия: ${a.y}`));const bar=node('div','st-bar'),fill=node('span');fill.style.width=a.pct+'%';bar.append(fill);section.append(bar,node('small','st-meta','Типовая неделя, без учёта отмен.'));body.append(section);}item.knowledge.forEach((value,i)=>{const section=node('section','');section.append(node('h4','',academicLabels[i]),node('p','',value));body.append(section);});body.append(node('small','st-meta','Общеобразовательная справка, не официальная программа курса.'));panel.append(summary,body);n.append(panel);}out.append(n);}if(!out.childElementCount)out.append(node('p','st-empty','Ничего не найдено'));
  }
  document.addEventListener('student-settings-restored',paint);root.addEventListener('toggle',paint);el('st-mode').addEventListener('change',()=>directory());el('st-search').addEventListener('input',()=>directory());document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',paint));
 })();

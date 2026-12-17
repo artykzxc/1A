@@ -6,8 +6,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "check:personal": "node scripts/check-personal.mjs",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist --dotfiles"
+    "deploy": "gh-pages -d dist --dotfiles",
+    "check:workspace": "node scripts/check-workspace.mjs"
   },
   "repository": {
     "type": "git",
