@@ -561,7 +561,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const audio = createAudioEngine(storage);
         const feedback = createFeedback({visual: contextualFeedback, light: lightTarget, audio: audio.contextualAudio, haptic: audio.buzz, hidden: () => document.hidden});
         const { SND_KEY, SND_MODES, sfx, buzz, stopAudio,
-            updateAudioGain, quietAudio, getCtx } = audio;
+            updateAudioGain, unlockAudio } = audio;
 
         const soundBtn = document.getElementById("sound-btn");
         const SND_LABELS = { on: "🔊", soft: "🔉", off: "🔇" };
@@ -588,9 +588,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         });
 
         /* Разблокировка звука при первом касании (правило браузеров) */
-        document.addEventListener("pointerdown", () => {
-            if (!quietAudio()) getCtx();
-        }, { passive: true });
+        // Capture before route handlers; click follows touch activation on mobile browsers.
+        const unlockFromGesture = event => {
+            if (event.isTrusted) unlockAudio();
+        };
+        document.addEventListener("click", unlockFromGesture, { capture: true, passive: true });
+        document.addEventListener("keydown", unlockFromGesture, { capture: true, passive: true });
 
         document.addEventListener("visibilitychange", () => {
             if (document.hidden) { stopAudio(); try { navigator.vibrate?.(0); } catch (_) {} }

@@ -28,7 +28,12 @@ assert.equal(engine.sfx('save',null,true),true);assert.equal(engine.activeVoices
 for(let i=0;i<12;i++)assert.equal(engine.sfx('route',null,true),true);
 assert.ok(engine.activeVoices<=4);engine.soundMode='off';assert.equal(engine.activeVoices,0);assert.equal(engine.sfx('route'),false);
 engine.soundMode='soft';assert.equal(engine.sfx('route',null,true),true);engine.audioVolume=0;assert.equal(engine.activeVoices,0);engine.audioVolume=50;
-ctx.state='suspended';assert.equal(engine.sfx('route',null,true),false);assert.equal(engine.activeVoices,0);await Promise.resolve();
+ctx.state='suspended';assert.equal(await engine.previewSound('route'),true);assert.equal(ctx.state,'running');assert.equal(engine.activeVoices,1);
+engine.stopAudio();ctx.state='suspended';const pending=engine.previewSound('save');engine.soundMode='off';assert.equal(await pending,false);assert.equal(engine.activeVoices,0);
+engine.soundMode='on';ctx.state='suspended';const first=engine.previewSound('route'), second=engine.previewSound('save');assert.equal(await first,false);assert.equal(await second,true);
+engine.stopAudio();await new Promise(resolve=>setTimeout(resolve,100));ctx.state='suspended';engine.contextualEnabled=true;assert.equal(engine.contextualAudio('lesson-start'),true);await new Promise(resolve=>setTimeout(resolve,10));assert.equal(engine.activeVoices,1);
+engine.stopAudio();ctx.state='suspended';const resume=ctx.resume.bind(ctx);ctx.resume=()=>new Promise(()=>{});assert.equal(await engine.previewSound('route'),false);assert.equal(engine.activeVoices,0);ctx.resume=resume;
+assert.equal(await engine.previewSound('route'),true);
 engine.contextualEnabled=true;document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));assert.equal(engine.activeVoices,0);assert.equal(engine.sfx('save',null,true),false);assert.equal(engine.contextualAudio('lesson-start'),false);
 window.dispatchEvent(new Event('pagehide'));
-console.log('Sonic: deterministic bounded earcons, theme profiles, silent typing, opt-in context, mute, voice budget and lifecycle OK');
+console.log('Sonic: deterministic bounded earcons, theme profiles, silent typing, opt-in context, mute, voice budget, asynchronous resume, cancellation, autoplay timeout and lifecycle OK');

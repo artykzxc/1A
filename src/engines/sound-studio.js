@@ -7,7 +7,7 @@ export function initSoundStudio(audio, studio, onMode) {
     const mode = studio.querySelector('#studio-mode');
     const details = studio.closest('details');
     const samples = new Uint8Array(256);
-    let frame = 0, until = 0, lastDraw = 0;
+    let frame = 0, until = 0, lastDraw = 0, previewId = 0;
     function stopMeter() { cancelAnimationFrame(frame); frame = 0; ctx?.clearRect(0,0,canvas.width,canvas.height); }
     function draw(now) {
         if (!ctx || !audio.analyser || audio.quietAudio() || motionOff() || !details?.open || now >= until) { stopMeter(); return; }
@@ -23,14 +23,17 @@ export function initSoundStudio(audio, studio, onMode) {
     function sync() { studio.querySelector('#sonic-profile').textContent = sonicProfile(document.documentElement.dataset.theme).name; mode.value = audio.soundMode; }
     new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     sync();
-    mode.addEventListener('change', () => { audio.soundMode = mode.value; audio.stopAudio(); stopMeter(); audio.updateAudioGain(); onMode(); });
-    studio.addEventListener('click', event => {
-        if (event.target.closest('#studio-stop')) { audio.stopAudio(); stopMeter(); status.textContent = 'Воспроизведение остановлено'; return; }
+    mode.addEventListener('change', () => { previewId++; audio.soundMode = mode.value; audio.stopAudio(); stopMeter(); audio.updateAudioGain(); onMode(); });
+    studio.addEventListener('click', async event => {
+        if (event.target.closest('#studio-stop')) { previewId++; audio.stopAudio(); stopMeter(); status.textContent = 'Воспроизведение остановлено'; return; }
         const button = event.target.closest('button[data-sound-preview]');
         if (!button) return;
         if (audio.quietAudio()) { status.textContent = 'Включите звук и установите громкость выше нуля.'; return; }
-        audio.stopAudio(); stopMeter();
-        if (!audio.sfx(button.dataset.soundPreview, undefined, true)) { status.textContent = 'Звук пока недоступен. Попробуйте нажать ещё раз.'; return; }
+        const id = ++previewId; audio.stopAudio(); stopMeter();
+        status.textContent = 'Подключение звука…';
+        const played = await audio.previewSound(button.dataset.soundPreview);
+        if (id !== previewId) return;
+        if (!played) { status.textContent = 'Звук недоступен. Проверьте разрешение браузера на воспроизведение звука.'; return; }
         status.textContent = 'Прослушивание: ' + button.textContent;
         until = performance.now()+650;
         if (!motionOff()) frame = requestAnimationFrame(draw);

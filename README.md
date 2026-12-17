@@ -1,8 +1,8 @@
 # 1A — Academic Experience Edition
 
-**v3.0.0 · Mobile-first · Local-first · Progressive Web App**
+**v3.0.1 · Mobile-first · Local-first · Progressive Web App**
 
-![Version](https://img.shields.io/badge/version-3.0.0-6366f1)
+![Version](https://img.shields.io/badge/version-3.0.1-6366f1)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-f7df1e)
 ![PWA](https://img.shields.io/badge/PWA-offline--capable-38bdf8)
 ![Checks](https://img.shields.io/badge/check_suites-23-22c55e)

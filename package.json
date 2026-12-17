@@ -1,6 +1,6 @@
 {
   "name": "1a",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "1A — Academic Experience Edition",
   "scripts": {
     "dev": "vite",

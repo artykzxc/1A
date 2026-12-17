@@ -10,10 +10,10 @@ export function createAudioEngine(storage) {
         hapticsEnabled=storage.getItem('pi-haptics')!=='0';
         contextualEnabled=storage.getItem('pi-context-audio')==='1';
     }catch{}
-    let actx=null, master=null, analyser=null, idleTimer=0, resuming=false, lastEvent=-Infinity;
+    let actx=null, master=null, analyser=null, idleTimer=0, unlocked=false, generation=0, lastEvent=-Infinity;
     const voices=new Set();
     const quietAudio=()=>!soundAllowed({hidden:document.hidden,mode:soundMode,volume:audioVolume});
-    const level=()=>quietAudio()?0:audioVolume/100*(soundMode==='soft'?.25:.6);
+    const level=()=>quietAudio()?0:audioVolume/100*(soundMode==='soft'?.45:.85);
     function updateAudioGain(){if(master&&actx){master.gain.cancelScheduledValues(actx.currentTime);master.gain.setTargetAtTime(level(),actx.currentTime,.012);}}
     function scheduleIdle(){
         clearTimeout(idleTimer);
@@ -34,7 +34,7 @@ export function createAudioEngine(storage) {
         for(const osc of entry.sources){try{osc.stop(now+(immediate?0:.018));}catch{}}
         if(immediate)dispose(entry);
     }
-    function stopAudio(){for(const entry of [...voices])release(entry,true);scheduleIdle();}
+    function stopAudio(){generation++;for(const entry of [...voices])release(entry,true);scheduleIdle();}
     function getCtx(){
         if(quietAudio())return null;
         if(!actx){
@@ -46,21 +46,22 @@ export function createAudioEngine(storage) {
                 master.connect(analyser);analyser.connect(actx.destination);
             }catch{try{actx?.close().catch(()=>{});}catch{}actx=master=analyser=null;return null;}
         }
-        if((actx.state==='suspended'||actx.state==='interrupted')&&!resuming){
-            resuming=true;
-            try{Promise.resolve(actx.resume()).catch(()=>{}).finally(()=>{resuming=false;if(quietAudio()&&actx?.state==='running')actx.suspend().catch(()=>{});});}catch{resuming=false;}
-        }
+        if(actx.state==='running')unlocked=true;
         scheduleIdle();return actx;
     }
-    function sfx(name,arg,preview=false){
-        if(quietAudio())return false;
-        const notes=soundNotes(name,document.documentElement.dataset.theme);
-        if(!notes.length)return false;
-        const now=performance.now();
-        if(!preview&&now-lastEvent<90)return false;
-        const ctx=getCtx();
-        // A suspended context must not queue old interactions to play after unlocking.
-        if(!ctx||ctx.state!=='running')return false;
+    function resumeContext(ctx){
+        if(ctx.state==='running'){unlocked=true;return Promise.resolve(true);}
+        if(ctx.state!=='suspended'&&ctx.state!=='interrupted')return Promise.resolve(false);
+        // Retry on each actual gesture: an earlier resume may be blocked by autoplay policy.
+        try{return Promise.resolve(ctx.resume()).then(()=>{
+            if(quietAudio()){if(ctx.state==='running')ctx.suspend().catch(()=>{});return false;}
+            if(ctx.state==='running')unlocked=true;
+            return ctx.state==='running';
+        },()=>false);}catch{return Promise.resolve(false);}
+    }
+    function unlockAudio(){const ctx=getCtx();return ctx?resumeContext(ctx):Promise.resolve(false);}
+    function playNotes(ctx,notes,now){
+        if(quietAudio()||ctx.state!=='running')return false;
         if(voices.size>=4)stopAudio();else for(const entry of voices)release(entry);
         const bus=ctx.createGain();bus.gain.value=1;bus.connect(master);
         const entry={bus,nodes:[bus],sources:[],releasing:false};voices.add(entry);
@@ -83,8 +84,29 @@ export function createAudioEngine(storage) {
         }catch{release(entry,true);return false;}
         lastEvent=now;return true;
     }
+    function requestSound(name,preview=false){
+        if(quietAudio())return false;
+        const notes=soundNotes(name,document.documentElement.dataset.theme);
+        if(!notes.length)return false;
+        const now=performance.now();
+        if(!preview&&now-lastEvent<90)return false;
+        const ctx=getCtx();if(!ctx)return false;
+        const ticket=++generation;
+        if(ctx.state==='running')return playNotes(ctx,notes,now);
+        // Keep only the latest requested earcon, and never play it after a long autoplay wait.
+        return new Promise(resolve=>{
+            const timeout=setTimeout(()=>{if(generation===ticket)generation++;resolve(false);},500);
+            resumeContext(ctx).then(ok=>{
+                clearTimeout(timeout);
+                if(!ok||generation!==ticket||performance.now()-now>500||quietAudio()){resolve(false);return;}
+                try{resolve(playNotes(ctx,notes,performance.now()));}catch{resolve(false);}
+            },()=>{clearTimeout(timeout);resolve(false);});
+        });
+    }
+    function sfx(name,arg,preview=false){const result=requestSound(name,preview);return result!==false;}
+    async function previewSound(name){return await requestSound(name,true);}
     function contextualAudio(event){
-        if(actx?.state!=='running'||quietAudio())return false;
+        if(!actx||!unlocked||quietAudio())return false;
         if(event==='restore')return sfx('save');
         if(!contextualEnabled||!['lesson-start','lesson-end','day-end'].includes(event))return false;
         return sfx(event);
@@ -93,7 +115,7 @@ export function createAudioEngine(storage) {
     document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendAudio();});
     window.addEventListener('pagehide',suspendAudio);
     function buzz(pattern){try{if(hapticsEnabled&&!document.hidden&&navigator.vibrate)navigator.vibrate(pattern);}catch{}}
-    return {SND_KEY,SND_MODES,sfx,contextualAudio,buzz,stopAudio,updateAudioGain,quietAudio,getCtx,
+    return {SND_KEY,SND_MODES,sfx,contextualAudio,buzz,stopAudio,updateAudioGain,quietAudio,unlockAudio,previewSound,
         get analyser(){return analyser;},get activeVoices(){return voices.size;},
         get soundMode(){return soundMode;},set soundMode(value){if(SND_MODES.includes(value)){soundMode=value;if(quietAudio())stopAudio();updateAudioGain();}},
         get audioVolume(){return audioVolume;},set audioVolume(value){if(Number.isFinite(value)){audioVolume=Math.max(0,Math.min(100,value));if(quietAudio())stopAudio();updateAudioGain();}},
