@@ -8,7 +8,7 @@ import {blockRoomLabel} from './core/chronos.js';
 import {createAcademicContext} from './core/academic-context.js';
 import {createSmartPanel} from './ui/smart-panel.js';
 import {createAcademicDashboard} from './dashboard/academic-dashboard.js';
-import {lessonTargetId} from './core/lesson-deadlines.js';
+import {lessonTargetId,lessonTarget} from './core/lesson-deadlines.js';
 import { createWorkspace, homeworkSummary } from "./workspace/workspace.js";
 import { initSoundStudio } from "./engines/sound-studio.js";
 import './engines/atmosphere.js';
@@ -223,8 +223,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo)});
         const scheduleShare=createScheduleShare({getSnapshot:period=>scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
         const personalPanelOpen=()=>workspace.isOpen||dashboard.isOpen||scheduleShare.isOpen;
-        document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)workspace.open(trigger.dataset.workspaceSubject,trigger);});
-        document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();workspace.open(trigger.dataset.workspaceSubject,trigger);}});
+        function openWorkspace(trigger){
+            const lesson=trigger.dataset.lesson?JSON.parse(trigger.dataset.lesson):null;
+            workspace.open(trigger.dataset.workspaceSubject,trigger,null,{lesson});
+        }
+        document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)openWorkspace(trigger);});
+        document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();openWorkspace(trigger);}});
 
         function formatWait(mins) {
             if (mins < 60) {
@@ -386,7 +390,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 }
 
                 html += `
-                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(target)}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину">
+                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-lesson="${escapeHtml(JSON.stringify(lessonTarget(dateOfDay(day),g,item)))}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(target)}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину">
                         <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small></div>
                         <div>
                             <div class="n">${S[item.s]}</div>
@@ -808,7 +812,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(backupBusy)return;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.refresh();
    if(personal.status==='recovery'&&!confirm('Хранилище требует восстановления. Экспорт содержит только доступные записи. Продолжить?'))return;
-   const date=new Date(),data={version:BACKUP_VERSION,semester:activeSemester.id,createdAt:date.toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:await personal.snapshot()};
+   const date=new Date(),snapshot=await personal.snapshot(),data={version:snapshot.relationManifest?BACKUP_VERSION:7,semester:activeSemester.id,createdAt:date.toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:snapshot};
    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});if(blob.size>MAX_BACKUP_BYTES)throw Error('Копия превышает допустимый размер импорта');
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=backupFilename(date);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    write('pi-backup-request',date.toISOString());paintBackup();bc.result.textContent='Запрошено скачивание ('+formatBackupBytes(blob.size)+'). Проверьте файл в загрузках и храните его отдельно.';
@@ -821,14 +825,17 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   try{if(f.size>MAX_BACKUP_BYTES)throw Error('Файл резервной копии слишком большой');await personalReady;await personal.refresh();
    if(personal.status==='recovery')throw Error('Хранилище требует восстановления. Исходные данные не перезаписаны; сначала экспортируйте доступные записи.');
    const v=parseBackup(await f.text(),{semester:activeSemester.id,validatePersonal:personal.validateBackup});
-   v.plan=await personal.previewRestore(v.personal,v.notes,v.fileManifest);
+   v.plan=await personal.previewRestore(v.personal,v.notes,v.fileManifest,v.relationManifest);
    delete v.personal;
    const total=summarizePersonal(v.plan.merged),incoming=v.summary;
    bc.file.textContent=f.name+' · '+formatBackupBytes(f.size)+' · v'+v.version+(v.createdAt?' · '+new Date(v.createdAt).toLocaleString('ru-RU'):'');
    bc.counts.textContent=`В копии: ДЗ ${incoming.homework}, заметок ${incoming.notes}, материалов ${incoming.materials}, фото ${incoming.photos}, документов ${incoming.documents}. После объединения: ДЗ ${total.homework}, заметок ${total.notes}, материалов ${total.materials}.`;
+   const {total:links,unavailable}=v.plan.links;
+   if(links)bc.counts.textContent+=' Связей между записями — '+links+'.';
+   if(unavailable)bc.counts.textContent+=' Из них ссылаются на удалённые записи — '+unavailable+'.';
    const impact=v.plan.removed?'Будут удалены записи по более свежим меткам в копии. Количество — '+v.plan.removed+'. ':
     v.plan.changes.length?'Изменений в библиотеке — '+v.plan.changes.length+'. ':'Библиотека останется без изменений. ';
-   bc.warning.textContent=impact+(v.version<3?'Старая копия: задания из расписания будут перенесены в персональные записи. ':'')+(v.ignored?`Пропущено некорректных старых записей: ${v.ignored}. `:'')+(v.settings?'':'В этой копии нет настроек.');
+   bc.warning.textContent=impact+(v.plan.lost?'Будут сняты связи — '+v.plan.lost+'. ':'')+(v.version<3?'Старая копия: задания из расписания будут перенесены в персональные записи. ':'')+(v.ignored?`Пропущено некорректных старых записей: ${v.ignored}. `:'')+(v.settings?'':'В этой копии нет настроек.');
    delete v.plan.merged;
    bc.settings.closest('label').hidden=!v.settings;pendingBackup=v;bc.preview.hidden=false;
   }catch(error){backupError(error);}finally{setBackupBusy(false);bc.input.value='';if(pendingBackup)bc.restore.focus({preventScroll:true});}

@@ -3,7 +3,7 @@ import {E} from '../src/data/schedule.js';
 import {createAcademicContext} from '../src/core/academic-context.js';
 import {lessonTargetId} from '../src/core/academic-day.js';
 import {createPersonalStore} from '../src/core/personal.js';
-import {parseBackup,BACKUP_VERSION} from '../src/core/backup.js';
+import {parseBackup} from '../src/core/backup.js';
 import {draftSession} from '../src/core/drafts.js';
 
 const at=(day,hour=0,minute=0)=>new Date(2026,11,day,hour,minute);
@@ -100,13 +100,13 @@ for(const version of [1,2,3,4,5,6]){
         assert.deepEqual(legacy.personal.homework[0].dueLesson,hw.dueLesson);
     }
 }
-for(let i=0;i<2;i++)await fresh.restoreBackup(parse(BACKUP_VERSION,snapshot).personal);
+for(let i=0;i<2;i++)await fresh.restoreBackup(parse(7,snapshot).personal);
 assert.deepEqual(fresh.snapshot(),snapshot);
 for(const type of ['homework','notes','materials']){
     assert.deepEqual(fresh.list()[type][0].sourceLesson,sourceLesson);
     const broken=structuredClone(snapshot);
     broken[type][0].sourceLesson.end=17;
-    assert.throws(()=>parse(BACKUP_VERSION,broken));
+    assert.throws(()=>parse(7,broken));
 }
 await fresh.removeHomework('A',hw.id);
 assert(!fresh.snapshot().homework[0].sourceLesson);

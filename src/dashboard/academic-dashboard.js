@@ -130,7 +130,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
                 const files=btn('Файлы · '+item.documentCount,'aw-secondary',()=>openSubject(item.subject,files,item.id));
                 files.prepend(icon('file'));files.dataset.taskAction='documents';actions.append(files);
             }
-            const go=btn('Открыть','aw-secondary',()=>{openSubject(item.subject,go,item.id);});go.append(icon('next'));go.dataset.taskAction='open';actions.append(go);row.append(actions);
+            const go=btn(item.links?.length?'Связи · '+item.links.length:'Открыть','aw-secondary',()=>{openSubject(item.subject,go,item.id);});go.append(icon('next'));go.dataset.taskAction='open';actions.append(go);row.append(actions);
             if(expanded===item.id&&item.photoCount){const grid=el('div','ad-photo-grid');const record=store.list(item.subject,{only:"homework"}).homework.find(x=>x.id===item.id);for(const photo of record?.photos??[]){const img=el('img');previewAttachment(img,photo,store);img.decoding='async';grid.append(img);}row.append(grid);}
             list.append(row);
         }

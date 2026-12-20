@@ -1,0 +1,307 @@
+import {icon} from '../ui/icons.js';
+import {lessonLabel} from '../core/lesson-deadlines.js';
+import {keyOf,referenceOf,sameRecord} from '../core/storage/relations.js';
+import {MAX_DOCUMENTS,documentSize} from '../core/documents.js';
+import {MAX_PHOTOS} from '../core/photos.js';
+
+const types={materials:'Материал',notes:'Заметка',homework:'Задание',photos:'Фото',documents:'Документ'};
+const icons={materials:'materials',notes:'notes',homework:'tasks',photos:'images',documents:'file'};
+const title=item=>item.title||item.body||item.name||types[item.type]||'Запись';
+const node=(tag,cls,text)=>{
+    const n=document.createElement(tag);n.className=cls;
+    if(text!==undefined)n.textContent=text;
+    return n;
+};
+function action(cls,label,shape,run){
+    const b=node('button',cls,label);b.type='button';
+    if(shape)b.prepend(icon(shape));
+    b.onclick=run;
+    return b;
+}
+const hint=text=>node('p','cw-hint',text);
+const heading=text=>node('h3','cw-heading',text);
+const subtitle=item=>[types[item.type],item.photos?.length&&'Фото · '+item.photos.length,
+    item.documents?.length&&'Файлы · '+item.documents.length].filter(Boolean).join(' · ');
+
+// Read-only views and the picker share one sheet. All mutations go through
+// the existing workspace form, including creation from another record.
+export function createConnections({store,semester,subjects,sound,photoGrid,documentList,compose,isEditing}){
+    const sheet=node('dialog','aw-dialog cw-sheet');
+    sheet.setAttribute('aria-labelledby','cw-title');
+    sheet.innerHTML=`<div class="aw-shell">
+        <header class="cw-header"><button class="cw-back" aria-label="Назад"></button>
+        <h2 id="cw-title"></h2><button class="cw-close" aria-label="Закрыть окно">×</button></header>
+        <div class="cw-controls"></div><div class="aw-scroll cw-scroll"><div class="aw-content cw-body"></div></div>
+        <div class="cw-notice" role="status"></div><footer class="aw-footer cw-footer"></footer></div>`;
+    document.body.append(sheet);
+    const find=s=>sheet.querySelector(s);
+    const body=find('.cw-body'),controls=find('.cw-controls'),footer=find('.cw-footer'),notice=find('.cw-notice');
+    const stack=[];
+    let generation=0;
+    const dismiss=()=>{generation++;stack.length=0;sheet.close();body.replaceChildren();controls.replaceChildren();footer.replaceChildren();};
+    const back=()=>{if(stack.length<2)return dismiss();stack.pop();paint();};
+    find('.cw-close').onclick=dismiss;
+    find('.cw-back').append(icon('back'));
+    find('.cw-back').onclick=back;
+    sheet.addEventListener('cancel',event=>{event.preventDefault();back();});
+    function push(name,render,interactive=false){
+        if(!sheet.open){sheet.showModal();sound('open');}
+        else stack.at(-1).scroll=find('.cw-scroll').scrollTop;
+        stack.push({name,render,interactive});void paint();
+    }
+    async function paint(){
+        const view=stack.at(-1);
+        if(!view)return;
+        const token=++generation;
+        find('#cw-title').textContent=view.name;
+        find('.cw-back').hidden=stack.length===1;
+        body.replaceChildren();controls.replaceChildren();footer.replaceChildren();notice.textContent='';
+        const active=()=>generation===token;
+        try{
+            await view.render(active);
+            if(!active())return;
+            find('.cw-scroll').scrollTop=view.scroll??0;
+            body.dataset.motionTab=token%2?'a':'b';
+        }catch(error){if(active())notice.textContent=error.message;}
+    }
+    const card=(item,run,detail=subtitle(item))=>{
+        const b=action('cw-card','',null,run);
+        const mark=node('span','cw-icon');mark.append(icon(icons[item.type]));
+        const label=node('span','cw-label');
+        label.append(node('small','',detail),node('strong','',title(item).slice(0,180)));
+        b.append(mark,label,icon('next'));b.dataset.type=item.type;
+        return b;
+    };
+    function linked(refs,remove){
+        const list=node('div','cw-links');
+        for(const ref of refs){
+            const item=store.resolve(ref);
+            const row=node('div','cw-link');
+            if(item)row.append(card(item,()=>inspect(ref)));
+            else row.append(hint('Запись недоступна · '+types[ref.type].toLowerCase()));
+            if(remove){
+                const unlink=action('cw-unlink','', 'unlink',()=>remove(ref));
+                unlink.setAttribute('aria-label','Убрать связь · '+(item?title(item):types[ref.type]));
+                row.append(unlink);
+            }
+            list.append(row);
+        }
+        return list;
+    }
+    function usageRows(usage){
+        const list=node('div','cw-links');
+        const owners=new Map();
+        function add(row,file){
+            const key=JSON.stringify(keyOf(row));
+            if(!owners.has(key))owners.set(key,{row,files:[],direct:false});
+            const entry=owners.get(key);
+            if(!file)entry.direct=true;
+            else entry.files.push([...row.photos??[],...row.documents??[]].find(f=>f.id===file.id).name);
+        }
+        for(const row of [...usage.records,...usage.drafts])add(row);
+        for(const file of usage.files)for(const row of [...file.records,...file.drafts])add(row,file);
+        for(const {row,direct,files} of owners.values()){
+            const details=[direct?'Ссылка на запись':'',files.length?'Общий файл · '+files.join(', '):''].filter(Boolean);
+            const group=node('div','cw-owner');
+            if(row.type)group.append(card(row,()=>inspect(row),types[row.type]+' · '+subjects[row.subject]));
+            else group.append(hint('Черновик · '+(row.materialTitle||row.body||types[row.tab]).slice(0,80)));
+            for(const description of details)group.append(hint(description));
+            list.append(group);
+        }
+        if(!owners.size)list.append(hint('Эта запись пока нигде не используется.'));
+        return list;
+    }
+    function inspect(ref,usageOnly=false){
+        push(usageOnly?'Где используется':types[ref.type],async active=>{
+            const item=store.resolve(ref);
+            if(!item){body.append(hint('Запись удалена. Другие записи сохранены.'));return;}
+            const hero=node('section','cw-hero');
+            hero.append(node('small','',subjects[item.subject]),node('h3','',title(item)));
+            body.append(hero);
+            if(!usageOnly){
+                if(item.title&&item.body)body.append(node('p','cw-text',item.body));
+                if(item.url){
+                    const a=node('a','aw-material-link','Открыть источник ↗');
+                    a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';body.append(a);
+                }
+                if(item.sourceLesson)body.append(sourceButton(item.sourceLesson));
+                if(item.type==='homework')body.append(hint('Срок · '+(item.dueLesson?lessonLabel(item.dueLesson):item.dueDate||'Без срока')));
+                if(item.links?.length)body.append(heading('Связанные записи'),linked(item.links));
+                if(item.photos?.length)body.append(photoGrid(item.photos));
+                if(item.documents?.length)body.append(documentList(item.documents));
+                if(!isEditing()&&item.type!=='homework')footer.append(createTask(item));
+            }
+            const usage=await store.connections.usage(item.type,item);
+            if(!active())return;
+            if(!usageOnly)body.append(heading('Где используется'));
+            body.append(usageRows(usage));
+        });
+    }
+    const createTask=item=>action('cw-create','Создать задание','add',()=>{
+        if(!store.resolve(item)){notice.textContent='Запись удалена';return;}
+        if(sheet.open)dismiss();
+        compose('homework',item.subject,item.sourceLesson,[referenceOf(item)]);
+    });
+    const sourceButton=ref=>action('aw-source cw-source','Получено · '+lessonLabel(ref)+' · группа '+ref.group,'time',()=>lesson(ref));
+    function lesson(ref){
+        let focus=ref;
+        push('Занятие',async active=>{
+            const head=node('section','cw-hero');
+            head.append(node('small','',lessonLabel(ref)+' · группа '+ref.group),node('h3','',subjects[ref.subject]));
+            controls.append(head);
+            if(ref.end>ref.start){
+                const hours=node('div','cw-switch');
+                const option=(label,target)=>{
+                    const b=action('',''+label,null,()=>{focus=target;void paint();});
+                    b.setAttribute('aria-pressed',String(focus.start===target.start&&focus.end===target.end));
+                    hours.append(b);
+                };
+                option('Весь блок',ref);
+                for(let h=ref.start;h<=ref.end;h++)option(h+':00',{...ref,start:h,end:h});
+                controls.append(hours);
+            }
+            const {received,deadlines}=await store.connections.lesson(focus);
+            if(!active())return;
+            const group=(label,rows)=>{
+                if(!rows.length)return;
+                body.append(heading(label+' · '+rows.length));
+                for(const row of rows)body.append(card(row,()=>inspect(row)));
+            };
+            group('Конспекты',received.filter(i=>i.type==='notes'));
+            group('Полученные задания',received.filter(i=>i.type==='homework'));
+            group('Учебные материалы',received.filter(i=>i.type==='materials'));
+            const sources=new Set(received.map(item=>JSON.stringify(keyOf(item))));
+            const related=new Map();
+            for(const row of received)for(const link of row.links??[]){
+                const key=JSON.stringify(keyOf(link));
+                const item=store.resolve(link);
+                if(item&&!sources.has(key))related.set(key,item);
+            }
+            group('Ссылки из записей',[...related.values()]);
+            const files=kind=>[...new Map(received.flatMap(row=>row[kind]??[]).map(file=>[file.id,file])).values()];
+            const photos=files('photos'),docs=files('documents');
+            if(photos.length)body.append(heading('Фото занятия'),photoGrid(photos));
+            if(docs.length)body.append(heading('Документы'),documentList(docs));
+            if(!received.length)body.append(hint('Здесь появятся записи с этого занятия.'));
+            group('Сдать к занятию',deadlines);
+            if(!isEditing()){
+                if(focus.start!==focus.end)footer.append(hint('Выберите час для новой записи.'));
+                else{
+                    const start=(kind,photo=false)=>{dismiss();compose(kind,focus.subject,focus,[],photo);};
+                    const buttons=node('div','cw-switch');
+                    buttons.append(action('','Заметка','notes',()=>start('notes')),action('','Фото','photo',()=>start('notes',true)),
+                        action('','Задание','tasks',()=>start('homework')));
+                    footer.append(buttons);
+                }
+            }
+        });
+    }
+    function picker({subject,owner,links,photos,documents,accept}){
+        const selected=new Map(),existing=new Set([...photos,...documents].map(f=>f.id));
+        let code=subject,query='',mode='records';
+        push('Из библиотеки',async active=>{
+            const select=node('select','cw-subject');
+            select.setAttribute('aria-label','Дисциплина в библиотеке');
+            for(const [k,label] of Object.entries(subjects))select.add(new Option(label,k));
+            select.value=code;
+            const search=node('input','cw-search');
+            search.type='search';search.placeholder='Найти в дисциплине';search.value=query;
+            search.setAttribute('aria-label',search.placeholder);
+            const toggle=node('div','cw-switch');
+            select.onchange=()=>{code=select.value;query='';void paint();};
+            for(const [value,label,shape] of [['records','Записи','materials'],['files','Файлы','file']]){
+                const b=action('',label,shape,()=>{mode=value;query='';void paint();});
+                b.setAttribute('aria-pressed',String(value===mode));toggle.append(b);
+            }
+            const apply=action('aw-primary cw-apply','Прикрепить',null,()=>{
+                const initial=selected.size;
+                for(const [key,choice] of selected){
+                    const item=store.resolve(choice.ref??choice.source);
+                    if(!item||choice.file&&!item[choice.kind]?.some(f=>f.id===choice.file.id))selected.delete(key);
+                }
+                if(initial!==selected.size){
+                    count();results();
+                    notice.textContent='Убраны недоступные объекты. Проверьте выбор.';
+                    return;
+                }
+                dismiss();accept([...selected.values()]);
+            });
+            const count=()=>{apply.disabled=!selected.size;apply.textContent='Прикрепить · '+selected.size;};
+            apply.disabled=true;footer.append(apply);
+            controls.append(select,search,toggle);
+            const help=mode==='records'?'Ссылка откроет актуальную версию записи.':'Файл останется у вас даже после удаления исходной записи.';
+            footer.prepend(hint(help));
+            const records=await store.connections.catalog(code);
+            if(!active())return;
+            count();
+            function results(){
+                body.replaceChildren();
+                const used=new Set();
+                function option(item,key,selection,detail,view){
+                    const row=node('div','cw-option');
+                    const check=action('cw-check','',null,()=>{
+                        notice.textContent='';
+                        if(selected.has(key))selected.delete(key);
+                        else{
+                            const kind=selection.kind;
+                            if(kind){
+                                const max=kind==='photos'?MAX_PHOTOS:MAX_DOCUMENTS;
+                                const base=kind==='photos'?photos:documents;
+                                if(base.length+[...selected.values()].filter(s=>s.kind===kind).length>=max){
+                                    notice.textContent='Лимит на запись · '+max;return;
+                                }
+                            }
+                            selected.set(key,selection);
+                        }
+                        update();count();
+                    });
+                    const update=()=>{
+                        check.setAttribute('aria-pressed',String(selected.has(key)));
+                        check.replaceChildren(icon(selected.has(key)?'done':'add'));
+                    };
+                    check.setAttribute('aria-label','Выбрать · '+title(item));update();
+                    row.append(card(item,view,detail),check);body.append(row);
+                }
+                const matches=s=>s.toLowerCase().includes(query.toLowerCase().trim());
+                for(const row of records){
+                    if(!store.resolve(row))continue;
+                    if(mode==='records'){
+                        if(sameRecord(owner,row)||links.some(r=>sameRecord(r,row))||!matches([row.title,row.body].join(' ')))continue;
+                        option(row,JSON.stringify(keyOf(row)),{ref:referenceOf(row)},subtitle(row),()=>inspect(row));
+                    }else for(const kind of ['photos','documents'])for(const file of row[kind]??[]){
+                        if(used.has(file.id)||existing.has(file.id)||!matches(file.name+' '+title(row)))continue;
+                        used.add(file.id);
+                        option({...file,type:kind},file.id,{kind,file,source:referenceOf(row)},documentSize(file.size)+' · '+title(row).slice(0,50),()=>{
+                            push(types[kind],async active=>{
+                                body.append(heading(file.name),kind==='photos'?photoGrid([file]):documentList([file]));
+                                const owners=await store.connections.fileUsage(file.id);
+                                if(active())body.append(heading('Где используется'),usageRows({records:[],drafts:[],files:[owners]}));
+                            });
+                        });
+                    }
+                }
+                if(!body.childElementCount)body.append(hint(query?'Ничего не найдено.':'Нет доступных объектов. Выберите другую дисциплину.'));
+            }
+            search.oninput=()=>{query=search.value;results();};
+            results();
+        },true);
+    }
+    function attach(row,item,type){
+        const ref={semester,type,id:item.id};
+        if(item.links?.length)row.append(linked(item.links));
+        const actions=node('div','cw-actions');
+        if(type!=='homework')actions.append(createTask({...item,...ref}));
+        actions.append(action('cw-usage','Где используется','links',()=>inspect(ref,true)));
+        row.append(actions);
+    }
+    async function confirmDelete(type,item){
+        const usage=await store.connections.usage(type,item);
+        const shared=usage.files.filter(f=>f.records.length||f.drafts.length).length;
+        const detail=usage.records.length||usage.drafts.length?
+            'Ссылки станут недоступны. Записей со ссылкой — '+usage.records.length+', черновиков — '+usage.drafts.length+'. Сами записи останутся. ':'';
+        const files=usage.files.length?'Общие файлы останутся ('+shared+'). Остальные вложения этой записи будут удалены.':'';
+        return confirm('Удалить запись «'+title({...item,type}).slice(0,60)+'»? '+detail+files)?usage.token:null;
+    }
+    store.subscribe(()=>{if(sheet.open&&stack.length&&!stack.at(-1).interactive)void paint();});
+    return {linked,attach,sourceButton,lesson,picker,confirmDelete,inspect};
+}

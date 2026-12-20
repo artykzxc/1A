@@ -3,9 +3,10 @@ import {preview} from 'vite';
 import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const version=process.argv[2]??'p3', rounds=Number(process.env.ROUNDS||5);
-assert.ok(['p2','p3'].includes(version));
-const outDir=version==='p2'?'.vite/p2-storage':'dist';
+const version=process.argv[2]??'p4', rounds=Number(process.env.ROUNDS||5);
+assert.ok(['p2','p3','p4','p4-linked'].includes(version));
+const linked=version==='p4-linked';
+const outDir=version==='p2'?'.vite/p2-storage':version==='p3'?'.vite/p3-flow':'dist';
 const server=await preview({build:{outDir},preview:{host:'127.0.0.1',port:4189,strictPort:true}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
 const results=[];
@@ -19,7 +20,7 @@ for(const mb of [0,5,20]){
     await page.route('**/1A/seed',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
     await page.goto('http://127.0.0.1:4189/1A/seed');
     // Same v5 input in both builds. Four equal-sized text files, unique bytes.
-    const bytes=await page.evaluate(async mb=>{
+    const bytes=await page.evaluate(async ({mb,linked})=>{
         const semester='2026-2027-03',date='2026-12-01T00:00:00.000Z';
         const row=id=>({id,subject:'A',createdAt:date,updatedAt:date,deleted:false});
         const materials=Array.from({length:4},(_,i)=>{
@@ -27,6 +28,7 @@ for(const mb of [0,5,20]){
             return {...row('m'+i),title:'File '+i,body:'Data',url:'',...(mb?{documents:[{size,name:i+'.txt',data:btoa(String(i).repeat(size))}]}:{})};
         });
         const doc={semester,version:5,materials,notes:[],homework:[{...row('task'),title:'Bench',done:false,dueDate:'2027-01-11'}]};
+        if(linked)doc.homework[0].links=materials.map(({id})=>({semester,type:'materials',id}));
         await new Promise((ok,no)=>{
             const r=indexedDB.open('1a-personal',1);
             r.onupgradeneeded=()=>r.result.createObjectStore('documents');
@@ -34,7 +36,7 @@ for(const mb of [0,5,20]){
                 tx.oncomplete=()=>{r.result.close();ok();};tx.onabort=no;};
         });
         return JSON.stringify(doc).length;
-    },mb);
+    },{mb,linked});
     await page.unrouteAll();
     await page.addInitScript(()=>{
         // Include the old semester payload without serializing it again in the timed path.
@@ -118,6 +120,12 @@ for(const mb of [0,5,20]){
         }
         await click('[data-status=done]');
         metrics.subject=await run('[data-task-action=open]','#academic-workspace .aw-item');
+        if(linked){
+            assert.equal(await page.locator('.aw-item .cw-link').count(),4);
+            metrics.usage=await run('.aw-item .cw-card','.cw-body .cw-owner');
+            assert.equal(metrics.usage.read,0,'Unexpected object-store read on indexed usage query');
+            await click('.cw-close');
+        }
         await click('[data-tab=materials]');
         if(mb)metrics.file=await run('.aw-content .aw-doc-action','link');
         await click('[data-tab=notes]');await click('#academic-workspace .aw-add');
@@ -130,6 +138,7 @@ for(const mb of [0,5,20]){
         metrics.export=await run('#premium-export','link');
         const path=await (await download).path();
         const backup=JSON.parse(readFileSync(path,'utf8'));
+        if(linked)assert.equal(backup.version,8);
         // A real merge reopens the task with a strictly newer timestamp.
         const task=backup.personal.homework[0];
         task.done=false;task.updatedAt=new Date(Date.parse(task.updatedAt)+1).toISOString();

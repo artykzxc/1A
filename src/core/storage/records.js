@@ -1,4 +1,5 @@
 import {MAX_BYTES,TYPES} from '../personal.js';
+import {keyOf} from './relations.js';
 import {request} from './db.js';
 import {bare,detach,keys,portableBytes,track} from './vault.js';
 
@@ -9,7 +10,7 @@ export function metadata(semester,empty){
         fileCount:0,photos:0,documents:0,draftCount:0};
 }
 export function recordRow(semester,type,record,revision){
-    return {...record,semester,type,revision,fileKeys:keys(semester,record)};
+    return {...record,semester,type,revision,linkKeys:record.links?.map(keyOf)??[],fileKeys:keys(semester,record)};
 }
 export function putRecord(stores,meta,type,item,old,changed){
     const row=recordRow(meta.semester,type,item,++meta.revision);
@@ -26,9 +27,9 @@ export function checkBudget(meta){
     if(meta.bytes>MAX_BYTES)throw Error('Достигнут лимит библиотеки 24 МБ. Освободите место и повторите сохранение.');
 }
 export function draftRow(semester,item){
-    return {...item,semester,fileKeys:keys(semester,item)};
+    return {...item,semester,linkKeys:item.links?.map(keyOf)??[],fileKeys:keys(semester,item)};
 }
-export function publicDraft({fileKeys,...draft}){return draft;}
+export function publicDraft({fileKeys,linkKeys,...draft}){return draft;}
 export function tombstone(type,item,updatedAt){
     const {subject,id,createdAt}=item;
     const fields=type==='homework'?{done:false,title:'',dueDate:null}:type==='notes'?{body:''}:{title:'',url:'',body:''};

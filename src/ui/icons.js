@@ -1,9 +1,9 @@
 import {createElement, Volume1, Volume2, VolumeX, Palette, SlidersHorizontal,
-    Plus, NotebookPen, Camera, Paperclip, Images, ChevronRight, BookOpen,
+    Link2, Unlink, ChevronLeft, Plus, NotebookPen, Camera, Paperclip, Images, ChevronRight, BookOpen,
     Layers, DatabaseBackup, Clock3, Circle, CircleCheck, ListChecks, Search} from 'lucide';
 
 const shapes = {
-    soft:Volume1, on:Volume2, off:VolumeX, theme:Palette, filters:SlidersHorizontal,
+    links:Link2, unlink:Unlink, back:ChevronLeft, soft:Volume1, on:Volume2, off:VolumeX, theme:Palette, filters:SlidersHorizontal,
     add:Plus, notes:NotebookPen, photo:Camera, file:Paperclip, images:Images,
     next:ChevronRight, materials:BookOpen, widgets:Layers, backup:DatabaseBackup,
     time:Clock3, open:Circle, done:CircleCheck, tasks:ListChecks, search:Search,

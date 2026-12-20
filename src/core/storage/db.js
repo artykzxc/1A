@@ -1,8 +1,8 @@
-// Version 2 keeps the entire legacy "documents" store. Old clients explicitly
-// request version 1 and close on versionchange, so they cannot reopen as writers.
-export function openDatabase(name,upgrade,onChange=()=>{}){
+// Version 3 keeps the entire legacy "documents" store. Old clients explicitly
+// request version 1 or 2 and close on versionchange, so they cannot reopen as writers.
+export function openDatabase(name,upgrade,onChange=()=>{},version=2){
     return new Promise((resolve,reject)=>{
-        const request=indexedDB.open(name,2);
+        const request=indexedDB.open(name,version);
         let blocked=false;
         request.onblocked=()=>{
             blocked=true;
@@ -10,7 +10,7 @@ export function openDatabase(name,upgrade,onChange=()=>{}){
         };
         request.onupgradeneeded=()=>{
             if(blocked){request.transaction.abort();return;}
-            upgrade(request.result);
+            upgrade(request.result,request.transaction);
         };
         request.onerror=()=>reject(request.error);
         request.onsuccess=()=>{
@@ -22,7 +22,17 @@ export function openDatabase(name,upgrade,onChange=()=>{}){
         };
     });
 }
-export function schema(db){
+export function schema(db,tx){
+    if(!db.objectStoreNames.contains('records'))createBase(db);
+    const records=tx.objectStore('records');
+    for(const store of [records,tx.objectStore('drafts')]){
+        store.createIndex('uses','linkKeys',{multiEntry:true});
+    }
+    for(const [name,path] of [['received','sourceLesson'],['due','dueLesson']]){
+        records.createIndex(name,['semester',...['date','group','subject','kind','start'].map(field=>path+'.'+field)]);
+    }
+}
+function createBase(db){
     if(!db.objectStoreNames.contains('documents'))db.createObjectStore('documents');
     const records=db.createObjectStore('records',{keyPath:['semester','type','id']});
     records.createIndex('subject',['semester','subject','type']);

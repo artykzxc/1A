@@ -66,7 +66,7 @@ export async function detach(item,pending){
 }
 export const attachments=item=>[...item?.photos??[],...item?.documents??[]];
 export const keys=(semester,item)=>[...new Set(attachments(item).map(file=>semester+'|'+file.id))];
-export const bare=({semester,type,revision,fileKeys,...item})=>item;
+export const bare=({semester,type,revision,fileKeys,linkKeys,...item})=>item;
 
 // Preserve the previous 24 MB serialized budget even when several owners
 // reference the same Blob. No need to reconstruct base64 to count its bytes.

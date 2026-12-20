@@ -1,6 +1,6 @@
 {
   "name": "1a",
-  "version": "4.0.0-dev.3",
+  "version": "4.0.0-dev.4",
   "description": "1A — Academic Flow",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,8 @@
     "check:themes": "node scripts/check-themes.mjs",
     "check:deadlines": "node scripts/check-deadlines.mjs",
     "check:semantic": "node scripts/check-semantic.mjs",
-    "check": "npm run check:personal && npm run check:workspace && npm run check:themes && npm run check:deadlines && npm run check:semantic && npm run check:photos && npm run check:dashboard && npm run check:chronos && npm run check:widgets && npm run check:library && npm run check:documents && npm run check:sharing && npm run check:schedule-share && npm run check:backup && npm run check:shell && npm run check:motion && npm run check:sonic && npm run check:atmosphere && npm run check:performance && npm run check:semester && npm run check:context && npm run check:feedback && npm run check:multitab && npm run check:flow && npm run check:storage",
+    "check": "npm run check:personal && npm run check:workspace && npm run check:themes && npm run check:deadlines && npm run check:semantic && npm run check:photos && npm run check:dashboard && npm run check:chronos && npm run check:widgets && npm run check:library && npm run check:documents && npm run check:sharing && npm run check:schedule-share && npm run check:backup && npm run check:shell && npm run check:motion && npm run check:sonic && npm run check:atmosphere && npm run check:performance && npm run check:semester && npm run check:context && npm run check:feedback && npm run check:multitab && npm run check:flow && npm run check:storage && npm run check:relations",
+    "check:relations": "node scripts/check-relations.mjs",
     "check:storage": "node scripts/check-storage.mjs",
     "bench:storage": "node scripts/storage-benchmark.mjs",
     "check:flow": "node scripts/check-academic-flow.mjs",

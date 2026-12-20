@@ -1,9 +1,11 @@
 // Print the comparison from raw storage-benchmark.mjs runs (milliseconds).
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const dir=process.argv[2]??'.vite';
-const [before,after]=['p2','p3'].map(v=>JSON.parse(readFileSync(dir+'/bench-'+v+'.json')));
+const latest=process.argv[3]??(existsSync(dir+'/bench-p4.json')?'p4':'p3');
+const versions=latest==='p3'?['p2','p3']:['p3','p4'];
+const [before,after]=versions.map(v=>JSON.parse(readFileSync(dir+'/bench-'+v+'.json')));
 assert.equal(before.chromium,after.chromium);
 const sizes=[0,5,20];
 function samples(data,mb,op){
@@ -50,4 +52,26 @@ for(const [title,op,key,mode] of [
         return a.length?stat(a,key,mode)+' → '+stat(b,key,mode):'—';
     });
     console.log('| '+[title,...cells].join(' | ')+' |');
+}
+const extra=dir+'/bench-p4-linked.json';
+if(latest==='p4'&&existsSync(extra)){
+    const linked=JSON.parse(readFileSync(extra));
+    assert.equal(after.chromium,linked.chromium);
+    console.log('\n| Задание с четырьмя ссылками, мс | 0 МБ | 5 МБ | 20 МБ |\n| --- | ---: | ---: | ---: |');
+    for(const [title,op,key,mode] of [
+        ['Статус, подтверждение','toggle','commit'],
+        ['Статус, подтверждение p95','toggle','commit','p95'],
+        ['Статус, максимум','toggle','commit','max'],
+        ['Статус, видимый результат','toggle','visual'],
+        ['Материал и его использования','usage','visual'],
+        ['Экспорт v8','export','link'],
+        ['Импорт v8 с просмотром','total','duration']
+    ]){
+        const cells=sizes.map(mb=>{
+            const rows=samples(linked,mb,op);
+            assert.equal(rows.length,samples(after,mb,op==='usage'?'subject':op).length);
+            return stat(rows,key,mode);
+        });
+        console.log('| '+[title,...cells].join(' | ')+' |');
+    }
 }

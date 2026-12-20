@@ -1,9 +1,10 @@
 // Portable personal document codec. The browser uses storage/engine.js.
+import {checkedLinks,checkTargets,recordTypes} from './storage/relations.js';
 import {validatePhotos} from './photos.js';
 import {validateDocuments} from './documents.js';
 export const PERSONAL_VERSION = 5;
 export const MAX_BYTES = 24_000_000;
-export const TYPES = ['homework', 'notes', 'materials'];
+export const TYPES = recordTypes;
 const copy = value => JSON.parse(JSON.stringify(value));
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const fail = message => { throw new Error(message); };
@@ -44,6 +45,8 @@ export function personalCodec(semester,subjects){
         const photos = raw.deleted ? [] : descriptors ? raw.photos??[] : validatePhotos(raw.photos);
         const documents = raw.deleted ? [] : descriptors ? raw.documents??[] : validateDocuments(raw.documents);
         const common = { id: raw.id, subject: raw.subject, createdAt: raw.createdAt, updatedAt: raw.updatedAt, deleted: raw.deleted, ...(photos.length ? {photos} : {}), ...(documents.length ? {documents} : {}) };
+        const links=checkedLinks(raw.links,{semester,type,id:raw.id,deleted:raw.deleted});
+        if(links.length)common.links=links;
         if (raw.sourceLesson != null) common.sourceLesson = reference(raw.sourceLesson,raw,true);
         if (type === 'homework') {
             if (raw.dueDate !== null && !validDate(raw.dueDate)) fail('Некорректный срок');
@@ -77,6 +80,7 @@ export function personalCodec(semester,subjects){
                 return value;
             }).sort((a, b) => a.id.localeCompare(b.id));
         }
+        checkTargets(result);
         if (new TextEncoder().encode(JSON.stringify(result)).length > MAX_BYTES) fail('Хранилище записей заполнено (24 МБ). Экспортируйте данные и удалите ненужные вложения.');
         return result;
     }
@@ -109,6 +113,7 @@ export function personalCodec(semester,subjects){
             typeof form.id!=='string'||!form.id||!Number.isSafeInteger(form.revision)||form.revision<1||
             typeof form.body!=='string'||!Array.isArray(form.choices)||
             (form.dueDate!=null&&!validDate(form.dueDate)))fail('Не удалось проверить старый черновик.');
+        checkedLinks(form.links,{semester,type:form.tab,id:form.itemId});
         if(form.sourceLesson!=null)reference(form.sourceLesson,form,true);
         if(form.dueLesson!=null)reference(form.dueLesson,form);
         for(const choice of form.choices){

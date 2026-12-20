@@ -1,3 +1,4 @@
+import {relations,checkIndex,checkAdded,checkedLinks,checkTargets,relationManifest,usageIn} from './relations.js';
 import {personalCodec,TYPES} from '../personal.js';
 import {all,openDatabase,read,request,schema,scope,storageError,write} from './db.js';
 import {marker,migrate,rescue} from './migration.js';
@@ -52,16 +53,16 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
             return [next,await request(s.records.index('changes').getAll(range))];
         });
         for(const row of rows){
-            validateLinks(row);
+            validateLinks(row);checkIndex(row);
             codec.validateItem(row.type,row,true);
         }
-        const draftsChanged=meta?.draftCount!==next.draftCount;
+        const draftsChanged=meta?.draftCount!==next.draftCount||meta?.draftEdges!==next.draftEdges;
         const changed=draftsChanged||meta?.fileCount!==next.fileCount;
         apply(next,rows);
         if(rows.length||changed)emit(draftsChanged);
     }
     ready=(async()=>{
-        db=await openDatabase('1a-personal',schema,()=>block(Error('База обновлена. Перезагрузите приложение.')));
+        db=await openDatabase('1a-personal',schema,()=>block(Error('База обновлена. Перезагрузите приложение.')),3);
         await migrate(db,{semester,codec,legacyNotes});
         await sync();
         status='indexeddb';emit();
@@ -87,7 +88,7 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
             });
         }catch(error){throw storageError(error);}
         const {next,base,value}=result;
-        const draftsChanged=meta.draftCount!==next.draftCount;
+        const draftsChanged=meta.draftCount!==next.draftCount||meta.draftEdges!==next.draftEdges;
         const changed=next.revision!==base||draftsChanged||meta.fileCount!==next.fileCount;
         if(changed)channel?.postMessage(next.revision);
         if(meta.revision===base){
@@ -125,12 +126,17 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
             const previous=id?await request(s.records.get([semester,type,id])):null;
             if(id&&(!previous||previous.subject!==subject||previous.deleted||
                 previous.updatedAt!==operation?.baseTime))throw conflict();
+            if(remove){
+                const usage=await usageIn(s,previous);
+                if(operation.usage!==usage.token)throw Error('Список связей изменился. Проверьте его перед удалением.');
+            }
             const time=timestamp(previous);
             const raw=remove?tombstone(type,previous,time):{
                 ...(type==='homework'?{done:false,dueDate:null,title:''}:type==='notes'?{body:''}:{title:'',url:'',body:''}),
                 ...previous,...patch,id:id??uuid(),subject,createdAt:previous?.createdAt??time,updatedAt:time,deleted:false
             };
             const item=codec.validateItem(type,raw,true);
+            await checkAdded(s.records,item,previous);
             const row=putRecord(s,next,type,item,previous,changed);
             checkBudget(next);
             if(key){
@@ -151,17 +157,24 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
             const key=[semester,id],old=await request(s.drafts.get(key));
             if((old?.revision??0)!==revision||await request(s.operations.getKey(key)))throw draftConflict();
             const changed=new Map();
+            let edgesChanged=false;
             if(!form){
                 if(old){track(changed,old);s.drafts.delete(key);next.draftCount--;}
             }else{
                 const draft=draftRow(semester,{...form,id,updated:Date.now(),revision:revision+1,
                     photos:refs?refs.photos??[]:old?.photos??[],documents:refs?refs.documents??[]:old?.documents??[]});
+                checkedLinks(draft.links,{semester,type:draft.tab,id:draft.itemId});
                 if(!old)next.draftCount++;
+                else if(JSON.stringify(old.linkKeys)!==JSON.stringify(draft.linkKeys)||
+                    JSON.stringify(old.fileKeys)!==JSON.stringify(draft.fileKeys)){
+                    edgesChanged=true;
+                    next.draftEdges=(next.draftEdges??0)+1;
+                }
                 if(refs){track(changed,old);track(changed,draft);}
                 s.drafts.put(draft);
             }
             await reconcile(s,next,changed,pending);
-            if(!old||!form||changed.size)s.meta.put(next,semester);
+            if(!old||!form||changed.size||edgesChanged)s.meta.put(next,semester);
             return {result:revision+1,rows:[]};
         });
     }
@@ -174,12 +187,12 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         async read(id){
             await ready;available();
             const draft=await read(db,['drafts'],s=>request(s.drafts.get([semester,id])));
-            if(draft){validateLinks(draft);codec.validateDraft(draft);return publicDraft(draft);}
+            if(draft){validateLinks(draft);checkIndex(draft);codec.validateDraft(draft);return publicDraft(draft);}
         },
         write:changeDraft,
         remove:(id,revision)=>changeDraft(id,revision,null)
     };
-    // One consistent snapshot. Conversion to the v7 portable form happens after
+    // One consistent snapshot. Conversion to the portable form happens after
     // the transaction so exporting cannot hold a writer lock while encoding.
     async function snapshot(){
         await ready;
@@ -195,17 +208,20 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         });
         const result=codec.empty();
         for(const row of rows){
-            validateLinks(row);
+            validateLinks(row);checkIndex(row);
             result[row.type].push(await hydrate(bare(row),blobs));
         }
         const checked=codec.validate(result);
         checked.fileManifest=await fileManifest(rows.map(item=>({type:item.type,item})));
+        const digest=await relationManifest(checked);
+        if(digest)checked.relationManifest=digest;
         return checked;
     }
-    async function previewRestore(incoming,notes,manifest){
+    async function previewRestore(incoming,notes,manifest,digest){
         await refresh();available();
         const revision=meta.revision;
         const pending=new Map(),doc=incoming??codec.empty();
+        if(digest!==await relationManifest(doc))throw Error('Контрольная сумма связей не совпадает.');
         const legacy=codec.empty();codec.addLegacy(legacy,notes);
         const rows=await splitDocument(doc,pending);
         if(manifest!==undefined&&manifest!==await fileManifest(rows))throw Error('Контрольная сумма вложений не совпадает.');
@@ -229,13 +245,16 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
             }
             merged[type]=[...values.values()];
         }
+        const links=checkTargets(merged);
         const bytes=portableBytes(codec.empty())+TYPES.reduce((n,t)=>n+merged[t].reduce((m,item)=>m+portableBytes(item),0)+Math.max(0,merged[t].length-1),0);
         checkBudget({bytes});
         const removed=changes.filter(({type,item})=>{
             const old=data[type].get(item.id);
             return item.deleted&&old&&!old.deleted;
         }).length;
-        return {merged,changes,pending,revision,removed};
+        const lost=changes.reduce((n,{type,item})=>n+(data[type].get(item.id)?.links??[]).filter(link=>
+            !item.links?.some(x=>x.type===link.type&&x.id===link.id)).length,0);
+        return {merged,changes,pending,revision,removed,lost,links};
     }
     function restoreBackup(plan){
         return commit(async(s,next)=>{
@@ -271,7 +290,13 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         blob:ref=>loadBlob(db,semester,ref),
         saveHomework:(subject,fields,id,baseTime)=>save('homework',subject,fields,id,{baseTime}),
         finish:save,
-        remove:(type,subject,item)=>save(type,subject,{},item.id,{baseTime:item.updatedAt},true),
+        remove:(type,subject,item,usage)=>save(type,subject,{},item.id,{baseTime:item.updatedAt,usage},true),
+        connections:relations(()=>{available();return db;},semester),
+        resolve(ref){
+            if(ref.semester!==semester)return null;
+            const item=data[ref.type]?.get(ref.id);
+            return item&&!item.deleted?{...item,type:ref.type,semester}:null;
+        },
         summary(){
             const out={homework:0,notes:0,materials:0,photosCount:0,documentsCount:0};
             for(const type of TYPES)for(const item of data[type].values())if(!item.deleted){
