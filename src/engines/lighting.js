@@ -34,7 +34,7 @@ export function lightTarget(control) {
 document.addEventListener('click', event => {
  if (!(event.target instanceof Element)) return;
  const control=event.target.closest('button:not(:disabled), summary');
- if(!control?.closest('#smart-open, .aw-primary, .sw-action, [data-theme-choice]'))return;
+ if(!control?.closest('#smart-open, #smart-capture, .aw-primary, .sw-action, [data-theme-choice]'))return;
  lightTarget(control);
 });
 window.addEventListener('pagehide', clear);

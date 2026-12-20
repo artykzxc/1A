@@ -6,6 +6,8 @@ const PROFILES = Object.freeze({
 });
 // Each note: frequency, offset, duration, relative volume; optional end frequency.
 const RECIPES = {
+    capture:[[440,0,.065,.34,554],[659,.045,.075,.30]],
+    'room-change':[[784,0,.085,.4],[587,.085,.135,.4,659]],
     route:[[480,0,.075,.55,620]], day:[[620,0,.065,.5]], group:[[440,0,.075,.55],[660,.065,.1,.42]],
     filter:[[560,0,.055,.45,460]], open:[[380,0,.095,.48,600]], close:[[600,0,.075,.42,380]],
     touch:[[530,0,.045,.36]], accent:[[660,0,.07,.5],[880,.055,.09,.4]],

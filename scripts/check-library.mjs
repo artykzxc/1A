@@ -6,7 +6,7 @@ const legacy={version:2,semester:'term',homework:[],notes:[]};
 const primary=adapter(legacy),mirror=adapter(legacy);let n=0;
 const cfg={semester:'term',subjects:['A','IB'],primary,mirror,id:()=>`material-${++n}`,now:()=>new Date('2026-12-18T00:00:00Z')};
 let store=createPersonalStore(cfg);await store.ready;
-assert.equal(store.snapshot().version,4);assert.deepEqual(store.list().materials,[]);
+assert.equal(store.snapshot().version,5);assert.deepEqual(store.list().materials,[]);
 const task=await store.saveHomework('A',{title:'Задача'});const note=await store.saveNote('A','Заметка');
 const first=await store.saveMaterial('A',{title:'Лекция 3',url:'https://example.org/lecture.pdf'});
 await store.saveMaterial('IB',{title:'Конспект',body:'Текст'});

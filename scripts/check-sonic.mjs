@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {soundNotes,sonicProfile,soundAllowed} from '../src/core/sonic-profile.js';
 import {createAudioEngine} from '../src/engines/audio.js';
-const events=['route','day','group','filter','open','close','touch','accent','theme','save','done','undo','clear','notification','lesson-start','lesson-end','day-end','win','on','soft'];
+const events=['capture','room-change','route','day','group','filter','open','close','touch','accent','theme','save','done','undo','clear','notification','lesson-start','lesson-end','day-end','win','on','soft'];
 for(const theme of ['almighty','requiem','transcendence','__proto__','unknown'])for(const event of events){
     const notes=soundNotes(event,theme);
     assert.ok(notes.length>=1&&notes.length<=3);
@@ -23,7 +23,7 @@ globalThis.window=Object.assign(new EventTarget(),{AudioContext});
 const saved=new Map([['pi-sound','on'],['pi-audio-volume','48']]);
 const engine=createAudioEngine({getItem:k=>saved.get(k)??null});
 assert.equal(engine.soundMode,'on');assert.equal(engine.audioVolume,48);assert.equal(engine.contextualEnabled,false);
-assert.equal(engine.contextualAudio('lesson-start'),false);assert.equal(ctx,undefined);
+assert.equal(engine.contextualAudio('lesson-start'),false);assert.equal(engine.contextualAudio('room-change'),false);assert.equal(ctx,undefined);
 assert.equal(engine.sfx('save',null,true),true);assert.equal(engine.activeVoices,1);
 for(let i=0;i<12;i++)assert.equal(engine.sfx('route',null,true),true);
 assert.ok(engine.activeVoices<=4);engine.soundMode='off';assert.equal(engine.activeVoices,0);assert.equal(engine.sfx('route'),false);

@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {test, expect} from '@playwright/test';
 
 const sizes = [[320,568],[360,740],[390,844],[430,932]];
@@ -53,6 +54,8 @@ for(const [width,height] of sizes) for(const theme of themes) {
             await page.locator('#screen-schedule').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
             expect(await page.evaluate(()=>scrollY)).toBe(0);
             expect(lesson).toBeLessThan(nav-36);
+            const phase1={320:435,360:435,390:470,430:475};
+            expect(lesson).toBeLessThanOrEqual(phase1[width]+1);
             await expect(page.locator('#smart-following')).toContainText('303');
         }
         await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
@@ -62,7 +65,7 @@ for(const [width,height] of sizes) for(const theme of themes) {
         await page.locator('#screen-tasks').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
         const task=await y('.ad-item');
         console.log(JSON.stringify({width,height,theme,lesson,task,nav}));
-        if(!baseline)expect(task).toBeLessThan(nav-120);
+        if(!baseline)expect(task).toBeLessThanOrEqual(width<=360?216:220);
         await capture('tasks');
         await page.locator('[data-task-action=open]').tap();
         await page.locator('#academic-workspace .aw-add').tap();
@@ -128,8 +131,7 @@ test.describe('Academic Flow',()=>{
         await route(page,'tasks');
         await expect(page.locator('.ad-list')).toContainText('Заданий пока нет');
         await page.locator('#task-create').tap();
-        await expect(page.locator('.sw-picker select')).toHaveValue('A');
-        await page.locator('.sw-picker [type=submit]').tap();
+        await expect(page.locator('.aw-subject')).toHaveValue('A');
         await page.locator(text).fill('Подготовить пример');
         await page.locator('.aw-deadline-day').nth(1).locator('input').check();
         await page.locator('.aw-date select:visible').selectOption({index:1});
@@ -196,7 +198,7 @@ test.describe('Academic Flow',()=>{
         await expect(page.locator('#bc-materials')).toHaveText('1');
         await page.locator('[data-icon=backup]').tap();
         await page.locator('#premium-file').setInputFiles(path);
-        await expect(page.locator('#bc-file')).toContainText('v6');
+        await expect(page.locator('#bc-file')).toContainText('v7');
         await page.locator('#bc-restore').tap();
         await expect(page.locator('#bc-result')).toContainText('объединены');
         for(const name of ['materials','notes','homework','documents'])
@@ -217,7 +219,6 @@ test.describe('Academic Flow',()=>{
         await route(page,'tasks');
         await expect(page.locator('.sw-quick')).toHaveCount(0);
         await page.locator('#task-create').tap();
-        await page.locator('.sw-picker [type=submit]').tap();
         await page.locator(text).fill('Сдать на следующей неделе');
         await page.locator('.aw-deadline-day').nth(1).locator('input').check();
         await page.locator(save).tap();
@@ -283,12 +284,17 @@ test('tap counts on the same assignment and directory',async({page})=>{
         }
         counts[name]=taps;
     }
+    if(!baseline){
+        await measure('fromLive',['#smart-capture']);
+        await expect(page.locator('#aw-editor textarea')).toBeFocused();
+        await page.locator('#academic-workspace .aw-close').tap();
+    }
     await measure('group',['[data-g="2"]']);
     await expect(page.locator('[data-g="2"]')).toHaveAttribute('aria-pressed','true');
     await measure('lectures',baseline?['[data-k="л"]']:['#schedule-filter','[data-k="л"]']);
     await expect(page.locator('[data-k="л"]')).toHaveAttribute('aria-pressed','true');
     await page.locator('[data-route=tasks]').tap();
-    await measure('newTask',[baseline?'.sw-action':'#task-create','.sw-picker [type=submit]']);
+    await measure('newTask',baseline?['.sw-action','.sw-picker [type=submit]']:['#task-create']);
     await expect(page.locator('.aw-form')).toBeVisible();
     await page.locator('.aw-cancel').tap();
     await page.locator('#academic-workspace .aw-close').tap();
@@ -301,4 +307,234 @@ test('tap counts on the same assignment and directory',async({page})=>{
         await page.locator('#academic-workspace .aw-close').tap();
     }
     console.log('Measured tap sequences',counts);
+});
+
+test.describe('Context and Capture',()=>{
+    test.skip(baseline,'Phase 2 scenarios');
+    const save='.aw-form-actions [type=submit]',text='#aw-editor textarea',close='#academic-workspace .aw-close';
+    const stored=page=>expect(page.locator('.aw-draft-status')).toHaveAttribute('data-state','saved');
+    const shoot=async(page,info,name)=>{
+        await checkWidth(page);
+        await page.screenshot({path:info.outputPath(name+'.png'),animations:'disabled'});
+    };
+    const changeTime=(page,time)=>page.clock.setFixedTime(new Date('2026-12-'+time+'+06:00'));
+    const restore=async page=>{
+        await page.locator('.aw-recovery summary').tap();
+        await page.locator('.aw-recovery button').first().tap();
+        await expect(page.locator(text)).toBeVisible();
+    };
+    test('live vs viewed day, room transfer, same room, window, midnight and weekend',async({page},info)=>{
+        await page.setViewportSize({width:320,height:568});
+        await start(page,'requiem',false);
+        await page.locator('[data-d="3"]').tap();
+        await expect(page.locator('#smart-name')).toContainText('Алгоритмы');
+        await expect(page.locator('#list .card').first()).toContainText('География');
+        await page.locator('[data-d="1"]').tap();
+        await changeTime(page,'21T13:50:00');
+        await expect(page.locator('#smart-kind')).toHaveText('Смена аудитории');
+        await expect(page.locator('#smart-room')).toHaveText('403 → 303');
+        await shoot(page,info,'transfer');
+        await changeTime(page,'23T15:10:00');
+        await expect(page.locator('#smart-state')).toHaveText('Свободное окно');
+        await expect(page.locator('#smart-time')).toHaveText('00:50:00');
+        await expect(page.locator('#list .gap')).toContainText('1 ч 10 мин');
+        await shoot(page,info,'window');
+        await page.locator('[data-route=tasks]').tap();
+        await expect(page.locator('.sw-window')).toContainText('50 мин');
+        await page.locator('[data-route=schedule]').tap();
+        await changeTime(page,'24T15:53:00');
+        await expect(page.locator('#smart-kind')).toHaveText('Продолжение');
+        await expect(page.locator('#smart-room')).toHaveText('ауд. 405');
+        await changeTime(page,'26T23:59:59');
+        await expect(page.locator('#smart-state')).toHaveText('День завершён');
+        await changeTime(page,'27T00:00:00');
+        await expect(page.locator('#smart-state')).toHaveText('Выходной');
+        await expect(page.locator('#smart-sub')).toContainText('28 дек');
+        await changeTime(page,'28T00:00:00');
+        await expect(page.locator('#smart-state')).toHaveText('До занятий');
+        await expect(page.locator('#dt')).toContainText('28 дек');
+    });
+
+    test('offline recovery of changed assignment, attachments and independent references',async({page,context},info)=>{
+        await start(page,'almighty',false,'2026-12-21T14:16:00+06:00');
+        await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+        await context.setOffline(true);
+        await page.locator('#smart-capture').tap();
+        await expect(page.locator(text)).toBeFocused();
+        await expect(page.locator('.aw-subject')).toHaveValue('A');
+        await page.locator(text).fill('Выучить сортировки');
+        await page.locator('.aw-deadline-day').nth(1).locator('input').check();
+        await page.locator('.aw-date select:visible').selectOption({index:1});
+        await page.locator('.aw-photo-input').setInputFiles('public/assets/icons/icon-192.png');
+        await expect(page.locator('.aw-photo-count')).toHaveText('1 / 4');
+        await page.locator('.aw-doc-input').setInputFiles({name:'offline.txt',mimeType:'text/plain',buffer:Buffer.from('test')});
+        await expect(page.locator('.aw-doc-count')).toHaveText('1 / 3');
+        await stored(page);
+        await page.reload();
+        await expect(page.locator('.aw-recovery')).toBeVisible();
+        await page.locator('[data-g="2"]').tap();
+        await restore(page);
+        await expect(page.locator(text)).toHaveValue('Выучить сортировки');
+        await expect(page.locator('.aw-photo-count')).toHaveText('1 / 4');
+        await expect(page.locator('.aw-draft-docs')).toContainText('offline.txt');
+        await expect(page.locator('[name=due]')).toHaveValue('saved-lesson');
+        await shoot(page,info,'resumed');
+        await page.locator(save).tap();
+        await expect(page.locator('.aw-source')).toContainText('14:00–14:50');
+        await expect(page.locator('.aw-linked-deadline')).toContainText('16:00–17:50');
+        await expect(page.locator('.aw-linked-deadline')).toContainText('28 декабря');
+        await shoot(page,info,'saved');
+        await page.locator(close).tap();
+        await page.reload();
+        await expect(page.locator('.aw-recovery')).toBeHidden();
+        expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toMatch(/offline\.txt|data:image\/jpeg/);
+        await page.locator('[data-route=settings]').tap();
+        await page.locator('[data-icon=backup]').tap();
+        const download=page.waitForEvent('download');
+        await page.locator('#premium-export').tap();
+        const path=info.outputPath('backup.json');
+        await (await download).saveAs(path);
+        const copy=JSON.parse(await readFile(path,'utf8'));
+        expect(copy.version).toBe(7);
+        const record=copy.personal.homework[0];
+        expect(record.sourceLesson).toMatchObject({date:'2026-12-21',group:1,start:14,end:14});
+        expect(record.dueLesson).toMatchObject({date:'2026-12-28',group:1,start:16,end:17});
+        expect(record.documents).toHaveLength(1);
+        expect(record.photos).toHaveLength(1);
+        await page.locator('#premium-file').setInputFiles(path);
+        await expect(page.locator('#bc-file')).toContainText('v7');
+        await page.locator('#bc-restore').tap();
+        await expect(page.locator('#bc-result')).toContainText('объединены');
+        await expect(page.locator('#bc-homework')).toHaveText('1');
+    });
+
+    test('break suggestions, note and material, changing subject clears provenance',async({page},info)=>{
+        await start(page,'transcendence',false,'2026-12-21T14:55:00+06:00');
+        await page.locator('#smart-capture').tap();
+        await expect(page.locator('.aw-origin')).toHaveCount(2);
+        await expect(page.locator('.aw-origin').first()).toContainText('Алгоритмы');
+        await page.locator('.aw-origin').last().tap();
+        await expect(page.locator('.aw-subject')).toHaveValue('G');
+        await page.locator('[data-capture=notes]').tap();
+        await page.locator(text).fill('Обсудить карту');
+        await stored(page);
+        await shoot(page,info,'choice');
+        await page.locator(save).tap();
+        await expect(page.locator('.aw-source')).toContainText('15:00–15:50');
+        await page.locator(close).tap();
+        await page.locator('#smart-capture').tap();
+        await page.locator('[data-capture=materials]').tap();
+        await page.locator('[name=materialTitle]').fill('Лекция');
+        await page.locator(text).fill('Конспект');
+        await stored(page);
+        page.once('dialog',d=>d.accept());
+        await page.locator(close).tap();
+        await restore(page);
+        await expect(page.locator('[name=materialTitle]')).toHaveValue('Лекция');
+        await page.locator(save).tap();
+        await expect(page.locator('.aw-source')).toContainText('14:00–14:50');
+        await page.locator(close).tap();
+        await page.locator('#smart-capture').tap();
+        await page.locator('.aw-subject').selectOption('IB');
+        await expect(page.locator('.aw-origin[aria-pressed=true]')).toHaveCount(0);
+        await page.locator(text).fill('Другой предмет');
+        await page.locator(save).tap();
+        await expect(page.locator('.aw-form')).toBeHidden();
+        await expect(page.locator('.aw-source')).toHaveCount(0);
+    });
+
+    test('explicit deletion and failed draft transactions',async({page})=>{
+        await start(page,'almighty',false);
+        await page.locator('#smart-capture').tap();
+        await page.locator(text).fill('Первый вариант');
+        await stored(page);
+        await page.evaluate(()=>{
+            const put=IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put=function(...args){
+                const request=put.apply(this,args);
+                if(this.transaction.db.name==='1a-drafts')this.transaction.abort();
+                return request;
+            };
+        });
+        await page.locator(text).fill('Второй вариант');
+        await expect(page.locator('.aw-draft-status')).toHaveAttribute('data-state','error');
+        page.once('dialog',d=>d.accept());
+        await page.locator(close).tap();
+        await page.reload();
+        await restore(page);
+        await expect(page.locator(text)).toHaveValue('Первый вариант');
+        page.once('dialog',d=>d.accept());
+        await page.locator('.aw-cancel').tap();
+        await expect(page.locator('.aw-form')).toBeHidden();
+        await page.reload();
+        await expect(page.locator('#smart-capture')).toBeEnabled();
+        await expect(page.locator('.aw-recovery')).toBeHidden();
+    });
+
+    test('old backup cancels a merged block, preserved due date and window',async({page})=>{
+        await start(page);
+        await page.locator('[data-route=settings]').tap();
+        await page.locator('[data-icon=backup]').tap();
+        const backup={version:6,settings:{},notes:{'2026-12-21|1-1-16-A':{status:'cancelled'}},attendance:{},
+            personal:{semester:'2026-2027-03',version:4,homework:[],notes:[],materials:[]}};
+        await page.locator('#premium-file').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+        await page.locator('#bc-restore').tap();
+        await expect(page.locator('#bc-result')).toContainText('объединены');
+        await page.locator('[data-route=schedule]').tap();
+        await changeTime(page,'21T16:15:00');
+        await expect(page.locator('#smart-state')).toHaveText('Свободное окно');
+        await expect(page.locator('#smart-time')).toHaveText('01:45:00');
+        await expect(page.locator('.card.is-cancelled')).toContainText('Пары нет');
+        await page.locator('.card.is-cancelled').tap();
+        await expect(page.locator('.aw-linked-deadline')).toContainText('21 декабря');
+        await page.locator('#academic-workspace .aw-content').getByText('Изменить').tap();
+        await expect(page.locator('[name=due]')).toHaveValue('saved-lesson');
+        await page.locator(text).fill('Оставить срок');
+        await page.locator(save).tap();
+        await expect(page.locator('.aw-linked-deadline')).toContainText('16:00');
+    });
+    test('a failed personal write keeps the draft until a confirmed retry',async({page})=>{
+        await start(page,'almighty',false);
+        await page.locator('#smart-capture').tap();
+        await page.locator(text).fill('Вложение');
+        await page.locator('.aw-doc-input').setInputFiles({name:'note.txt',mimeType:'text/plain',buffer:Buffer.from('data')});
+        await expect(page.locator('.aw-doc-count')).toHaveText('1 / 3');
+        await stored(page);
+        await page.evaluate(()=>{
+            const put=IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put=function(...args){
+                const request=put.apply(this,args);
+                if(this.transaction.db.name==='1a-personal')this.transaction.abort();
+                return request;
+            };
+        });
+        await page.locator(save).tap();
+        await expect(page.locator('#academic-workspace .aw-message')).toContainText('Не удалось сохранить');
+        await expect(page.locator(text)).toHaveValue('Вложение');
+        await page.reload();
+        await restore(page);
+        await expect(page.locator('.aw-draft-docs')).toContainText('note.txt');
+        await page.locator(save).tap();
+        await expect(page.locator('#academic-workspace .aw-content')).toContainText('Вложение');
+        await page.locator(close).tap();
+        await expect(page.locator('.aw-recovery')).toBeHidden();
+    });
+
+    test('recovery updates the original record, does not duplicate it',async({page})=>{
+        await start(page);
+        await page.locator('[data-route=tasks]').tap();
+        await page.locator('[data-task-action=open]').tap();
+        await page.locator('#academic-workspace .aw-content').getByText('Изменить').tap();
+        await page.locator(text).fill('Исправленный вариант');
+        await stored(page);
+        await page.reload();
+        await restore(page);
+        await expect(page.locator(text)).toHaveValue('Исправленный вариант');
+        await page.locator(save).tap();
+        await expect(page.locator('.aw-form')).toBeHidden();
+        await expect(page.locator('.aw-source')).toHaveCount(0);
+        await page.locator(close).tap();
+        await expect(page.locator('.ad-item')).toHaveCount(1);
+        await expect(page.locator('.ad-item')).toContainText('Исправленный вариант');
+    });
 });

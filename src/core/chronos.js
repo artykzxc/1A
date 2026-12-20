@@ -1,58 +1,48 @@
-import {localDate} from './lesson-deadlines.js';
-
-// Use the same local calendar and merged schedule as lesson deadlines.
-// A merged block contains individual 50-minute teaching slots separated by breaks.
-export function dayTimeline({date,group,blocks,calendar={},isCancelled=()=>false}) {
-    const day=new Date(date);day.setHours(0,0,0,0);
-    const iso=localDate(day), weekday=day.getDay();
-    if(!weekday||(calendar.start&&iso<calendar.start)||(calendar.end&&iso>calendar.end)||calendar.holidays?.includes(iso))return [];
-    const slots=[];
-    for(const item of blocks(group,weekday)){
-        if(isCancelled(group,day,item))continue;
-        for(let hour=item.b;hour<=item.e;hour++){
-            const start=new Date(day),end=new Date(day);start.setHours(hour,0,0,0);end.setHours(hour,50,0,0);
-            slots.push({item,start,end,date:iso,group,hour,room:item.roomsByHour?.[hour]??item.r.join(', '),blockStart:item.b,blockEnd:item.e,id:`${iso}|${group}|${item.s}|${item.k}|${hour}`});
-        }
-    }
-    return slots.sort((a,b)=>a.start-b.start);
-}
+import {academicDay,dayTimeline,localDate,calendarDays,intervals,freeWindow} from './academic-day.js';
+export {dayTimeline};
 // Bounded day cache. The caller invalidates it whenever schedule exceptions change.
 // Only the timeline is cached; countdowns and progress always use the current clock.
 export function createTimelineCache({blocks,calendar={},isCancelled=()=>false,maxEntries=48}) {
     const entries=new Map();
     const limit=Math.max(1,Math.min(96,Math.floor(maxEntries)||48));
+    function day(date,group){
+        const midnight=new Date(date);midnight.setHours(0,0,0,0);
+        const key=`${group}|${localDate(date)}|${midnight.getTimezoneOffset()}`;
+        if(entries.has(key))return entries.get(key);
+        const value=academicDay({date,group,blocks,calendar,isCancelled});
+        if(entries.size>=limit)entries.delete(entries.keys().next().value);
+        entries.set(key,value);return value;
+    }
     return {
-        get(date,group){
-            const midnight=new Date(date);midnight.setHours(0,0,0,0);
-            const key=`${group}|${localDate(date)}|${midnight.getTimezoneOffset()}`;
-            if(entries.has(key))return entries.get(key);
-            const slots=dayTimeline({date,group,blocks,calendar,isCancelled});
-            if(entries.size>=limit)entries.delete(entries.keys().next().value);
-            entries.set(key,slots);return slots;
-        },
+        day,get:(date,group)=>day(date,group).slots,
         invalidate(){entries.clear();},
         get size(){return entries.size;}
     };
 }
 const percent=(part,total)=>total>0?Math.max(0,Math.min(100,100*part/total)):0;
-export function chronosContext({now=new Date(),group,blocks,calendar={},isCancelled=()=>false,getTimeline=(date,gr)=>dayTimeline({date,group:gr,blocks,calendar,isCancelled})}){
+export function chronosContext({now=new Date(),group,blocks,calendar={},isCancelled=()=>false,dayGaps,getTimeline=(date,gr)=>dayTimeline({date,group:gr,blocks,calendar,isCancelled})}){
     const date=localDate(now),today=getTimeline(now,group);
     const done=today.filter(s=>s.end<=now).length;
     const current=today.find(s=>s.start<=now&&now<s.end)??null;
     const previous=today.filter(s=>s.end<=now).at(-1)??null;
-    let next=today.find(s=>s.start>now)??null;
-    // Bound searches just like upcomingLessons; don't imply an official term beyond known dates.
-    for(let offset=1;!next&&offset<42;offset++){
-        const d=new Date(now);d.setDate(d.getDate()+offset);
-        if(calendar.end&&localDate(d)>calendar.end)break;
-        next=getTimeline(d,group)[0]??null;
+    let nextDay=null;
+    for(const d of calendarDays(now,calendar,1)){
+        const first=getTimeline(d,group)[0];
+        if(first){nextDay=first;break;}
     }
-    const focus=current??next, sameDay=next?.date===date;
-    const mode=current?'live':sameDay?(previous?'break':'before'):today.length?'finished':now.getDay()===0?'weekend':next?'rest':'empty';
+    const next=today.find(s=>s.start>now)??nextDay,focus=current??next;
+    const gaps=dayGaps??intervals(today),gap=gaps.find(g=>g.start<=now&&now<g.end)??null;
+    const mode=current?'live':gap?gap.kind:next?.date===date?'before':today.length?'finished':now.getDay()===0?'weekend':next?'rest':'empty';
+    const from=current??gap?.previous;
+    const transition=from&&next?.date===date?{
+        from:from.room,to:next.room,continuation:from.item===next.item,
+        change:!!from.room&&!!next.room&&from.room!==next.room
+    }:null;
     const target=current?.end??next?.start??null;
     const seconds=target?Math.max(0,Math.ceil((target-now)/1000)):null;
     const slotProgress=current?percent(now-current.start,current.end-current.start):0;
-    return {date,group,mode,today,done,total:today.length,current,next,previous,focus,seconds,slotProgress,dayProgress:percent(done,today.length),remainingMinutes:today.reduce((n,s)=>n+Math.max(0,Math.ceil((s.end-Math.max(+now,+s.start))/60000)),0)};
+    return {date,group,mode,nextDay,gap,gaps,window:freeWindow(gaps,now),transition,
+        currentRoom:current?.room??null,nextRoom:next?.room??null,today,done,total:today.length,current,next,previous,focus,seconds,slotProgress,dayProgress:percent(done,today.length),remainingMinutes:today.reduce((n,s)=>n+Math.max(0,Math.ceil((s.end-Math.max(+now,+s.start))/60000)),0)};
 }
 export function formatCountdown(seconds){
     if(seconds===null)return '—';
@@ -65,13 +55,14 @@ export function blockRoomLabel(item){
     if(!item.roomsByHour || item.r.length<2)return item.r.join(', ');
     return Object.entries(item.roomsByHour).map(([hour,room])=>`${hour}:00 — ${room}`).join(' · ');
 }
-export function blockCardState(item,date,now=new Date()){
+export function blockCardState(item,date,now=new Date(),slots=dayTimeline({date,group:1,blocks:()=>[item]})){
     const inactive={state:'',leftMins:0,waitMins:0,nextHour:item.b};
-    const end=new Date(date);end.setHours(item.e,50,0,0);
-    if(localDate(date)!==localDate(now))return {...inactive,state:end<=now?'past':''};
-    const minute=now.getHours()*60+now.getMinutes(),start=item.b*60,finish=item.e*60+50;
-    if(minute>=finish)return {...inactive,state:'past'};
-    if(minute<start)return {...inactive,state:'upcoming',waitMins:start-minute};
-    if(now.getMinutes()>=50)return {...inactive,state:'upcoming',nextHour:now.getHours()+1,waitMins:60-now.getMinutes()};
-    return {...inactive,state:'live',leftMins:finish-minute};
+    const block=slots.filter(s=>s.item===item);
+    const last=block.at(-1);
+    if(!last)return inactive;
+    if(last.end<=now)return {...inactive,state:'past'};
+    if(localDate(date)!==localDate(now))return inactive;
+    const slot=block.find(s=>now<s.end);
+    if(slot.start>now)return {...inactive,state:'upcoming',nextHour:slot.hour,waitMins:Math.ceil((slot.start-now)/60000)};
+    return {...inactive,state:'live',leftMins:Math.ceil((last.end-now)/60000),progress:percent(now-block[0].start,last.end-block[0].start)};
 }

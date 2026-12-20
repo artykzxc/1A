@@ -1,3 +1,4 @@
+import {plannedBlocks} from './academic-day.js';
 import {localDate,lessonKinds,lessonTime} from './lesson-deadlines.js';
 
 const PALETTES={
@@ -9,8 +10,8 @@ const dateLabel=date=>date.toLocaleDateString('ru-RU',{weekday:'long',day:'numer
 // Explicit public projection: no personal tasks, notes, attendance or attachments.
 export function scheduleSnapshot({group,dates,blocks,subjects,teachers,calendar={},isCancelled=()=>false,updated='',theme='almighty'}){
  if(![1,2].includes(group)||!Array.isArray(dates)||!dates.length||dates.length>6)throw new Error('Неверный период расписания');
- const days=dates.map(date=>{const iso=localDate(date),weekday=date.getDay(),off=!weekday||(calendar.start&&iso<calendar.start)||(calendar.end&&iso>calendar.end)||calendar.holidays?.includes(iso);
- const lessons=off?[]:[...blocks(group,weekday)].sort((a,b)=>a.b-b.b).map(it=>({time:lessonTime({start:it.b,end:it.e}),subject:subjects[it.s]??it.s,kind:it.k,kindLabel:lessonKinds[it.k]??'занятие',teacher:teachers[it.t]??'',room:it.r.join(', '),cancelled:!!isCancelled(group,date,it)}));
+ const days=dates.map(date=>{const iso=localDate(date);
+ const lessons=plannedBlocks(date,group,blocks,calendar).map(it=>({time:lessonTime({start:it.b,end:it.e}),subject:subjects[it.s]??it.s,kind:it.k,kindLabel:lessonKinds[it.k]??'занятие',teacher:teachers[it.t]??'',room:it.r.join(', '),cancelled:!!isCancelled(group,date,it)}));
  return {date:iso,label:dateLabel(date),lessons};});
  return {group,theme:Object.hasOwn(PALETTES,theme)?theme:'almighty',updated:String(updated),days};
 }

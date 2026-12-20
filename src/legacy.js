@@ -1,12 +1,14 @@
 import {icon} from './ui/icons.js';
 import {createAppShell} from './core/app-shell.js';
-import {MAX_BACKUP_BYTES,parseBackup,summarizePersonal,backupFilename,formatBackupBytes} from './core/backup.js';
+import {BACKUP_VERSION,MAX_BACKUP_BYTES,parseBackup,summarizePersonal,backupFilename,formatBackupBytes} from './core/backup.js';
 import {createScheduleShare} from './sharing/schedule-share.js';
 import {scheduleSnapshot} from './core/schedule-sharing.js';
 import {createSmartWidgets} from './widgets/smart-widgets.js';
-import {chronosContext, formatCountdown, createTimelineCache, blockCardState, blockRoomLabel} from './core/chronos.js';
+import {blockRoomLabel} from './core/chronos.js';
+import {createAcademicContext} from './core/academic-context.js';
+import {createSmartPanel} from './ui/smart-panel.js';
 import {createAcademicDashboard} from './dashboard/academic-dashboard.js';
-import {upcomingLessons, lessonTarget, lessonTargetId} from './core/lesson-deadlines.js';
+import {lessonTargetId} from './core/lesson-deadlines.js';
 import { createWorkspace, homeworkSummary } from "./workspace/workspace.js";
 import { initSoundStudio } from "./engines/sound-studio.js";
 import './engines/atmosphere.js';
@@ -42,14 +44,17 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         function paintSubjectStats(){
             const out=document.getElementById('ss-rows'); if(!out)return;
             const now=new Date(), counts=new Map(); let total=0,done=0,cancelled=0;
-            for(let d=1;d<=6;d++) for(const it of blocks(g,d,'all','')){
-                const a=counts.get(it.s)||{n:0,l:0,s:0,y:0,done:0,cancelled:0};
-                const off=lessonNotes[makeLessonKey(g,d,it)]?.status==='cancelled';
-                for(let h=it.b;h<=it.e;h++){
-                    a.n++;total++;if(it.k==='л')a.l++;else if(it.k==='с')a.s++;else a.y++;
-                    const end=dateOfDay(d);end.setHours(h,50,0,0);
-                    if(off){a.cancelled++;cancelled++;}else if(now>=end){a.done++;done++;}
-                } counts.set(it.s,a);
+            for(let d=1;d<=6;d++){
+                const view=context.view(dateOfDay(d),now);
+                for(const {item:it,cancelled:off} of view.cards){
+                    const a=counts.get(it.s)||{n:0,l:0,s:0,y:0,done:0,cancelled:0};
+                    const n=it.e-it.b+1;
+                    a.n+=n;total+=n;
+                    if(it.k==='л')a.l+=n;else if(it.k==='с')a.s+=n;else a.y+=n;
+                    if(off){a.cancelled+=n;cancelled+=n;}
+                    counts.set(it.s,a);
+                }
+                for(const slot of view.slots)if(slot.end<=now){counts.get(slot.item.s).done++;done++;}
             }
             const signature=JSON.stringify([g,weekId(),[...counts]]);if(signature===subjectStatsSignature)return;
             subjectStatsSignature=signature;
@@ -68,7 +73,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         let kindFilter = "all";
         let query = "";
-        let openLessonKey = null;
 
         /* 0 = воскресенье: пар нет, «сегодня» и «сейчас» не подсвечиваем */
         function getTodayIndex() {
@@ -121,12 +125,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         let themeMode = "almighty";
         let lessonNotes = {};
         let attendedLessons = {};
-
-        function lessonDateKey(gr,date,it){const m=new Date(date);m.setDate(m.getDate()-(m.getDay()+6)%7);return `${m.getFullYear()}-${m.getMonth()+1}-${m.getDate()}|${gr}-${date.getDay()}-${it.b}-${it.s}`;}
-
-        function makeLessonKey(gr, d, item) {
-            return `${weekId()}|${gr}-${d}-${item.b}-${item.s}`;
-        }
 
         function loadNotes() {
             try {
@@ -194,58 +192,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         document.addEventListener('visibilitychange',refreshPersonal);
         applyTheme(themeMode);
 
-        const weeklyBlockCache = new Map();
-        function blocks(gr, d, filter, searchText) {
-            const cacheKey = filter === "all" && !searchText.trim() ? `${gr}:${d}` : null;
-            if (cacheKey && weeklyBlockCache.has(cacheKey)) return weeklyBlockCache.get(cacheKey);
-            const q = searchText.trim().toLowerCase();
-            const filtered = E
-                .filter((item) => {
-                    const matchDayAndGroup = item.d === d && (item.g === 0 || item.g === gr);
-                    const matchKind = filter === "all" || item.k === filter;
-                    if (!matchDayAndGroup || !matchKind) {
-                        return false;
-                    }
-                    if (!q) {
-                        return true;
-                    }
-                    const subj = (S[item.s] || "").toLowerCase();
-                    const teacher = (T[item.t] || "").toLowerCase();
-                    const room = (item.r || "").toLowerCase();
-                    const kindName = (K[item.k] || "").toLowerCase();
-                    return subj.includes(q) || teacher.includes(q) || room.includes(q) || kindName.includes(q);
-                })
-                .sort((a, b) => a.h - b.h);
-
-            const out = [];
-            for (const item of filtered) {
-                const last = out[out.length - 1];
-                if (last && last.s === item.s && last.k === item.k && last.t === item.t && last.e + 1 === item.h) {
-                    last.e = item.h;
-                    last.roomsByHour[item.h] = item.r;
-                    if (!last.r.includes(item.r)) {
-                        last.r.push(item.r);
-                    }
-                } else {
-                    out.push({
-                        s: item.s,
-                        k: item.k,
-                        t: item.t,
-                        b: item.h,
-                        e: item.h,
-                        r: [item.r],
-                        roomsByHour: {[item.h]:item.r}
-                    });
-                }
-            }
-            if (cacheKey) weeklyBlockCache.set(cacheKey, out);
-            return out;
-        }
+        const context=createAcademicContext({
+            rows:E,calendar:activeSemester.calendar,group:()=>g,exception:key=>lessonNotes[key]
+        });
 
         function subjectInfo(code) {
             if (!Object.hasOwn(S,code)) return null;
             const lessons=[]; let slots=0; const teachers=new Set();
-            for(let d=1;d<=6;d++) for(const item of blocks(g,d,'all','')) if(item.s===code){
+            for(let d=1;d<=6;d++) for(const item of context.blocks(g,d)) if(item.s===code){
                 slots+=item.e-item.b+1; teachers.add(T[item.t]);
                 lessons.push({day:DN[d],time:`${item.b}:00–${item.e}:50`,kind:K[item.k],rooms:item.r.join(', ')});
             }
@@ -264,11 +218,15 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 badge.hidden=!counts.open; badge.textContent=counts.overdue?`ДЗ: ${counts.open} · просрочено ${counts.overdue}`:`ДЗ: ${counts.open}`;badge.dataset.overdue=String(counts.overdue>0);
             }
         }
-        const workspace=createWorkspace({store:personal,ready:personalReady,getSubject:subjectInfo,getUpcoming:subject=>upcomingLessons({subject,group:g,limit:Infinity,maxDays:4,blocks:(gr,d)=>blocks(gr,d,'all',''),calendar:activeSemester.calendar,isCancelled:(gr,date,item)=>lessonNotes[lessonDateKey(gr,date,item)]?.status==='cancelled'}),onChange:paintHomeworkBadges,sound:name=>sfx(name)});
+        const workspace=createWorkspace({
+            store:personal,ready:personalReady,semester:activeSemester.id,subjects:S,getSubject:subjectInfo,
+            getUpcoming:code=>context.subject(code).upcoming,getCapture:()=>context.capture(),
+            onChange:paintHomeworkBadges,sound:name=>sfx(name)
+        });
         const dashboard=createAcademicDashboard({store:personal,ready:personalReady,subjects:S,navigate:route=>navigation.go(route),openSubject:(code,source,id)=>workspace.open(code,source,id),sound:name=>sfx(name)});
-        const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,subjects:S,getGroupSubjects:()=>Object.keys(S).filter(code=>subjectInfo(code).slots>0),openComposer:(code,source,tab,photo)=>workspace.open(code,source,null,{tab,compose:true,photo}),sound:name=>sfx(name)});
-        const scheduleShare=createScheduleShare({getSnapshot:period=>scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:(gr,d)=>blocks(gr,d,'all',''),subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:(gr,date,it)=>lessonNotes[lessonDateKey(gr,date,it)]?.status==='cancelled',updated:activeSemester.updated,theme:themeMode})});
-        const personalPanelOpen=()=>workspace.isOpen||dashboard.isOpen||widgets.isOpen||scheduleShare.isOpen;
+        const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo)});
+        const scheduleShare=createScheduleShare({getSnapshot:period=>scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
+        const personalPanelOpen=()=>workspace.isOpen||dashboard.isOpen||scheduleShare.isOpen;
         document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)workspace.open(trigger.dataset.workspaceSubject,trigger);});
         document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();workspace.open(trigger.dataset.workspaceSubject,trigger);}});
 
@@ -279,10 +237,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             const h = Math.floor(mins / 60);
             const m = mins % 60;
             return m ? `через ${h} ч ${m} мин` : `через ${h} ч`;
-        }
-
-        function getCardState(item, currentDay) {
-            return blockCardState(item,dateOfDay(currentDay));
         }
 
         function escapeHtml(str) {
@@ -302,50 +256,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             return "";
         }
 
-        function updateSummaryOnly(list) {
-            const summaryEl = document.getElementById("summary");
-            const footerDoneEl = document.getElementById("footer-done");
-            if (!summaryEl) return;
-
-            let liveBlock = null;
-            let nextBlock = null;
-            let attendedCount = 0;
-
-            for (const item of list) {
-                const key = makeLessonKey(g, day, item);
-                if (lessonNotes[key]?.status !== "cancelled" && getCardState(item, day).state === "past") {
-                    attendedCount++;
-                }
-                const isCancelled = lessonNotes[key]?.status === "cancelled";
-                if (isCancelled) continue;
-                const st = getCardState(item, day);
-                if (st.state === "live" && !liveBlock) {
-                    liveBlock = { item, info: st };
-                } else if (st.state === "upcoming" && !nextBlock) {
-                    nextBlock = { item, info: st };
-                }
-            }
-
-            const donePart = attendedCount ? ` · пройдено ${attendedCount}/${list.length}` : "";
-            summaryEl.className = "day-summary";
-            if (liveBlock) {
-                summaryEl.classList.add("is-live");
-                summaryEl.textContent = `Сейчас · осталось ${liveBlock.info.leftMins} мин${donePart}`;
-            } else if (nextBlock) {
-                summaryEl.classList.add("is-next");
-                summaryEl.textContent = `Далее в ${nextBlock.info.nextHour}:00 · ${formatWait(nextBlock.info.waitMins)}${donePart}`;
-            } else if (list.length && day === getTodayIndex() && list.every((it) => getCardState(it, day).state === "past")) {
-                const tmr = day < 6 ? blocks(g, day + 1, "all", "") : [];
-                summaryEl.textContent = tmr.length
-                    ? `Пары закончились · завтра с ${tmr[0].b}:00${donePart}`
-                    : `Пары закончились${donePart}`;
-            } else {
-                summaryEl.textContent = list.length ? `Блоков: ${list.length}${donePart}` : "";
-            }
-
-            if (footerDoneEl) {
-                footerDoneEl.textContent = `Пройдено за день: ${attendedCount} из ${list.length}`;
-            }
+        function updateSummary(view) {
+            const summary=document.getElementById('summary');
+            const live=view.cards.find(c=>c.state==='live');
+            const next=view.cards.find(c=>c.state==='upcoming');
+            summary.className='day-summary'+(live?' is-live':next?' is-next':'');
+            summary.textContent=live?`До конца блока · ${live.leftMins} мин`:
+                next?`Далее в ${next.nextHour}:00 · ${formatWait(next.waitMins)}`:
+                view.total?`Пройдено блоков · ${view.done}/${view.total}`:'';
         }
 
         function updateDayButtons(activeToday) {
@@ -360,7 +278,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     btn.textContent = DS[i];
                     btn.addEventListener("click", () => {
                         day = i;
-                        openLessonKey = null;
                         render();
                     });
                     daysEl.appendChild(btn);
@@ -413,8 +330,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 dtEl.innerHTML = `${DN[day]}<span class="dt-date">${dd.getDate()} ${MONTHS[dd.getMonth()]}</span>${dayTag}`;
             }
 
-            const list = blocks(g, day, kindFilter, query);
-            updateSummaryOnly(list);
+            const view=context.view(dateOfDay(day));
+            const search=query.trim().toLowerCase();
+            const list=view.cards.filter(({item})=>
+                (kindFilter==='all'||item.k===kindFilter)&&
+                (!search||[S[item.s],T[item.t],K[item.k],...item.r].some(value=>value.toLowerCase().includes(search))));
+            updateSummary(view);
 
             const container = document.getElementById("list");
             if (!list.length) {
@@ -439,22 +360,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
             let nextMarked = false;
             let html = "";
-            list.forEach((item, idx) => {
-                if (idx > 0 && kindFilter === "all" && !query.trim()) {
-                    const gapMinutes = (item.b - list[idx - 1].e) * 60 - 50;
-                    if (gapMinutes >= 20) {
-                        const hours=Math.floor(gapMinutes/60),mins=gapMinutes%60;
-                        html += `<div class="gap">окно, ${hours?hours+' ч ':''}${mins?mins+' мин':''}</div>`;
-                    }
+            list.forEach(({item,key,target,gap,cancelled:isCancelled,state,leftMins,waitMins,progress}) => {
+                if (gap && kindFilter === "all" && !query.trim()) {
+                    const hours=Math.floor(gap.duration/60),mins=gap.duration%60;
+                    html += `<div class="gap">окно, ${hours?hours+' ч ':''}${mins?mins+' мин':''}</div>`;
                 }
-
-                const key = makeLessonKey(g, day, item);
-                const isDone = lessonNotes[key]?.status !== "cancelled" && getCardState(item, day).state === "past";
-                const noteData = lessonNotes[key] || { status: "ok", hw: "" };
-                const isCancelled = noteData.status === "cancelled";
-                const hasNoteData = isCancelled || Boolean(noteData.hw && noteData.hw.trim());
-
-                const { state, leftMins, waitMins } = getCardState(item, day);
+                const isDone=state==='past';
                 let extraClass = isDone ? " is-attended" : "";
                 let badgeHtml = "";
                 let progressHtml = "";
@@ -468,8 +379,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     if (state === "live") {
                         extraClass += " is-live";
                         badgeHtml += `<span class="tag-live">${item.e>item.b?"Блок":"Идёт"} · ещё ${leftMins} мин</span>`;
-                        const totalMins = (item.e - item.b) * 60 + 50;
-                        const pct = Math.min(100, Math.max(0, Math.round((totalMins - leftMins) / totalMins * 100)));
+                        const pct = Math.round(progress);
                         progressHtml = `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
                     } else if (state === "past") {
                         extraClass += " is-past";
@@ -480,7 +390,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 }
 
                 html += `
-                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(lessonTargetId(lessonTarget(dateOfDay(day),g,item)))}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину">
+                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(target)}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину">
                         <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small></div>
                         <div>
                             <div class="n">${S[item.s]}</div>
@@ -498,17 +408,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 `;
             });
 
-            let attendedCount = 0;
-            for (const item of list) {
-                if (lessonNotes[makeLessonKey(g, day, item)]?.status !== "cancelled" && getCardState(item, day).state === "past") attendedCount++;
-            }
-
             html += `
                 <button type="button" class="share-btn" id="share-btn">Поделиться расписанием</button>
                 <div class="foot-hint">Стрелки ← / → переключают день · 1–6 выбор дня · T сегодня · / поиск</div>
                 <div class="foot-hint touch-only">Свайп ← / → меняет день · тап по дате возвращает на сегодня</div>
                 <footer class="app-footer">
-                    <span id="footer-done">Пройдено за день: ${attendedCount} из ${list.length}</span>
+                    <span id="footer-done">Пройдено за день: ${view.done} из ${view.total}</span>
                     <span>Обновлено: ${activeSemester.updated}</span>
                 </footer>
             `;
@@ -524,7 +429,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 const changed = g !== +btn.dataset.g;
                 g = +btn.dataset.g;
                 if (changed) { resetContext(); feedback('group', btn); }
-                openLessonKey = null;
                 try {
                     storage.setItem("pi-group", String(g));
                 } catch (_) {}
@@ -560,11 +464,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             }
             if (event.key === "ArrowLeft") {
                 day = day > 1 ? day - 1 : 6;
-                openLessonKey = null;
                 render();
             } else if (event.key === "ArrowRight") {
                 day = day < 6 ? day + 1 : 1;
-                openLessonKey = null;
                 render();
             }
         });
@@ -787,18 +689,11 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         });
 
         let stampDay = new Date().toDateString();
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState !== "visible" || personalPanelOpen()) return;
-            const ds = new Date().toDateString();
-            if (ds !== stampDay) {
-                stampDay = ds;
-                const t = getTodayIndex();
-                day = t === 0 ? 1 : t;
-                openLessonKey = null;
-            }
-            const tag = document.activeElement ? document.activeElement.tagName : "";
-            if (tag !== "TEXTAREA" && tag !== "SELECT" && openLessonKey === null) render();
-        });
+        function syncDay(now){
+            if(now.toDateString()===stampDay)return;
+            stampDay=now.toDateString();
+            day=now.getDay()||1;
+        }
 
         /* ===== Механика v5: двойной тап, «на сегодня», автопрокрутка, клавиши ===== */
         function focusCurrent() {
@@ -877,47 +772,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  $('premium-theme').addEventListener('change',e=>{applyTheme(e.target.value);write('pi-theme',themeMode);sfx('theme')});
  $('theme-btn').addEventListener('click',()=>{$('premium-theme').value=themeMode});
 
- const smartEls=Object.fromEntries(['label','time','name','sub','room','following-room','progress','detail','kind','state','day-count','day-progress','following','following-name','following-time','open','remaining','track'].map(k=>[k,$('smart-'+k)]));
- const put=(el,value)=>{if(el.textContent!==value)el.textContent=value};
- const clock=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
- const timeline=createTimelineCache({blocks:(gr,d)=>blocks(gr,d,'all',''),calendar:activeSemester.calendar,isCancelled:(gr,date,it)=>lessonNotes[lessonDateKey(gr,date,it)]?.status==='cancelled'});
- const smartContext=now=>chronosContext({now,group:g,calendar:activeSemester.calendar,getTimeline:timeline.get});
- const slotLabel=slot=>slot.start.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})+' · '+clock(slot.start)+'–'+clock(slot.end);
- const states={live:'Сейчас',break:'Перемена',before:'Скоро начало',finished:'День завершён',weekend:'Выходной',rest:'Свободный день',empty:'Нет занятий'};
- const labels={live:'до конца часа',break:'до начала',before:'до начала',finished:'до следующего дня',weekend:'до начала',rest:'до начала',empty:'Нет ближайших занятий'};
- function setProgress(track,fill,value){const v=String(Math.round(value));if(track.getAttribute('aria-valuenow')!==v)track.setAttribute('aria-valuenow',v);const width=value.toFixed(2)+'%';if(fill.style.width!==width)fill.style.width=width;}
- function smart(){if(document.hidden)return;const now=new Date(),ctx=smartContext(now),{focus,current,next,mode,done,total}=ctx;
-  const event=observeContext({group:g,date:now.toDateString(),time:now.getTime(),mode,done,total,lesson:current?.id??null});
-  if(event)feedback(event,$('smart-panel'));
-  if(navigation.route==='tasks'){widgets.refresh(ctx,now);return;}
-  if(navigation.route!=='schedule')return;
-  const panel=$('smart-panel');if(panel.dataset.state!==mode)panel.dataset.state=mode;
-  put(smartEls.state,states[mode]);put(smartEls.label,focus?labels[mode]:'Нет ближайших занятий');put(smartEls.time,formatCountdown(ctx.seconds));
-  smartEls.track.hidden=!current;
-  setProgress(smartEls.track,smartEls.progress,ctx.slotProgress);
-  if(focus){
-   const item=focus.item;panel.dataset.kind=item.k;
-   put(smartEls.kind,K[item.k]);put(smartEls.name,S[item.s]);
-   const slot=slotLabel(focus);
-   put(smartEls.sub,slot);
-   put(smartEls.room,'ауд. '+focus.room);
-   const label=S[item.s]+' · '+slot+' · ауд. '+focus.room+' · открыть дисциплину';
-   if(smartEls.open.getAttribute('aria-label')!==label)smartEls.open.setAttribute('aria-label',label);
-   smartEls.open.hidden=false;smartEls.open.dataset.workspaceSubject=item.s;
-  }else{delete panel.dataset.kind;put(smartEls.name,'');put(smartEls.sub,'');put(smartEls.kind,'');smartEls.open.hidden=true;delete smartEls.open.dataset.workspaceSubject;}
-  const showFollowing=!!current&&!!next;smartEls.following.hidden=!showFollowing;
-  if(showFollowing){
-   const continuation = current.item===next.item;
-   const when = next.date===ctx.date ? clock(next.start) : slotLabel(next);
-   put(smartEls['following-time'],'Далее · '+when);
-   const kind = {'л':'лекции','с':'семинара','я':'занятия'}[next.item.k];
-   put(smartEls['following-name'],continuation?'Продолжение '+kind:S[next.item.s]+' · '+K[next.item.k]);
-   put(smartEls['following-room'],continuation && current.room!==next.room ? current.room+' → '+next.room : 'ауд. '+next.room);
-  }
-  smartEls['day-count'].closest('.smart-day').hidden=!total;
-  put(smartEls['day-count'],`${done}/${total}`);put(smartEls.detail,total?'Учебные слоты сегодня':'Сегодня нет активных занятий');
-  const minutes=ctx.remainingMinutes;put(smartEls.remaining,minutes?`Осталось ${Math.floor(minutes/60)?Math.floor(minutes/60)+' ч ':''}${minutes%60} мин занятий`:'Нет оставшихся занятий');
-  setProgress($('smart-day-track'),smartEls['day-progress'],ctx.dayProgress);
+ const panel=createSmartPanel({subjects:S,kinds:K,workspace,personal,ready:personalReady});
+ function smart(now=new Date()){
+  if(document.hidden)return;
+  const ctx=context.live(now);
+  const event=observeContext({...ctx,time:+now,lesson:ctx.current?.id??null});
+  if(navigation.route==='tasks')widgets.refresh(ctx);
+  if(navigation.route==='schedule')panel.paint(ctx);
+  if(event&&!personalPanelOpen())feedback(event,panel.target(ctx));
  }
  document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{smart()}));
  const bc={preview:$('bc-preview'),file:$('bc-file'),counts:$('bc-counts'),warning:$('bc-warning'),settings:$('bc-settings'),error:$('bc-error'),result:$('bc-result'),restore:$('bc-restore'),cancel:$('bc-cancel'),input:$('premium-file'),choose:$('premium-import'),export:$('premium-export')};
@@ -938,7 +800,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(backupBusy)return;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.refresh();
    if(personal.status==='recovery'&&!confirm('Хранилище требует восстановления. Экспорт содержит только доступные записи. Продолжить?'))return;
-   const date=new Date(),data={version:6,semester:activeSemester.id,createdAt:date.toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:personal.snapshot()};
+   const date=new Date(),data={version:BACKUP_VERSION,semester:activeSemester.id,createdAt:date.toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:personal.snapshot()};
    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});if(blob.size>MAX_BACKUP_BYTES)throw Error('Копия превышает допустимый размер импорта');
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=backupFilename(date);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    write('pi-backup-request',date.toISOString());paintBackup();bc.result.textContent='Запрошено скачивание ('+formatBackupBytes(blob.size)+'). Проверьте файл в загрузках и храните его отдельно.';
@@ -961,7 +823,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  bc.restore.addEventListener('click',async ()=>{
   if(!pendingBackup||backupBusy)return;const v=pendingBackup,restoreSettings=bc.settings.checked;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;personal.previewRestore(v.personal,v.notes);await personal.restoreBackup(v.personal,v.notes);
-   lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();timeline.invalidate();
+   lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();context.invalidate();
    if(restoreSettings&&v.settings){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;contextSound.checked=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}
    render();resetContext();smart();feedback('restore',bc.choose);document.dispatchEvent(new Event('student-settings-restored'));clearBackup();paintBackup();
    bc.result.textContent=storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные объединены.':'Данные объединены, но часть изменений может быть доступна только в текущем сеансе. Сделайте экспорт.';
@@ -972,7 +834,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  function refreshSchedule(now){
   if(navigation.route!=='schedule')return;
   const sig=[weekId(),g,day,Math.floor(now.getTime()/60000)].join("|");
-  if(!personalPanelOpen() && sig!==cardStateSignature && openLessonKey===null && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){
+  if(!personalPanelOpen() && sig!==cardStateSignature && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){
    cardStateSignature=sig;render();
   }
  }
@@ -985,7 +847,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  function stopTick(){clearTimeout(timerId);timerId=0;}
  function tick(){
   stopTick();if(document.hidden||suspended)return;
-  smart();refreshVisible(new Date());
+  const now=new Date();syncDay(now);smart(now);refreshVisible(now);
   timerId=setTimeout(tick,Math.max(50,1000-Date.now()%1000));
  }
  document.addEventListener('1a:screenchange',event=>{

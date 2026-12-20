@@ -1,7 +1,7 @@
 // Personal Storage 1.0 — independent of the schedule and theme engines.
 import {validatePhotos} from './photos.js';
 import {validateDocuments} from './documents.js';
-const VERSION = 4;
+export const PERSONAL_VERSION = 5;
 const MAX_BYTES = 24_000_000;
 const TYPES = ['homework', 'notes', 'materials'];
 const copy = value => JSON.parse(JSON.stringify(value));
@@ -28,26 +28,32 @@ const text = (value, max, required = false) => {
 
 export function createPersonalStore({ semester, subjects, primary, mirror, withLock = task => task(), now = () => new Date(), id = () => globalThis.crypto.randomUUID?.() ?? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('') }) {
     const known = new Set(subjects);
-    const empty = () => ({ version: VERSION, semester, homework: [], notes: [], materials: [] });
+    const empty = () => ({ version: PERSONAL_VERSION, semester, homework: [], notes: [], materials: [] });
     let data = empty(), state = 'loading', queue = Promise.resolve(), blocked = false;
     const listeners = new Set();
     const emit = () => { for (const fn of listeners) { try { fn(state); } catch (error) { console.error(error); } } };
     const setState = value => { state = value; emit(); };
+    // Source is always a single teaching slot. The independent due reference may
+    // span the entire merged lesson. Neither depends on today's timetable.
+    function reference(t,raw,source=false) {
+        if (!record(t) || t.subject !== raw.subject || !validDate(t.date) || ![1,2].includes(t.group) ||
+            !['л','с','я'].includes(t.kind) || !Number.isInteger(t.start) || !Number.isInteger(t.end) ||
+            t.start < 0 || t.end > 23 || t.end < t.start || raw.deleted ||
+            (source ? t.start !== t.end : t.date !== raw.dueDate)) fail('Некорректная привязка к занятию');
+        return {date:t.date,group:t.group,subject:t.subject,start:t.start,end:t.end,kind:t.kind};
+    }
     const validateItem = (type, raw) => {
         if (!record(raw) || typeof raw.id !== 'string' || !raw.id || raw.id.length > 256 || !known.has(raw.subject) || !validTime(raw.createdAt) || !validTime(raw.updatedAt) || raw.updatedAt < raw.createdAt || typeof raw.deleted !== 'boolean') fail('Некорректная персональная запись');
         const photos = raw.deleted ? [] : validatePhotos(raw.photos);
         const documents = raw.deleted ? [] : validateDocuments(raw.documents);
         const common = { id: raw.id, subject: raw.subject, createdAt: raw.createdAt, updatedAt: raw.updatedAt, deleted: raw.deleted, ...(photos.length ? {photos} : {}), ...(documents.length ? {documents} : {}) };
+        if (raw.sourceLesson != null) common.sourceLesson = reference(raw.sourceLesson,raw,true);
         if (type === 'homework') {
             if (raw.dueDate !== null && !validDate(raw.dueDate)) fail('Некорректный срок');
             if (typeof raw.done !== 'boolean') fail('Некорректный статус');
             const result = { ...common, title: text(raw.title, 10000, !raw.deleted && !photos.length && !documents.length), dueDate: raw.dueDate, done: raw.done };
             // Optional additive field: older documents with date-only deadlines remain valid.
-            if (raw.dueLesson != null) {
-                const t = raw.dueLesson;
-                if (!record(t) || t.subject !== raw.subject || t.date !== raw.dueDate || !validDate(t.date) || ![1,2].includes(t.group) || !['л','с','я'].includes(t.kind) || !Number.isInteger(t.start) || !Number.isInteger(t.end) || t.start < 0 || t.end > 23 || t.end < t.start || raw.deleted) fail('Некорректная привязка к занятию');
-                result.dueLesson = {date:t.date,group:t.group,subject:t.subject,start:t.start,end:t.end,kind:t.kind};
-            }
+            if (raw.dueLesson != null) result.dueLesson = reference(raw.dueLesson,raw);
             return result;
         }
         if (type === 'materials') {
@@ -60,14 +66,15 @@ export function createPersonalStore({ semester, subjects, primary, mirror, withL
         return { ...common, body: text(raw.body, 10000, !raw.deleted && !photos.length && !documents.length) };
     };
     function validate(raw) {
-        if (!record(raw) || ![1, 2, 3, VERSION].includes(raw.version) || raw.semester !== semester) fail('Неподдерживаемый формат персональных данных');
+        if (!record(raw) || ![1, 2, 3, 4, PERSONAL_VERSION].includes(raw.version) || raw.semester !== semester) fail('Неподдерживаемый формат персональных данных');
         const result = empty();
         for (const type of TYPES) {
             if (type === 'materials' && raw.version < 3 && raw[type] === undefined) continue;
             if (!Array.isArray(raw[type])) fail('Некорректный список');
             const ids = new Set();
             result[type] = raw[type].map(item => {
-                const value = validateItem(type, item);
+                // v1–4 have no provenance. Never infer it from createdAt or dueLesson.
+                const value = validateItem(type, raw.version < 5 && record(item) ? {...item,sourceLesson:null} : item);
                 if (ids.has(value.id)) fail('Повторяющийся идентификатор');
                 ids.add(value.id);
                 return value;
@@ -103,7 +110,8 @@ export function createPersonalStore({ semester, subjects, primary, mirror, withL
     }
     async function persist(next) {
         // Mirror first: a successful localStorage write survives an interrupted IDB commit.
-        const mirrored = await write(mirror, next);
+        const mirrorable = !mirror?.textOnly || !TYPES.some(type => next[type].some(x=>x.photos?.length || x.documents?.length));
+        const mirrored = mirrorable && await write(mirror, next);
         const saved = await write(primary, next);
         if (!saved && !mirrored && [data,next].some(doc=>TYPES.some(type=>doc[type].some(item=>item.photos?.length || item.documents?.length)) || doc.materials.length)) {
             setState('memory');
@@ -123,7 +131,11 @@ export function createPersonalStore({ semester, subjects, primary, mirror, withL
         }
         if (a.data && b.data) {
             data = merge(a.data, b.data);
-            if (JSON.stringify(a.data) !== JSON.stringify(b.data)) { await persist(data); return; }
+            if (JSON.stringify(a.data) !== JSON.stringify(b.data)) {
+                // The last text-only mirror can predate a successful IDB media write.
+                if (mirror.textOnly && JSON.stringify(a.data)===JSON.stringify(data)) { setState('indexeddb');return; }
+                await persist(data); return;
+            }
         } else data = a.data ?? b.data ?? empty();
         setState(a.data && b.data ? 'saved' : a.data ? 'indexeddb' : b.data ? 'localstorage' : a.available || b.available ? 'empty' : 'memory');
     })).catch(() => { blocked = true; setState('recovery'); });
@@ -179,6 +191,7 @@ export function createPersonalStore({ semester, subjects, primary, mirror, withL
             item.deleted = true;
             delete item.photos;
             delete item.documents;
+            delete item.sourceLesson;
             item.updatedAt = timestamp(item);
             if (type === 'homework') { item.title = ''; item.dueDate = null; item.done = false; delete item.dueLesson; }
             else { item.body = ''; if(type === 'materials') { item.title = ''; item.url = ''; } }
@@ -206,12 +219,12 @@ export function createPersonalStore({ semester, subjects, primary, mirror, withL
             return Object.fromEntries(TYPES.map(type => [type, copy(data[type].filter(x => !x.deleted && (!subject || x.subject === subject)).map(item => { if(includePhotos)return item; const {photos,documents,...rest}=item;return includePhotoCount?{...rest,photoCount:photos?.length??0,documentCount:documents?.length??0}:rest; }))]));
         },
         saveHomework(subject, fields, itemId) {
-            const patch = Object.fromEntries(['title', 'dueDate', 'dueLesson', 'done', 'photos', 'documents'].filter(key => Object.prototype.hasOwnProperty.call(fields, key)).map(key => [key, fields[key]]));
+            const patch = Object.fromEntries(['title', 'dueDate', 'dueLesson', 'sourceLesson', 'done', 'photos', 'documents'].filter(key => Object.prototype.hasOwnProperty.call(fields, key)).map(key => [key, fields[key]]));
             if (Object.hasOwn(patch,'dueDate') && !Object.hasOwn(patch,'dueLesson')) patch.dueLesson = null;
             return upsert('homework', subject, patch, itemId);
         },
-        saveNote(subject, body, itemId, photos, documents) { return upsert('notes', subject, { body, ...(photos === undefined ? {} : {photos}), ...(documents === undefined ? {} : {documents}) }, itemId); },
-        saveMaterial(subject, fields, itemId) { const patch = Object.fromEntries(['title','body','url','photos','documents'].filter(key => Object.hasOwn(fields,key)).map(key => [key,fields[key]])); return upsert('materials',subject,patch,itemId); },
+        saveNote(subject, body, itemId, photos, documents, sourceLesson) { return upsert('notes', subject, { body, ...(sourceLesson === undefined ? {} : {sourceLesson}), ...(photos === undefined ? {} : {photos}), ...(documents === undefined ? {} : {documents}) }, itemId); },
+        saveMaterial(subject, fields, itemId) { const patch = Object.fromEntries(['title','body','url','photos','documents','sourceLesson'].filter(key => Object.hasOwn(fields,key)).map(key => [key,fields[key]])); return upsert('materials',subject,patch,itemId); },
         removeMaterial(subject, itemId) { return remove('materials',subject,itemId); },
         removeHomework(subject, itemId) { return remove('homework', subject, itemId); },
         removeNote(subject, itemId) { return remove('notes', subject, itemId); },
@@ -264,7 +277,7 @@ export function createBrowserPersonalStore({ semester, subjects }) {
         });
     }
     const primary = { read: () => transaction('readonly', store => store.get(key)), write: value => transaction('readwrite', store => store.put(value, key)) };
-    const mirror = { read: () => { const raw = globalThis.localStorage.getItem(key); if (raw === null) return null; try { return JSON.parse(raw); } catch { return { invalid: true }; } }, write: value => globalThis.localStorage.setItem(key, JSON.stringify(value)) };
+    const mirror = { textOnly:true, read: () => { const raw = globalThis.localStorage.getItem(key); if (raw === null) return null; try { return JSON.parse(raw); } catch { return { invalid: true }; } }, write: value => globalThis.localStorage.setItem(key, JSON.stringify(value)) };
     const locks = globalThis.navigator?.locks;
     const withLock = locks?.request ? task => locks.request(key, task) : task => task();
     return createPersonalStore({ semester, subjects, primary, mirror, withLock });

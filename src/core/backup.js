@@ -1,4 +1,5 @@
 // Backup Center: parse and validate without changing stored data.
+export const BACKUP_VERSION=7;
 export const MAX_BACKUP_BYTES=36_000_000;
 const types=['homework','notes','materials'];
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -15,7 +16,7 @@ export function summarizePersonal(doc){
 export function parseBackup(text,{semester,validatePersonal}){
     if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_BACKUP_BYTES)throw Error('Файл резервной копии слишком большой');
     let v;try{v=JSON.parse(text);}catch{throw Error('Файл не является корректным JSON');}
-    if(!record(v)||![1,2,3,4,5,6].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version>=2&&!record(v.settings)))throw Error('Неподдерживаемый формат резервной копии');
+    if(!record(v)||![1,2,3,4,5,6,BACKUP_VERSION].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version>=2&&!record(v.settings)))throw Error('Неподдерживаемый формат резервной копии');
     if((v.semester??'2026-2027-03')!==semester)throw Error('Резервная копия другого семестра');
     const notes=Object.create(null),attendance=Object.create(null);let ignored=0;
     for(const [k,n] of Object.entries(v.notes)){

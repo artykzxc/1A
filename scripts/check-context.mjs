@@ -8,6 +8,8 @@ assert.equal(classify(b,{...b,time:3000}),null);
 assert.equal(classify(b,{...b,time:3000,mode:'break',done:0}),null);
 assert.equal(classify(b,{...b,time:3000,mode:'break',done:1}),'lesson-end');
 assert.equal(classify(b,{...b,time:3000,mode:'finished',done:2}),'day-end');
+assert.equal(classify(b,{...b,time:3000,mode:'break',done:1,transition:{change:true}}),'room-change');
+assert.equal(classify(b,{...b,time:3000,mode:'window',done:1,transition:{change:false}}),'lesson-end');
 assert.equal(classify(a,{...b,group:2}),null);
 assert.equal(classify(a,{...b,time:9000}),null);
 assert.equal(classify(a,{...b,date:'Tuesday'}),null);

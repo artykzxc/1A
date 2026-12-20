@@ -44,7 +44,7 @@ await store.saveMaterial('IB',{body:'Описание'},material.id);assert.deep
 const backup=store.snapshot();store=createPersonalStore(cfg);await store.ready;assert.deepEqual(store.snapshot(),backup);
 const target=createPersonalStore({...cfg,primary:adapter(),mirror:adapter()});await target.ready;await target.importBackup(backup);assert.deepEqual(target.snapshot(),backup);
 await target.removeHomework('A',hw.id);await target.removeNote('A',note.id);await target.removeMaterial('IB',material.id);await target.importBackup(backup);assert.equal(target.list().homework.length,0);assert.ok(target.snapshot().homework.every(x=>!x.documents));
-const legacy={version:3,semester:'test',homework:[],notes:[],materials:[]};assert.equal(store.validateBackup(legacy).version,4);
+const legacy={version:3,semester:'test',homework:[],notes:[],materials:[]};assert.equal(store.validateBackup(legacy).version,5);
 mirror.fail=true;await store.saveMaterial('A',{title:'IDB',documents:[pdf]});assert.equal(store.status,'indexeddb');
 const before=store.snapshot();primary.fail=true;await assert.rejects(store.saveNote('A','',undefined,[],[pdf]),/Не удалось сохранить/);assert.deepEqual(store.snapshot(),before);
 console.log('Documents: 7 formats, content checks, limits, document-only entries, CRUD, metadata, migration, reload, backup, tombstones and failed writes OK');

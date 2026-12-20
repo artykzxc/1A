@@ -108,7 +108,7 @@ export function createAudioEngine(storage) {
     function contextualAudio(event){
         if(!actx||!unlocked||quietAudio())return false;
         if(event==='restore')return sfx('save');
-        if(!contextualEnabled||!['lesson-start','lesson-end','day-end'].includes(event))return false;
+        if(!contextualEnabled||!['lesson-start','lesson-end','room-change','day-end'].includes(event))return false;
         return sfx(event);
     }
     function suspendAudio(){stopAudio();clearTimeout(idleTimer);if(actx?.state==='running')actx.suspend().catch(()=>{});}

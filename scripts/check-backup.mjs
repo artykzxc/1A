@@ -12,6 +12,6 @@ const preview=store.previewRestore(v.personal,v.notes);assert.equal(summarizePer
 await store.restoreBackup(v.personal,v.notes);assert.equal(store.list().homework.length,2);await store.restoreBackup(v.personal,v.notes);assert.equal(store.list().homework.length,2);
 await store.removeHomework('A','id-a');await store.restoreBackup(v.personal,v.notes);assert.equal(store.list().homework.length,1);assert.equal(summarizePersonal(store.snapshot()).deleted,1);
 const old=parse({version:1,notes:envelope.notes,attendance:{bad:true}});assert.equal(old.personal,null);assert.equal(old.ignored,1);assert.equal(old.settings,null);
-assert.throws(()=>parse({...envelope,semester:'other'}),/семестра/);assert.throws(()=>parse({...envelope,version:7}),/формат/);assert.throws(()=>parse({...envelope,personal:{}}));assert.throws(()=>parseBackup('{broken',{semester}),/JSON/);assert.throws(()=>parseBackup(' '.repeat(MAX_BACKUP_BYTES+1),{semester}),/большой/);
+assert.throws(()=>parse({...envelope,semester:'other'}),/семестра/);assert.throws(()=>parse({...envelope,version:8}),/формат/);assert.throws(()=>parse({...envelope,personal:{}}));assert.throws(()=>parseBackup('{broken',{semester}),/JSON/);assert.throws(()=>parseBackup(' '.repeat(MAX_BACKUP_BYTES+1),{semester}),/большой/);
 assert.match(backupFilename(new Date('2026-12-18T00:00:00Z')),/^1A-backup-2026-12-18.*\.json$/);assert.equal(formatBackupBytes(1024),'1.0 КБ');
 console.log('Backup Center: version validation, preview without writes, merge, legacy migration, tombstones, invalid files, limits and filename OK');
