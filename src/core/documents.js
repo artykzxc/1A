@@ -43,9 +43,10 @@ function checkBytes(bytes,ext){
 }
 function decode(data){
     if(typeof data!=='string'||!data.length||data.length>Math.ceil(MAX_DOCUMENT_BYTES/3)*4||data.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))error('Некорректное вложение');
+    if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data);
     const raw=atob(data),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes;
 }
-function encode(bytes){let value='';for(let i=0;i<bytes.length;i+=16384)value+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(value);}
+function encode(bytes){if(bytes.toBase64)return bytes.toBase64();let value='';for(let i=0;i<bytes.length;i+=16384)value+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(value);}
 export function validateDocuments(raw=[]){
     if(!Array.isArray(raw)||raw.length>MAX_DOCUMENTS)error(`До ${MAX_DOCUMENTS} документов на запись`);
     return raw.map(file=>{const {name,ext}=fileName(file?.name),bytes=decode(file.data);checkBytes(bytes,ext);if(file.size!==bytes.length)error('Некорректный размер файла');return {name,size:bytes.length,data:file.data};});
@@ -54,10 +55,10 @@ export async function prepareDocument(file){
     const {name,ext}=fileName(file?.name);if(!file.size||file.size>MAX_DOCUMENT_BYTES)error('Документ должен быть не больше 5 МБ');
     const bytes=new Uint8Array(await file.arrayBuffer());checkBytes(bytes,ext);return {name,size:bytes.length,data:encode(bytes)};
 }
-export function downloadDocument(file){
-    const {name}=fileName(file.name),bytes=decode(file.data);
+export function downloadDocument(file,blob){
+    const {name}=fileName(file.name);
     // Force download, not inline execution; use an opaque MIME type.
-    const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+    const url=URL.createObjectURL(new Blob([blob??decode(file.data)],{type:'application/octet-stream'}));
     const link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 export const documentSize=size=>size>=1_000_000?`${(size/1_000_000).toFixed(1)} МБ`:`${Math.max(1,Math.ceil(size/1000))} КБ`;

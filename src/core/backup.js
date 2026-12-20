@@ -25,9 +25,9 @@ export function parseBackup(text,{semester,validatePersonal}){
     for(const [k,a] of Object.entries(v.attendance)){if(validKey(k)&&a===true)attendance[k]=true;else ignored++;}
     const personal=v.version>=3?validatePersonal(v.personal):null;
     const createdAt=typeof v.createdAt==='string'&&Number.isFinite(Date.parse(v.createdAt))?new Date(v.createdAt).toISOString():null;
-    return {version:v.version,semester,createdAt,settings:v.version>=2?v.settings:null,notes,attendance,personal,ignored,summary:summarizePersonal(personal)};
+    return {version:v.version,semester,fileManifest:v.personal?.fileManifest,createdAt,settings:v.version>=2?v.settings:null,notes,attendance,personal,ignored,summary:summarizePersonal(personal)};
 }
 export function backupFilename(date=new Date()){
     return `1A-backup-${date.toISOString().replace(/[:.]/g,'-')}.json`;
 }
-export function formatBackupBytes(n){return n<1024?`${n} Б`:n<1048576?`${(n/1024).toFixed(1)} КБ`:`${(n/1048576).toFixed(2)} МБ`;}
+export function formatBackupBytes(n){return n<1000?`${n} Б`:n<1000000?`${(n/1000).toFixed(1)} КБ`:`${(n/1000000).toFixed(2)} МБ`;}

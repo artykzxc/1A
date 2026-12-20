@@ -1,6 +1,3 @@
-import {validateDocuments} from '../core/documents.js';
-import {validatePhotos} from '../core/photos.js';
-
 const labels={homework:'Задание',notes:'Заметка',materials:'Материал'};
 
 // Only display actual persisted drafts. Keep the four routes and the single editor.
@@ -45,8 +42,7 @@ export function createRecovery({store,subjects,resume}){
             const restore=action(label,async button=>{
                 const draft=await store.read(d.id);
                 if(!draft||!Object.hasOwn(labels,draft.tab)||!Object.hasOwn(subjects,draft.subject))throw Error('Черновик недоступен');
-                draft.photos=validatePhotos(draft.photos);
-                draft.documents=validateDocuments(draft.documents);
+                draft.photos??=[];draft.documents??=[];
                 await resume(draft,button);
             });
             const remove=action('Удалить',async()=>{

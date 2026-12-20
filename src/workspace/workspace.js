@@ -1,4 +1,5 @@
-import {createDraftStore,draftSession} from '../core/drafts.js';
+import {previewAttachment,showAttachment} from '../ui/attachment.js';
+import {draftSession} from '../core/drafts.js';
 import {createRecovery} from './recovery.js';
 import {icon} from '../ui/icons.js';
 // Academic Workspace 1.0 — local, semester-scoped personal records.
@@ -87,14 +88,14 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
             </footer>
         </div>`;
     document.body.append(dialog);
-    const homeworkShare=createHomeworkShare();
+    const homeworkShare=createHomeworkShare(store);
     const viewer=el('dialog','aw-photo-viewer');viewer.setAttribute('aria-label','Просмотр фотографии');
     const viewerHeader=el('div','aw-viewer-header'),viewerName=el('span','aw-viewer-name'),viewerClose=button('×','aw-viewer-close',()=>viewer.close()),viewerImage=el('img','aw-viewer-image');
     viewerClose.setAttribute('aria-label','Закрыть фотографию');viewerHeader.append(viewerName,viewerClose);viewer.append(viewerHeader,viewerImage);document.body.append(viewer);
     let viewerTrigger=null;
     viewer.addEventListener('close',()=>{viewerImage.removeAttribute('src');viewerTrigger?.focus({preventScroll:true});viewerTrigger=null;});
     viewer.addEventListener('click',event=>{if(event.target===viewer)viewer.close();});
-    function showPhoto(photo,source){if(viewer.open)return;viewerTrigger=source;viewerName.textContent=photo.name;viewerImage.alt=photo.name;viewerImage.src=photo.data;viewer.showModal();viewerClose.focus();}
+    function showPhoto(photo,source){if(viewer.open)return;viewerTrigger=source;viewerName.textContent=photo.name;viewerImage.alt=photo.name;viewer.showModal();showAttachment(viewerImage,photo,store);viewerClose.focus();}
 
     const $=sel=>dialog.querySelector(sel), form=$('.aw-form'), body=form.elements.body, due=form.elements.due, content=$('.aw-content'), add=$('.aw-add');
     let subject=null, info=null, tab='homework', editing=null, pending=false, trigger=null, loaded=false, scrollBefore=0, sourceScreen=null, deadlineChoices=new Map(), draftPhotos=[],draftDocuments=[];
@@ -156,7 +157,7 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
         for(const [index,photo] of photos.entries()){
             const tile=el('div','aw-photo-tile');
             const preview=button('','aw-photo-preview',()=>showPhoto(photo,preview));preview.setAttribute('aria-label',`Открыть фото ${index+1}: ${photo.name}`);
-            const image=el('img');image.alt=photo.name;image.loading='lazy';image.decoding='async';image.src=photo.data;preview.append(image);tile.append(preview);
+            const image=el('img');image.decoding='async';previewAttachment(image,photo,store);preview.append(image);tile.append(preview);
             if(editable){const remove=button('×','aw-photo-remove',()=>{draftPhotos=draftPhotos.filter((_,i)=>i!==index);photoMessage.textContent='';docMessage.textContent='';paintDraftPhotos();paintDraftDocuments();autosave();$('.aw-photo-add').focus({preventScroll:true});});remove.setAttribute('aria-label',`Убрать фото ${index+1}`);tile.append(remove);}
             grid.append(tile);
         }return grid;
@@ -182,7 +183,10 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
         for(const [index,file] of files.entries()){
             const row=el('div','aw-doc-row'),badge=el('span','aw-doc-type',file.name.split('.').pop().toUpperCase()),info=el('div','aw-doc-info');
             info.append(el('strong','',file.name),el('small','aw-muted',documentSize(file.size)));
-            const download=button('↓','aw-secondary aw-doc-action',()=>downloadDocument(file));download.setAttribute('aria-label',`Скачать ${file.name}`);row.append(badge,info,download);
+            const download=button('↓','aw-secondary aw-doc-action',async()=>{
+                try{downloadDocument(file,await store.blob(file));}
+                catch(error){tell(error.message);}
+            });download.setAttribute('aria-label',`Скачать ${file.name}`);row.append(badge,info,download);
             if(editable){const remove=button('×','aw-secondary aw-doc-action',()=>{draftDocuments=draftDocuments.filter((_,i)=>i!==index);docMessage.textContent='';paintDraftDocuments();autosave();$('.aw-doc-add').focus({preventScroll:true});});remove.setAttribute('aria-label',`Убрать ${file.name}`);row.append(remove);}
             list.append(row);
         }return list;
@@ -259,7 +263,7 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
         $('.aw-deadline-help').textContent=upcoming.length?'Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
     }
     const subjectSelect=$('.aw-subject'),kindButtons=[...form.querySelectorAll('[data-capture]')];
-    const draftStatus=$('.aw-draft-status'),drafts=createDraftStore(semester);
+    const draftStatus=$('.aw-draft-status'),drafts=store.drafts;
     let session=null,sourceLesson=null,choices=[];
     const types={homework:'Что нужно сделать?',notes:'Текст заметки',materials:'Описание / учебный текст'};
     const statuses={writing:'Сохраняю черновик…',saved:'Черновик на устройстве',error:'Изменения черновика не сохранены. Не закрывайте редактор.'};
@@ -410,7 +414,7 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
             tell(warning||(store.status==='memory'?'Изменено только в текущем сеансе. Сделайте экспорт.':message));
             if(store.status!=='memory')sound('save');
         }catch(error){
-            tell(error?.message||'Не удалось сохранить изменения');
+            tell('Не удалось сохранить. '+(error?.message??''));
         }finally{
             pending=false;render();
             if(dialog.open)(form.hidden?add:body).focus({preventScroll:true});
@@ -424,22 +428,12 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
         if(tab==='homework'&&!target){tell('Выберите занятие или «Без срока»');return;}
         // Keep an exact saved or restored deadline even after cancellations, midnight or a group change.
         const shared={photos:draftPhotos,documents:draftDocuments,sourceLesson};
-        const operation=tab==='homework'?()=>store.saveHomework(subject,{title:value,...target,...shared},id):
-            tab==='materials'?()=>store.saveMaterial(subject,{title:materialTitle.value,body:value,url:materialUrl.value,...shared},id):
-            ()=>store.saveNote(subject,value,id,draftPhotos,draftDocuments,sourceLesson);
-        void change(operation,'Сохранено',async record=>{
-            if(store.status==='memory'){
-                // A retry must update this in-memory record instead of creating a duplicate.
-                editing.id=record.id;editing.baseTime=record.updatedAt;
-                paintTypes();
-                return 'Только в этом сеансе. Черновик не удалён. Сделайте экспорт.';
-            }
-            let warning='';
-            try{await session.remove();}
-            catch{warning='Запись сохранена. Не удалось удалить черновик.';}
+        const fields=tab==='homework'?{title:value,...target}:tab==='materials'?
+            {title:materialTitle.value,body:value,url:materialUrl.value}:{body:value};
+        const operation=async()=>store.finish(tab,subject,{...fields,...shared},id,await session.operation(editing.baseTime));
+        void change(operation,'Сохранено',()=>{
             resetEditor();
             content.dataset.motionTab=content.dataset.motionTab==='a'?'b':'a';
-            return warning;
         });
     });
     add.addEventListener('click',()=>begin());
@@ -456,16 +450,20 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
             const items=tab==='homework'?records.homework.sort((a,b)=>Number(a.done)-Number(b.done)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||(a.dueLesson?.start??24)-(b.dueLesson?.start??24)||b.updatedAt.localeCompare(a.updatedAt)):records[tab].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
             if(tab==='homework'){const summaryRow=el('div','aw-summary');summaryRow.append(el('strong','',`${summary.open} активных · ${summary.done} выполнено`));if(summary.overdue)summaryRow.append(el('span','aw-overdue',`Просрочено: ${summary.overdue}`));content.append(summaryRow);}
             if(!items.length){const empty=el('div','aw-empty');empty.append(el('span','aw-empty-icon',tab==='homework'?'✓':'≡'),el('h3','',tab==='homework'?'Заданий пока нет':tab==='materials'?'Материалов пока нет':'Заметок пока нет'),el('p','',tab==='homework'?'Добавь первое задание по этой дисциплине.':tab==='materials'?'Сохрани полезную ссылку, конспект, фото или документ.':'Запиши важные мысли, темы или вопросы.'));content.append(empty);}
-            for(const item of items){const row=el('article','aw-item');row.dataset.recordId=item.id;const isHomework=tab==='homework';if(isHomework){row.dataset.done=String(item.done);row.dataset.overdue=String(isHomeworkOverdue(item));}const main=el('div','aw-item-main');if(isHomework){const toggle=button(item.done?'✓':'○','aw-check',()=>void change(()=>store.saveHomework(subject,{done:!item.done},item.id),item.done?'Задание снова активно':'Задание выполнено'));toggle.setAttribute('aria-label',item.done?'Вернуть в активные':'Отметить выполненным');toggle.setAttribute('aria-pressed',String(item.done));main.append(toggle);}const description=el('div','aw-description');if(tab==='materials')description.append(el('strong','aw-material-title',item.title));const message=isHomework?item.title:item.body;if(message)description.append(el('p','aw-text',message));description.append(el('small','aw-muted',isHomework?(item.dueLesson?`К паре: ${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:dateLabel(item.dueDate)):new Date(item.updatedAt).toLocaleDateString('ru-RU')));if(isHomework&&item.dueLesson){description.lastElementChild.classList.add('aw-linked-deadline');description.lastElementChild.dataset.kind=item.dueLesson.kind;}if(item.sourceLesson){
+            for(const item of items){const row=el('article','aw-item');row.dataset.recordId=item.id;const isHomework=tab==='homework';if(isHomework){row.dataset.done=String(item.done);row.dataset.overdue=String(isHomeworkOverdue(item));}const main=el('div','aw-item-main');if(isHomework){const toggle=button(item.done?'✓':'○','aw-check',()=>void change(()=>store.saveHomework(subject,{done:!item.done},item.id,item.updatedAt),item.done?'Задание снова активно':'Задание выполнено'));toggle.setAttribute('aria-label',item.done?'Вернуть в активные':'Отметить выполненным');toggle.setAttribute('aria-pressed',String(item.done));main.append(toggle);}const description=el('div','aw-description');if(tab==='materials')description.append(el('strong','aw-material-title',item.title));const message=isHomework?item.title:item.body;if(message)description.append(el('p','aw-text',message));description.append(el('small','aw-muted',isHomework?(item.dueLesson?`К паре: ${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:dateLabel(item.dueDate)):new Date(item.updatedAt).toLocaleDateString('ru-RU')));if(isHomework&&item.dueLesson){description.lastElementChild.classList.add('aw-linked-deadline');description.lastElementChild.dataset.kind=item.dueLesson.kind;}if(item.sourceLesson){
                     const origin=el('small','aw-source','Получено · '+lessonLabel(item.sourceLesson)+' · группа '+item.sourceLesson.group);
                     origin.dataset.sourceId=lessonTargetId(item.sourceLesson);
                     description.append(origin);
                 }
-                if(tab==='materials'&&item.url){const link=el('a','aw-material-link','Открыть источник ↗');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';description.append(link,el('small','aw-material-domain',new URL(item.url).hostname));}main.append(description);row.append(main);if(item.photos?.length)row.append(photoGrid(item.photos));if(item.documents?.length)row.append(documentList(item.documents));const actions=el('div','aw-item-actions');if(isHomework){const share=button('Поделиться','aw-secondary',()=>homeworkShare.open(item,info.name,share));actions.append(share);}actions.append(button('Изменить','aw-secondary',()=>begin(item)),button('Удалить','aw-secondary aw-delete',()=>{if(window.confirm('Удалить эту запись?'))void change(()=>isHomework?store.removeHomework(subject,item.id):tab==='materials'?store.removeMaterial(subject,item.id):store.removeNote(subject,item.id),'Удалено');}));row.append(actions);content.append(row);}
+                if(tab==='materials'&&item.url){const link=el('a','aw-material-link','Открыть источник ↗');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';description.append(link,el('small','aw-material-domain',new URL(item.url).hostname));}main.append(description);row.append(main);if(item.photos?.length)row.append(photoGrid(item.photos));if(item.documents?.length)row.append(documentList(item.documents));const actions=el('div','aw-item-actions');if(isHomework){const share=button('Поделиться','aw-secondary',()=>homeworkShare.open(item,info.name,share));actions.append(share);}actions.append(button('Изменить','aw-secondary',()=>begin(item)),button('Удалить','aw-secondary aw-delete',()=>{if(window.confirm('Удалить эту запись?'))void change(()=>store.remove(tab,subject,item),'Удалено');}));row.append(actions);content.append(row);}
             content.querySelectorAll('button').forEach(b=>b.disabled=!writable());
         }updateStatus();
     }
-    store.subscribe(()=>{onChange();if(!pending&&dialog.open)render();});
+    store.subscribe((status,draftsChanged)=>{
+        onChange();
+        if(!dialog.open&&draftsChanged)void refreshDrafts();
+        if(dialog.open&&!pending)render();
+    });
     Promise.resolve(ready).then(()=>{loaded=true;onChange();render();}).catch(()=>{loaded=true;render();});
     function open(code,source,recordId,options={}){
         if(dialog.open)return;

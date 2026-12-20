@@ -452,7 +452,7 @@ test.describe('Context and Capture',()=>{
             const put=IDBObjectStore.prototype.put;
             IDBObjectStore.prototype.put=function(...args){
                 const request=put.apply(this,args);
-                if(this.transaction.db.name==='1a-drafts')this.transaction.abort();
+                if(this.name==='drafts')this.transaction.abort();
                 return request;
             };
         });
@@ -504,7 +504,7 @@ test.describe('Context and Capture',()=>{
             const put=IDBObjectStore.prototype.put;
             IDBObjectStore.prototype.put=function(...args){
                 const request=put.apply(this,args);
-                if(this.transaction.db.name==='1a-personal')this.transaction.abort();
+                if(this.name==='records')this.transaction.abort();
                 return request;
             };
         });

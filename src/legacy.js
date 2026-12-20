@@ -21,7 +21,7 @@ import { slideCards, playCards, cancelCardMotion } from './engines/motion.js';
 import { THEMES, normalizeTheme, paintTheme, initAccentStudio, exportAccents, restoreAccents } from "./engines/theme.js";
 import { createAudioEngine } from "./engines/audio.js";
 import { storage } from "./core/storage.js";
-import { createBrowserPersonalStore } from "./core/personal.js";
+import { createBrowserPersonalStore } from "./core/storage/engine.js";
 import { activeSemester, semesterKey } from "./data/semester.js";
 import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
@@ -178,14 +178,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         loadNotes();
         loadAttended();
-        const personal = createBrowserPersonalStore({ semester: activeSemester.id, subjects: Object.keys(S) });
-        const personalReady = personal.ready.then(async () => {
-            if (personal.status === 'recovery') return;
-            try {
-                const raw = storage.getItem(semesterKey("pi-lesson-notes"));
-                if (raw) await personal.migrateLegacy(JSON.parse(raw));
-            } catch (error) { console.warn('1A: legacy homework migration failed', error); }
+        const personal = createBrowserPersonalStore({
+            semester:activeSemester.id,subjects:Object.keys(S),legacyNotes:lessonNotes
         });
+        const personalReady=personal.ready;
         // Bring the in-memory view up to date when returning from another tab.
         const refreshPersonal = () => { if (!document.hidden) personal.refresh().catch(error => console.warn('1A: personal refresh failed',error)); };
         window.addEventListener('focus',refreshPersonal);
@@ -211,7 +207,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             for(const card of document.querySelectorAll('#list [data-workspace-subject]')){
                 const badge=card.querySelector('.aw-badge');
                 const subject=card.dataset.workspaceSubject;
-                if(!bySubject.has(subject)){const records=personal.list(subject,{includePhotos:false}).homework;bySubject.set(subject,{records,counts:homeworkSummary(records)});}
+                if(!bySubject.has(subject)){const records=personal.list(subject,{includePhotos:false,only:"homework"}).homework;bySubject.set(subject,{records,counts:homeworkSummary(records)});}
                 const {records,counts}=bySubject.get(subject);
                 const dueCount=records.filter(x=>!x.done&&x.dueLesson&&lessonTargetId(x.dueLesson)===card.dataset.deadlineTarget).length;
                 const dueBadge=card.querySelector('.aw-due-badge');dueBadge.hidden=!dueCount;dueBadge.textContent=`К этой паре: ${dueCount} ДЗ`;
@@ -753,11 +749,13 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 /* Premium foundation: independent enhancement layer */
 (() => {
  const $ = id => document.getElementById(id);
- $('storage-status').textContent=storage.persistent?'Хранилище доступно. Экспортируйте данные перед заменой файла.':'Хранилище недоступно: данные сохраняются только в текущем сеансе.';
+ $('storage-status').hidden=storage.persistent;
+ $('storage-status').textContent='Настройки доступны только в текущем сеансе.';
  const personalStatus = $('personal-storage-status');
  const paintPersonalStatus = () => {
   const messages = {loading:'Персональные данные: загрузка…', empty:'Персональное хранилище готово.', saved:'Персональные данные: сохранены в двух локальных хранилищах.', indexeddb:'Персональные данные: IndexedDB.', localstorage:'Персональные данные: резервное хранилище localStorage.', memory:'Персональные данные: только текущий сеанс. Сделайте экспорт.', recovery:'Персональные данные: требуется восстановление. Исходные записи не перезаписаны.'};
-  personalStatus.textContent = messages[personal.status];
+  personalStatus.textContent = personal.problem || messages[personal.status];
+  personalStatus.hidden=personal.status==='indexeddb';
  };
  personal.subscribe(paintPersonalStatus);paintPersonalStatus();
  const read = key => {try{return storage.getItem(key)}catch(_){return null}};
@@ -786,9 +784,19 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  let pendingBackup=null,backupBusy=false;
  function paintBackup(){
   if(personal.status==='loading'||navigation.route!=='settings'||document.hidden)return;
-  const summary=summarizePersonal(personal.snapshot());
-  for(const k of ['homework','notes','materials','photos','documents'])$('bc-'+k).textContent=String(summary[k]);
-  $('bc-bytes').textContent=formatBackupBytes(summary.bytes);
+  const summary=personal.summary();
+  const blocked=personal.status==='recovery';
+  for(const el of document.querySelectorAll('#backup-center .bc-volume,#backup-center .bc-files,#backup-center .bc-metrics'))el.hidden=blocked;
+  for(const k of ['homework','notes','materials','drafts'])$('bc-'+k).textContent=String(summary[k]);
+  for(const k of ['photos','documents','bytes'])$('bc-'+k+'-size').textContent=formatBackupBytes(summary[k]);
+  for(const k of ['photos','documents'])$('bc-'+k).textContent=summary[k+'Count'];
+  $('bc-usage').value=summary.bytes;
+  $('bc-files').textContent='Файлов без повторов · '+summary.files;
+  $('bc-state').textContent=personal.status==='indexeddb'?'База готова':'Запись заблокирована';
+  $('bc-state').classList.toggle('bc-warning',personal.status!=='indexeddb');
+  if(navigator.storage?.persisted)navigator.storage.persisted().then(value=>{
+    $('bc-persistent').textContent=value?'Постоянное хранение разрешено':'Браузер может освободить место';
+  }).catch(()=>{});
   const stamp=read('pi-backup-request');
   $('bc-last').textContent=stamp&&Number.isFinite(Date.parse(stamp))?'Последний запрос экспорта: '+new Date(stamp).toLocaleString('ru-RU'):'Экспорт ещё не запрашивался на этом устройстве.';
  }
@@ -800,7 +808,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(backupBusy)return;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.refresh();
    if(personal.status==='recovery'&&!confirm('Хранилище требует восстановления. Экспорт содержит только доступные записи. Продолжить?'))return;
-   const date=new Date(),data={version:BACKUP_VERSION,semester:activeSemester.id,createdAt:date.toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:personal.snapshot()};
+   const date=new Date(),data={version:BACKUP_VERSION,semester:activeSemester.id,createdAt:date.toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:await personal.snapshot()};
    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});if(blob.size>MAX_BACKUP_BYTES)throw Error('Копия превышает допустимый размер импорта');
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=backupFilename(date);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    write('pi-backup-request',date.toISOString());paintBackup();bc.result.textContent='Запрошено скачивание ('+formatBackupBytes(blob.size)+'). Проверьте файл в загрузках и храните его отдельно.';
@@ -813,16 +821,21 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   try{if(f.size>MAX_BACKUP_BYTES)throw Error('Файл резервной копии слишком большой');await personalReady;await personal.refresh();
    if(personal.status==='recovery')throw Error('Хранилище требует восстановления. Исходные данные не перезаписаны; сначала экспортируйте доступные записи.');
    const v=parseBackup(await f.text(),{semester:activeSemester.id,validatePersonal:personal.validateBackup});
-   const merged=personal.previewRestore(v.personal,v.notes),total=summarizePersonal(merged),incoming=v.summary;
+   v.plan=await personal.previewRestore(v.personal,v.notes,v.fileManifest);
+   delete v.personal;
+   const total=summarizePersonal(v.plan.merged),incoming=v.summary;
    bc.file.textContent=f.name+' · '+formatBackupBytes(f.size)+' · v'+v.version+(v.createdAt?' · '+new Date(v.createdAt).toLocaleString('ru-RU'):'');
    bc.counts.textContent=`В копии: ДЗ ${incoming.homework}, заметок ${incoming.notes}, материалов ${incoming.materials}, фото ${incoming.photos}, документов ${incoming.documents}. После объединения: ДЗ ${total.homework}, заметок ${total.notes}, материалов ${total.materials}.`;
-   bc.warning.textContent=(v.version<3?'Старая копия: задания из расписания будут перенесены в персональные записи. ':'')+(v.ignored?`Пропущено некорректных старых записей: ${v.ignored}. `:'')+(v.settings?'Настройки можно восстановить отдельно.':'В этой копии нет настроек.');
+   const impact=v.plan.removed?'Будут удалены записи по более свежим меткам в копии. Количество — '+v.plan.removed+'. ':
+    v.plan.changes.length?'Изменений в библиотеке — '+v.plan.changes.length+'. ':'Библиотека останется без изменений. ';
+   bc.warning.textContent=impact+(v.version<3?'Старая копия: задания из расписания будут перенесены в персональные записи. ':'')+(v.ignored?`Пропущено некорректных старых записей: ${v.ignored}. `:'')+(v.settings?'':'В этой копии нет настроек.');
+   delete v.plan.merged;
    bc.settings.closest('label').hidden=!v.settings;pendingBackup=v;bc.preview.hidden=false;
   }catch(error){backupError(error);}finally{setBackupBusy(false);bc.input.value='';if(pendingBackup)bc.restore.focus({preventScroll:true});}
  });
  bc.restore.addEventListener('click',async ()=>{
   if(!pendingBackup||backupBusy)return;const v=pendingBackup,restoreSettings=bc.settings.checked;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
-  try{await personalReady;personal.previewRestore(v.personal,v.notes);await personal.restoreBackup(v.personal,v.notes);
+  try{await personalReady;await personal.restoreBackup(v.plan);
    lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();context.invalidate();
    if(restoreSettings&&v.settings){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;contextSound.checked=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}
    render();resetContext();smart();feedback('restore',bc.choose);document.dispatchEvent(new Event('student-settings-restored'));clearBackup();paintBackup();

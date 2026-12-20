@@ -1,5 +1,5 @@
 
-// 1A — Storage Engine 1.0
+// Preferences, timetable overrides and attendance only.
 
 const NAMESPACE = "1a:";
 
@@ -22,9 +22,10 @@ const storage = (() => {
 
         if (!status) return;
 
+        status.hidden = persistent;
         status.textContent = persistent
             ? "Данные сохраняются на устройстве. Создавайте резервные копии."
-            : "Хранилище недоступно. Используйте экспорт данных.";
+            : "Настройки могут быть доступны только в текущем сеансе. Сохраните копию.";
     }
 
     return {

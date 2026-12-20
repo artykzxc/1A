@@ -1,3 +1,4 @@
+import {previewAttachment} from '../ui/attachment.js';
 import {icon} from '../ui/icons.js';
 import {localDate, lessonLabel, isHomeworkOverdue} from '../core/lesson-deadlines.js';
 
@@ -62,7 +63,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
     for(const [key,label] of filters){const b=btn(label,'',()=>{status=key;expanded=null;render();});b.dataset.status=key;$(key==='overdue'||key==='all'?'.ad-more-filters':'.ad-filters').append(b);}
     const tell=text=>{$('.ad-message').textContent=text;};
     const writable=()=>loaded&&!pending&&store.status!=='recovery';
-    const model=()=>dashboardModel(store.list(undefined,{includePhotos:false,includePhotoCount:true}).homework,{subjects,status,subject:selector.value,query:search.value});
+    const model=()=>dashboardModel(store.list(undefined,{includePhotos:false,includePhotoCount:true,only:"homework"}).homework,{subjects,status,subject:selector.value,query:search.value});
     function paintHome(m){
         const signature=JSON.stringify([loaded,store.status,m.summary,m.nearest]);
         if(signature===homeSignature)return;homeSignature=signature;
@@ -130,7 +131,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
                 files.prepend(icon('file'));files.dataset.taskAction='documents';actions.append(files);
             }
             const go=btn('Открыть','aw-secondary',()=>{openSubject(item.subject,go,item.id);});go.append(icon('next'));go.dataset.taskAction='open';actions.append(go);row.append(actions);
-            if(expanded===item.id&&item.photoCount){const grid=el('div','ad-photo-grid');const record=store.list(item.subject).homework.find(x=>x.id===item.id);for(const photo of record?.photos??[]){const img=el('img');img.src=photo.data;img.alt=photo.name;img.loading='lazy';img.decoding='async';grid.append(img);}row.append(grid);}
+            if(expanded===item.id&&item.photoCount){const grid=el('div','ad-photo-grid');const record=store.list(item.subject,{only:"homework"}).homework.find(x=>x.id===item.id);for(const photo of record?.photos??[]){const img=el('img');previewAttachment(img,photo,store);img.decoding='async';grid.append(img);}row.append(grid);}
             list.append(row);
         }
         if(focusItem&&focusId){const row=[...list.children].find(n=>n.dataset.taskId===focusItem);const target=[...(row?.querySelectorAll('[data-task-action]')??[])].find(n=>n.dataset.taskAction===focusId);if(target&&!target.disabled)target.focus({preventScroll:true});else if(!row)($('.ad-toolbar [aria-pressed=true]')??refine).focus({preventScroll:true});}
@@ -141,7 +142,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         if(!homeVisible&&!tasksVisible)return;
         const m=model();if(homeVisible)paintHome(m);if(tasksVisible)render(m);
     }
-    async function complete(item){if(!writable())return;pending=true;list.querySelectorAll('.aw-check').forEach(b=>b.disabled=true);tell('Сохранение…');try{await store.saveHomework(item.subject,{done:!item.done},item.id);tell(store.status==='memory'?'Изменено только в текущем сеансе. Сделайте экспорт.':item.done?'Возвращено в активные':'Задание выполнено');sound(item.done?'undo':'done');}catch(e){tell(e?.message||'Не удалось сохранить задание');}finally{pending=false;refresh();}}
+    async function complete(item){if(!writable())return;pending=true;list.querySelectorAll('.aw-check').forEach(b=>b.disabled=true);tell('Сохранение…');try{await store.saveHomework(item.subject,{done:!item.done},item.id,item.updatedAt);tell(store.status==='memory'?'Изменено только в текущем сеансе. Сделайте экспорт.':item.done?'Возвращено в активные':'Задание выполнено');sound(item.done?'undo':'done');}catch(e){tell(e?.message||'Не удалось сохранить задание');}finally{pending=false;refresh();}}
     document.addEventListener('1a:screenchange',event=>{if(['tasks','schedule'].includes(event.detail.route))refresh();});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
     selector.addEventListener('change',()=>{expanded=null;render();});search.addEventListener('input',()=>{expanded=null;render();});

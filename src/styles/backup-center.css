@@ -4,4 +4,33 @@
 .bc-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bc-metrics>div{display:grid;gap:4px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}.bc-metrics strong{font-size:18px;color:var(--accent-text);overflow-wrap:anywhere}.bc-metrics small{font-size:11px;color:var(--mute);overflow-wrap:anywhere}
 #backup-center button{min-height:44px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}#backup-center button:disabled{opacity:.55;cursor:not-allowed}.bc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bc-preview{display:grid;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-width:0}.bc-preview[hidden]{display:none}.bc-preview label{display:flex!important;align-items:center;gap:8px;min-height:44px}.bc-preview input{flex:none}.bc-warning{color:var(--due-ink);font-size:12px;line-height:1.5}#bc-error{color:var(--danger);font-size:13px;overflow-wrap:anywhere}#bc-error:empty{display:none}@media(max-width:360px){.bc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-actions{grid-template-columns:1fr}}
 
-#backup-center .bc-preview label[hidden]{display:none!important}
+#backup-center [hidden],#backup-center .bc-preview label[hidden]{display:none!important}
+
+/* Storage monitor uses logical backup bytes separately from physical file sizes. */
+#backup-center {grid-template-columns:minmax(0,1fr);gap:10px}
+.bc-heading,.bc-volume>div,.bc-files>div {
+    display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;
+}
+#bc-state {font-weight:650;color:var(--live);font-size:12px}
+#bc-state.bc-warning {color:var(--danger)}
+.bc-volume,.bc-files {display:grid;gap:7px;font-size:14px;font-variant-numeric:tabular-nums}
+.bc-volume {
+    padding:12px;background:linear-gradient(125deg,var(--flow-wash),var(--flow-highlight));
+    border:1px solid var(--line);border-radius:14px;
+}
+#bc-usage {width:100%;height:8px;accent-color:var(--acc);border:none;border-radius:6px;overflow:hidden}
+#bc-usage::-webkit-progress-bar {background:var(--line)}
+#bc-usage::-webkit-progress-value {background:linear-gradient(90deg,var(--acc),var(--secondary))}
+.bc-files strong {color:var(--accent-text)}
+#backup-center>h3 {border-top:1px solid var(--line);padding-top:12px}
+#backup-center .bc-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+#backup-center .bc-metrics small {overflow-wrap:anywhere}
+#backup-center .bc-metrics>div {padding:8px 5px}
+#backup-center .bc-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+#backup-center #premium-export {background:var(--acc);color:var(--accink)}
+#backup-center button {padding-inline:6px}
+@media(max-width:340px){#backup-center {padding:10px}}
+
+#backup-center #bc-result:empty {display:none}
+#backup-center #bc-restore {background:var(--acc);color:var(--accink)}
+#backup-center .bc-preview label {margin:0;padding:0}

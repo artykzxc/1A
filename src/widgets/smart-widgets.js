@@ -47,7 +47,7 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
     }
     function persist(){storage.setItem(KEY,JSON.stringify(layout));notice.hidden=storage.persistent!==false;notice.textContent=notice.hidden?'':'Настройка доступна только в текущем сеансе.';}
     function update(id,operation){layout=changeLayout(layout,id,operation);persist();paintLayout(id,operation);}
-    function refreshRecords(){counts=completion(store.list(undefined,{includePhotos:false}).homework);paint();}
+    function refreshRecords(){counts=completion(store.list(undefined,{includePhotos:false,only:"homework"}).homework);paint();}
     store.subscribe(refreshRecords);Promise.resolve(ready).then(()=>{loaded=true;refreshRecords();},()=>{loaded=true;refreshRecords();});
     paintLayout();
     return {refresh(ctx){context=ctx;paint();}};
