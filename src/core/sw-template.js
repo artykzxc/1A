@@ -81,9 +81,12 @@ self.addEventListener('fetch', event => {
     url.pathname.slice(ROOT_PATH.length);
 
   if (FILES.includes(relativePath)) {
+    // Use the same URL-only key as install for these static build assets.
+    // A module request may carry Origin while the precache request didn't
+    // (Vary: Origin). Keep the full URL, including any query string.
     event.respondWith(
       caches.open(CACHE)
-        .then(cache => cache.match(req))
+        .then(cache => cache.match(req.url))
         .then(response => response || fetch(req))
     );
   }

@@ -1,3 +1,4 @@
+import {icon} from '../ui/icons.js';
 import {localDate, lessonLabel, isHomeworkOverdue} from '../core/lesson-deadlines.js';
 
 // Derived view of the existing semester store. No second source of truth.
@@ -19,17 +20,46 @@ const dateLabel=item=>item.dueLesson?`${lessonLabel(item.dueLesson)} · груп
 export function createAcademicDashboard({store,ready=store.ready,subjects,openSubject,navigate,sound=()=>{}}){
     const host=document.getElementById('academic-dashboard-summary');
     const dialog=el('section','aw-dialog ad-dialog ad-page');dialog.setAttribute('aria-labelledby','ad-title');
-    dialog.innerHTML=`<div class="aw-shell"><header class="aw-header"><div class="aw-top"><span class="aw-kicker">1A / УЧЕБНЫЙ ЦЕНТР</span></div><h2 id="ad-title">Все задания</h2><p class="aw-muted">Все дисциплины текущего семестра</p></header><div class="ad-controls"><div class="ad-metrics"></div><div class="ad-progress"><div class="ad-progress-label"></div><progress max="100" value="0" aria-label="Выполнение заданий"></progress></div><div class="ad-filters" role="group" aria-label="Статус задания"></div><div class="ad-inputs"><label>Дисциплина<select class="ad-subject" aria-label="Фильтр по дисциплине"></select></label><label>Поиск<input type="search" class="ad-search" placeholder="Текст задания" autocomplete="off"></label></div></div><div class="aw-scroll ad-scroll"><div class="aw-content ad-list"></div></div><footer class="aw-footer"><p class="aw-message ad-message" role="status"></p><p class="aw-storage ad-storage"></p></footer></div>`;
+    dialog.innerHTML=`
+        <div class="aw-shell">
+            <div class="ad-controls">
+                <div class="ad-toolbar">
+                    <div class="ad-filters" role="group" aria-label="Статус задания"></div>
+                    <button type="button" class="ad-refine" aria-controls="task-controls" aria-expanded="false" aria-label="Фильтры и поиск"></button>
+                </div>
+                <div id="task-controls" hidden>
+                    <div class="ad-more-filters ad-filters" role="group" aria-label="Другие статусы"></div>
+                    <div class="ad-inputs">
+                        <label>Дисциплина<select class="ad-subject" aria-label="Фильтр по дисциплине"></select></label>
+                        <label>Поиск<input type="search" class="ad-search" placeholder="Текст задания" autocomplete="off"></label>
+                    </div>
+                </div>
+            </div>
+            <h2 id="ad-title"></h2>
+            <div class="aw-scroll ad-scroll"><div class="aw-content ad-list"></div></div>
+            <p class="aw-message ad-message" role="status"></p>
+            <p class="aw-storage ad-storage"></p>
+            <details class="ad-stats app-subpanel">
+                <summary>Прогресс семестра</summary>
+                <div class="ad-metrics"></div>
+                <div class="ad-progress"><div class="ad-progress-label"></div><progress max="100" value="0" aria-label="Выполнение заданий"></progress></div>
+            </details>
+        </div>`;
     document.getElementById('academic-dashboard-page').append(dialog);
     const $=s=>dialog.querySelector(s), list=$('.ad-list'), selector=$('.ad-subject'), search=$('.ad-search');
     let loaded=false,pending=false,status='open',expanded=null,lastMinute='',homeSignature='';
-    const mainButton=btn('Все задания →','ad-open-button',()=>navigate('tasks'));
-    const stats=el('div','ad-home-counts'), nearest=el('div','ad-nearest');
-    const header=el('div','ad-home-header');header.append(el('h2','','Мои задания'),mainButton);host.append(header,stats,nearest);
+    const nearest=el('div','ad-nearest');
+    host.append(nearest);
+    const refine=$('.ad-refine'), controls=$('#task-controls');
+    refine.append(icon('filters'));
+    refine.addEventListener('click',()=>{
+        controls.hidden=!controls.hidden;
+        refine.setAttribute('aria-expanded',String(!controls.hidden));
+    });
     const option=(value,text)=>{const n=el('option','',text);n.value=value;return n;};
     selector.append(option('','Все дисциплины'));for(const [code,name] of Object.entries(subjects))selector.append(option(code,name));
-    const filters=[['open','Активные'],['today','Сегодня'],['overdue','Просрочено'],['done','Готово'],['all','Все']];
-    for(const [key,label] of filters){const b=btn(label,'',()=>{status=key;expanded=null;render();});b.dataset.status=key;$('.ad-filters').append(b);}
+    const filters=[['open','Активные'],['today','Сегодня'],['done','Готово'],['overdue','Просрочено'],['all','Все']];
+    for(const [key,label] of filters){const b=btn(label,'',()=>{status=key;expanded=null;render();});b.dataset.status=key;$(key==='overdue'||key==='all'?'.ad-more-filters':'.ad-filters').append(b);}
     const tell=text=>{$('.ad-message').textContent=text;};
     const writable=()=>loaded&&!pending&&store.status!=='recovery';
     const model=()=>dashboardModel(store.list(undefined,{includePhotos:false,includePhotoCount:true}).homework,{subjects,status,subject:selector.value,query:search.value});
@@ -37,15 +67,23 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         const signature=JSON.stringify([loaded,store.status,m.summary,m.nearest]);
         if(signature===homeSignature)return;homeSignature=signature;
         const wasNearest=nearest.contains(document.activeElement);
-        stats.replaceChildren();nearest.replaceChildren();
-        if(!loaded){stats.append(el('span','aw-muted','Загрузка…'));return;}
-        for(const [n,label,cls] of [[m.summary.open,'активных',''],[m.summary.today,'сегодня',''],[m.summary.overdue,'просрочено','ad-danger']]){
-            const cell=el('div','ad-home-stat '+cls);cell.append(el('strong','',String(n)),el('small','',label));stats.append(cell);
+        nearest.replaceChildren();
+        const warning=['memory','recovery'].includes(store.status);
+        host.hidden=!loaded||(!m.summary.open&&!warning);
+        if(host.hidden)return;
+        const item=m.nearest;
+        const link=btn('','ad-nearest-link',()=>item?openSubject(item.subject,link,item.id):navigate('tasks'));
+        if(item){
+            const time=item.dueLesson?String(item.dueLesson.start).padStart(2,'0')+':00':'';
+            const date=item.today?'Сегодня':new Date(item.dueDate+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+            link.append(icon('time'),el('small','',date+' '+time),el('strong','',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),icon('next'));
+            link.setAttribute('aria-label','Ближайший срок · '+subjects[item.subject]+' · '+link.querySelector('strong').textContent+' · '+dateLabel(item));
+        }else{
+            link.append(icon('tasks'),el('strong','',m.summary.overdue?'Просрочено: '+m.summary.overdue:'Активные задания: '+m.summary.open),icon('next'));
         }
-        if(m.nearest){const item=m.nearest;const link=btn('','ad-nearest-link',()=>openSubject(item.subject,link,item.id));link.append(el('small','','Ближайший срок'),el('strong','',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),el('span','',`${subjects[item.subject]??item.subject} · ${dateLabel(item)}`));nearest.append(link);}
-        else nearest.append(el('p','aw-muted',m.summary.open?'Нет предстоящих сроков. Открой задания для подробностей.':'Нет активных заданий. Добавь ДЗ в карточке дисциплины.'));
-        if(store.status==='memory'||store.status==='recovery')nearest.append(el('p','ad-danger','Проверь хранилище в настройках и сделай резервную копию.'));
-        if(wasNearest)(nearest.querySelector('button')??mainButton).focus({preventScroll:true});
+        if(m.summary.open)nearest.append(link);
+        if(warning)nearest.append(el('p','ad-danger','Проверь хранилище в настройках и сделай резервную копию.'));
+        if(wasNearest)link.focus({preventScroll:true});
     }
     function render(m=model()){
         if(dialog.closest('[hidden]'))return;
@@ -54,31 +92,56 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         for(const [n,label,cls] of [[m.summary.open,'активных',''],[m.summary.today,'сегодня',''],[m.summary.overdue,'просрочено','ad-danger']]){const tile=el('div','aw-metric '+cls);tile.append(el('strong','',String(n)),el('small','',label));counts.append(tile);}
         $('.ad-progress-label').textContent=`Выполнено ${m.summary.done} из ${m.summary.total} · ${m.summary.percent}%`;
         $('.ad-progress progress').value=m.summary.percent;
-        $('.ad-filters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.status===status)));
-        $('.ad-storage').textContent=({loading:'Загрузка…',empty:'Локальное хранилище готово',indexeddb:'Сохранено в IndexedDB',localstorage:'Сохранено в localStorage',saved:'Сохранено на устройстве',memory:'Только текущий сеанс! Сделайте экспорт.',recovery:'Хранилище требует восстановления.'})[store.status]??store.status;
+        dialog.querySelectorAll('[data-status]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.status===status)));
+        $('.ad-storage').textContent=({loading:'Загрузка…',empty:'Локальное хранилище готово',indexeddb:'Сохранено на устройстве',localstorage:'Сохранено на устройстве',saved:'Сохранено на устройстве',memory:'Только текущий сеанс! Сделайте экспорт.',recovery:'Хранилище требует восстановления.'})[store.status]??store.status;
         list.replaceChildren();
         if(!loaded){list.append(el('p','aw-muted','Загрузка заданий…'));return;}
-        if(!m.rows.length){const empty=el('div','aw-empty');empty.append(el('span','aw-empty-icon','✓'),el('h3','',m.summary.total?'Ничего не найдено':'Заданий пока нет'),el('p','',m.summary.total?'Попробуй другой фильтр или запрос.':'Добавь задание через быстрые действия или карточку дисциплины.'));list.append(empty);}
-        for(const item of m.rows){
-            const row=el('article','aw-item ad-item');row.dataset.taskId=item.id;row.dataset.done=String(item.done);row.dataset.overdue=String(item.overdue);if(item.dueLesson)row.dataset.kind=item.dueLesson.kind;
-            const top=el('div','aw-item-main');const toggle=btn(item.done?'✓':'○','aw-check',()=>void complete(item));toggle.dataset.taskAction='toggle';toggle.disabled=!writable();toggle.setAttribute('aria-label',item.done?'Вернуть в активные':'Отметить выполненным');toggle.setAttribute('aria-pressed',String(item.done));top.append(toggle);
+        const narrowed=!!(selector.value||search.value.trim());
+        refine.classList.toggle('filtered',narrowed||['overdue','all'].includes(status));
+        const rows=[...m.rows];
+        // Promote just the nearest matching deadline. Preserve the order of all other tasks.
+        const firstDue=rows.findIndex(x=>!x.done&&!x.overdue&&x.dueDate);
+        const lead=firstDue>=0&&['open','today'].includes(status);
+        if(lead&&firstDue>0)rows.unshift(...rows.splice(firstDue,1));
+        $('#ad-title').textContent=lead?'Ближайший срок':filters.find(([key])=>key===status)[1]+' · '+rows.length;
+        if(!rows.length){
+            const empty=el('div','aw-empty');
+            let title='Ничего не найдено',hint='Попробуй другой фильтр или запрос.';
+            if(!narrowed){
+                if(!m.summary.total){title='Заданий пока нет';hint='Добавь первое задание и выбери срок по расписанию.';}
+                else if(status==='open'){title='Все задания выполнены';hint='Завершённые задания доступны в разделе «Готово».';}
+                else if(status==='today'){title='На сегодня всё';hint='Среди активных заданий нет сроков на сегодня.';}
+                else if(status==='overdue'){title='Нет просроченных заданий';hint='Все сроки под контролем.';}
+                else if(status==='done'){title='Здесь появятся выполненные задания';hint='Отметь готовое задание в списке активных.';}
+            }
+            empty.append(icon(narrowed?'search':'tasks'),el('h3','',title),el('p','',hint));
+            if(narrowed)empty.append(btn('Сбросить фильтры','',()=>{selector.value='';search.value='';status='open';render();}));
+            list.append(empty);
+        }
+        for(const [index,item] of rows.entries()){
+            if(lead&&index===1)list.append(el('h3','ad-rest','Остальные задания'));
+            const row=el('article','aw-item ad-item');row.classList.toggle('ad-lead',lead&&index===0);row.dataset.taskId=item.id;row.dataset.done=String(item.done);row.dataset.overdue=String(item.overdue);if(item.dueLesson)row.dataset.kind=item.dueLesson.kind;
+            const top=el('div','aw-item-main');const toggle=btn('','aw-check',()=>void complete(item));toggle.append(icon(item.done?'done':'open'));toggle.dataset.taskAction='toggle';toggle.disabled=!writable();toggle.setAttribute('aria-label',item.done?'Вернуть в активные':'Отметить выполненным');toggle.setAttribute('aria-pressed',String(item.done));top.append(toggle);
             const desc=el('div','aw-description');desc.append(el('small','ad-subject-name',subjects[item.subject]??item.subject),el('p','aw-text',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),el('small','ad-due',`${item.overdue?'Просрочено · ':''}${dateLabel(item)}`));top.append(desc);row.append(top);
             const actions=el('div','aw-item-actions');
-            if(item.photoCount){const photo=btn(`${expanded===item.id?'Скрыть':'Фото'} · ${item.photoCount}`,'aw-secondary',()=>{expanded=expanded===item.id?null:item.id;render();});photo.dataset.taskAction='photos';photo.setAttribute('aria-expanded',String(expanded===item.id));actions.append(photo);}
-            if(item.documentCount)actions.append(el('span','aw-muted',`Документы: ${item.documentCount}`));
-            const go=btn('Дисциплина →','aw-secondary',()=>{openSubject(item.subject,go,item.id);});go.dataset.taskAction='open';actions.append(go);row.append(actions);
+            if(item.photoCount){const photo=btn(`${expanded===item.id?'Скрыть':'Фото'} · ${item.photoCount}`,'aw-secondary',()=>{expanded=expanded===item.id?null:item.id;render();});photo.prepend(icon('images'));photo.dataset.taskAction='photos';photo.setAttribute('aria-expanded',String(expanded===item.id));actions.append(photo);}
+            if(item.documentCount){
+                const files=btn('Файлы · '+item.documentCount,'aw-secondary',()=>openSubject(item.subject,files,item.id));
+                files.prepend(icon('file'));files.dataset.taskAction='documents';actions.append(files);
+            }
+            const go=btn('Открыть','aw-secondary',()=>{openSubject(item.subject,go,item.id);});go.append(icon('next'));go.dataset.taskAction='open';actions.append(go);row.append(actions);
             if(expanded===item.id&&item.photoCount){const grid=el('div','ad-photo-grid');const record=store.list(item.subject).homework.find(x=>x.id===item.id);for(const photo of record?.photos??[]){const img=el('img');img.src=photo.data;img.alt=photo.name;img.loading='lazy';img.decoding='async';grid.append(img);}row.append(grid);}
             list.append(row);
         }
-        if(focusItem&&focusId){const row=[...list.children].find(n=>n.dataset.taskId===focusItem);const target=[...(row?.querySelectorAll('[data-task-action]')??[])].find(n=>n.dataset.taskAction===focusId);if(target&&!target.disabled)target.focus({preventScroll:true});else if(!row)$('.ad-filters button[aria-pressed=true]')?.focus({preventScroll:true});}
+        if(focusItem&&focusId){const row=[...list.children].find(n=>n.dataset.taskId===focusItem);const target=[...(row?.querySelectorAll('[data-task-action]')??[])].find(n=>n.dataset.taskAction===focusId);if(target&&!target.disabled)target.focus({preventScroll:true});else if(!row)($('.ad-toolbar [aria-pressed=true]')??refine).focus({preventScroll:true});}
     }
     function refresh(){
         if(document.hidden)return;
-        const homeVisible=!host.closest('[hidden]'),tasksVisible=!dialog.closest('[hidden]');
+        const homeVisible=!host.closest('.app-screen').hidden,tasksVisible=!dialog.closest('[hidden]');
         if(!homeVisible&&!tasksVisible)return;
         const m=model();if(homeVisible)paintHome(m);if(tasksVisible)render(m);
     }
-    async function complete(item){if(!writable())return;pending=true;list.querySelectorAll('.aw-check').forEach(b=>b.disabled=true);tell('Сохранение…');try{await store.saveHomework(item.subject,{done:!item.done},item.id);tell(store.status==='memory'?'Изменено только в текущем сеансе. Сделайте экспорт.':item.done?'Возвращено в активные':'Задание выполнено');sound('save');}catch(e){tell(e?.message||'Не удалось сохранить задание');}finally{pending=false;refresh();}}
+    async function complete(item){if(!writable())return;pending=true;list.querySelectorAll('.aw-check').forEach(b=>b.disabled=true);tell('Сохранение…');try{await store.saveHomework(item.subject,{done:!item.done},item.id);tell(store.status==='memory'?'Изменено только в текущем сеансе. Сделайте экспорт.':item.done?'Возвращено в активные':'Задание выполнено');sound(item.done?'undo':'done');}catch(e){tell(e?.message||'Не удалось сохранить задание');}finally{pending=false;refresh();}}
     document.addEventListener('1a:screenchange',event=>{if(['tasks','schedule'].includes(event.detail.route))refresh();});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
     selector.addEventListener('change',()=>{expanded=null;render();});search.addEventListener('input',()=>{expanded=null;render();});

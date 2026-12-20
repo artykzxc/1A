@@ -1,3 +1,4 @@
+import {icon} from './ui/icons.js';
 import {createAppShell} from './core/app-shell.js';
 import {MAX_BACKUP_BYTES,parseBackup,summarizePersonal,backupFilename,formatBackupBytes} from './core/backup.js';
 import {createScheduleShare} from './sharing/schedule-share.js';
@@ -33,7 +34,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         paintSemesterInfo();
         window.addEventListener('online',paintSemesterInfo);
         window.addEventListener('offline',paintSemesterInfo);
-        document.querySelector('.top .sub').textContent = `${activeSemester.half} полугодие ${activeSemester.year} · 2 смена`;
+        document.querySelector('.app-settings .sub').textContent = `${activeSemester.half} полугодие ${activeSemester.year} · 2 смена`;
         const navigation = createAppShell();
         let g = 1;
 
@@ -378,6 +379,16 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             });
         }
 
+        const dayControls = document.getElementById('day-controls');
+        const filterToggle = document.getElementById('schedule-filter');
+        filterToggle.append(icon('search'), icon('filters'));
+        function showFilters(open) {
+            dayControls.hidden = !open;
+            filterToggle.setAttribute('aria-expanded',String(open));
+        }
+        filterToggle.addEventListener('click',()=>showFilters(dayControls.hidden));
+        document.querySelectorAll('.utility-details > summary[data-icon]').forEach(el=>el.prepend(icon(el.dataset.icon)));
+
         function render() {
             const activeToday = getTodayIndex();
 
@@ -390,6 +401,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             });
 
             updateDayButtons(activeToday);
+            document.getElementById('smart-panel').classList.toggle('is-compact',day !== (activeToday || 1));
+            filterToggle.classList.toggle('filtered',kindFilter !== 'all' || !!query.trim());
 
             const dtEl = document.getElementById("dt");
             if (dtEl) {
@@ -454,7 +467,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 if (!isCancelled) {
                     if (state === "live") {
                         extraClass += " is-live";
-                        badgeHtml += `<span class="tag-live">Идёт · ещё ${leftMins} мин</span>`;
+                        badgeHtml += `<span class="tag-live">${item.e>item.b?"Блок":"Идёт"} · ещё ${leftMins} мин</span>`;
                         const totalMins = (item.e - item.b) * 60 + 50;
                         const pct = Math.min(100, Math.max(0, Math.round((totalMins - leftMins) / totalMins * 100)));
                         progressHtml = `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
@@ -564,11 +577,11 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             updateAudioGain, unlockAudio } = audio;
 
         const soundBtn = document.getElementById("sound-btn");
-        const SND_LABELS = { on: "🔊", soft: "🔉", off: "🔇" };
+
         const SND_NAMES = { on: "Звук включён", soft: "Звук тише", off: "Звук выключен" };
 
         function paintSound() {
-            soundBtn.textContent = SND_LABELS[audio.soundMode];
+            soundBtn.replaceChildren(icon(audio.soundMode));
             soundBtn.setAttribute("aria-label", SND_NAMES[audio.soundMode]);
             soundBtn.title = SND_NAMES[audio.soundMode];
             document.getElementById("studio-mode").value = audio.soundMode;
@@ -802,11 +815,11 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         function goToday() {
             const t = getTodayIndex();
-            if (t === 0 || t === day) {
+            if ((t || 1) === day) {
                 focusCurrent();
                 return;
             }
-            const btn = document.querySelector('#days button[data-d="' + t + '"]');
+            const btn = document.querySelector('#days button[data-d="' + (t || 1) + '"]');
             if (btn) btn.click();
             setTimeout(focusCurrent, 350);
         }
@@ -833,6 +846,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 goToday();
             } else if (k === "/") {
                 event.preventDefault();
+                showFilters(true);
                 searchEl.focus();
             }
         });
@@ -840,7 +854,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 
         render();
-        setTimeout(focusCurrent, 500);
 
 /* Premium foundation: independent enhancement layer */
 (() => {
@@ -864,14 +877,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  $('premium-theme').addEventListener('change',e=>{applyTheme(e.target.value);write('pi-theme',themeMode);sfx('theme')});
  $('theme-btn').addEventListener('click',()=>{$('premium-theme').value=themeMode});
 
- const smartEls=Object.fromEntries(['label','time','name','sub','progress','detail','kind','state','day-count','day-progress','following','following-name','following-time','open','remaining','track'].map(k=>[k,$('smart-'+k)]));
+ const smartEls=Object.fromEntries(['label','time','name','sub','room','following-room','progress','detail','kind','state','day-count','day-progress','following','following-name','following-time','open','remaining','track'].map(k=>[k,$('smart-'+k)]));
  const put=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const clock=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
  const timeline=createTimelineCache({blocks:(gr,d)=>blocks(gr,d,'all',''),calendar:activeSemester.calendar,isCancelled:(gr,date,it)=>lessonNotes[lessonDateKey(gr,date,it)]?.status==='cancelled'});
  const smartContext=now=>chronosContext({now,group:g,calendar:activeSemester.calendar,getTimeline:timeline.get});
  const slotLabel=slot=>slot.start.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})+' · '+clock(slot.start)+'–'+clock(slot.end);
  const states={live:'Сейчас',break:'Перемена',before:'Скоро начало',finished:'День завершён',weekend:'Выходной',rest:'Свободный день',empty:'Нет занятий'};
- const labels={live:'До конца учебного часа',break:'До следующего учебного часа',before:'До начала занятий',finished:'До следующего учебного дня',weekend:'До следующего занятия',rest:'До следующего занятия',empty:'Нет ближайших занятий'};
+ const labels={live:'до конца часа',break:'до начала',before:'до начала',finished:'до следующего дня',weekend:'до начала',rest:'до начала',empty:'Нет ближайших занятий'};
  function setProgress(track,fill,value){const v=String(Math.round(value));if(track.getAttribute('aria-valuenow')!==v)track.setAttribute('aria-valuenow',v);const width=value.toFixed(2)+'%';if(fill.style.width!==width)fill.style.width=width;}
  function smart(){if(document.hidden)return;const now=new Date(),ctx=smartContext(now),{focus,current,next,mode,done,total}=ctx;
   const event=observeContext({group:g,date:now.toDateString(),time:now.getTime(),mode,done,total,lesson:current?.id??null});
@@ -885,11 +898,23 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(focus){
    const item=focus.item;panel.dataset.kind=item.k;
    put(smartEls.kind,K[item.k]);put(smartEls.name,S[item.s]);
-   put(smartEls.sub,slotLabel(focus)+' · ауд. '+focus.room);
+   const slot=slotLabel(focus);
+   put(smartEls.sub,slot);
+   put(smartEls.room,'ауд. '+focus.room);
+   const label=S[item.s]+' · '+slot+' · ауд. '+focus.room+' · открыть дисциплину';
+   if(smartEls.open.getAttribute('aria-label')!==label)smartEls.open.setAttribute('aria-label',label);
    smartEls.open.hidden=false;smartEls.open.dataset.workspaceSubject=item.s;
   }else{delete panel.dataset.kind;put(smartEls.name,'');put(smartEls.sub,'');put(smartEls.kind,'');smartEls.open.hidden=true;delete smartEls.open.dataset.workspaceSubject;}
   const showFollowing=!!current&&!!next;smartEls.following.hidden=!showFollowing;
-  if(showFollowing){put(smartEls['following-name'],S[next.item.s]);put(smartEls['following-time'],slotLabel(next)+' · '+K[next.item.k]);}
+  if(showFollowing){
+   const continuation = current.item===next.item;
+   const when = next.date===ctx.date ? clock(next.start) : slotLabel(next);
+   put(smartEls['following-time'],'Далее · '+when);
+   const kind = {'л':'лекции','с':'семинара','я':'занятия'}[next.item.k];
+   put(smartEls['following-name'],continuation?'Продолжение '+kind:S[next.item.s]+' · '+K[next.item.k]);
+   put(smartEls['following-room'],continuation && current.room!==next.room ? current.room+' → '+next.room : 'ауд. '+next.room);
+  }
+  smartEls['day-count'].closest('.smart-day').hidden=!total;
   put(smartEls['day-count'],`${done}/${total}`);put(smartEls.detail,total?'Учебные слоты сегодня':'Сегодня нет активных занятий');
   const minutes=ctx.remainingMinutes;put(smartEls.remaining,minutes?`Осталось ${Math.floor(minutes/60)?Math.floor(minutes/60)+' ч ':''}${minutes%60} мин занятий`:'Нет оставшихся занятий');
   setProgress($('smart-day-track'),smartEls['day-progress'],ctx.dayProgress);
@@ -979,12 +1004,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 // Student Tools — schedule-derived metrics and general educational reference.
 (() => {
- const el=id=>document.getElementById(id), root=el('student-tools');
+ const el=id=>document.getElementById(id);
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const academicLabels = ["Что изучает", "Цель дисциплины", "Основные понятия", "Применение в IT и на практике"];
  const uniq=a=>[...new Set(a)];
  const groupBy=(rows,key)=>{const m=new Map();for(const r of rows){const k=r[key];if(!m.has(k))m.set(k,[]);m.get(k).push(r);}return [...m.entries()];};
- function paint(){if(!root.open)return;
+ function paint(){
  const rows=E.filter(r=>r.g===0||r.g===g), total=rows.length;
  el('st-group').textContent=`ПИоч-${g}-25 · типовая учебная неделя`;
  const metrics=el('st-metrics');metrics.replaceChildren();
@@ -995,8 +1020,28 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  }
  function directory(rows=E.filter(r=>r.g===0||r.g===g)){const mode=el('st-mode').value,q=el('st-search').value.trim().toLocaleLowerCase('ru'),out=el('st-directory');out.replaceChildren();const key=mode==='subjects'?'s':mode==='teachers'?'t':'r';
  const entries=groupBy(rows,key).map(([k,a])=>{const name=key==='s'?S[k]:key==='t'?T[k]:k;const subjects=uniq(a.map(r=>S[r.s])).join(' · '),teachers=uniq(a.map(r=>T[r.t])).join(' · '),rooms=uniq(a.map(r=>r.r)).join(', ');const when=uniq(a.map(r=>DS[r.d])).join(', ');return {code:key==='s'?k:null,name,load:key==='s'?{n:a.length,pct:rows.length?100*a.length/rows.length:0,l:a.filter(r=>r.k==='л').length,s:a.filter(r=>r.k==='с').length,y:a.filter(r=>r.k==='я').length}:null,knowledge:key==='s'?academic[k]:null,meta:key==='s'?`${teachers} · ауд. ${rooms}`:key==='t'?subjects:`${subjects} · ${teachers}`,detail:`${a.length} слотов в неделю · ${when}`};}).sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
- for(const item of entries){if(q&&!`${item.name} ${item.meta} ${item.detail} ${(item.knowledge||[]).join(" ")}`.toLocaleLowerCase('ru').includes(q))continue;const n=node('div','st-row');n.append(node('strong','',item.name),node('div','st-meta',item.meta),node('div','st-meta',item.detail));if(item.code){const open=node('button','aw-directory-link','Открыть дисциплину');open.type='button';open.dataset.workspaceSubject=item.code;n.append(open);}if(item.knowledge){const panel=node('details','st-academic'), summary=node('summary','','О дисциплине'), body=node('div','st-academic-body');if(item.load){const a=item.load,section=node('section','st-load');section.append(node('h4','','Учебная нагрузка'),node('p','',`${a.n} сл. · ${Math.floor(a.n*50/60)} ч ${a.n*50%60} мин · ${a.pct.toFixed(1).replace('.',',')}% недельной нагрузки`),node('p','',`Лекции: ${a.l} · Семинары: ${a.s} · Занятия: ${a.y}`));const bar=node('div','st-bar'),fill=node('span');fill.style.width=a.pct+'%';bar.append(fill);section.append(bar,node('small','st-meta','Типовая неделя, без учёта отмен.'));body.append(section);}item.knowledge.forEach((value,i)=>{const section=node('section','');section.append(node('h4','',academicLabels[i]),node('p','',value));body.append(section);});body.append(node('small','st-meta','Общеобразовательная справка, не официальная программа курса.'));panel.append(summary,body);n.append(panel);}out.append(n);}if(!out.childElementCount)out.append(node('p','st-empty','Ничего не найдено'));
+ for(const item of entries){if(q&&!`${item.name} ${item.meta} ${item.detail} ${(item.knowledge||[]).join(" ")}`.toLocaleLowerCase('ru').includes(q))continue;const n=node('div','st-row');
+ if(item.code){
+    const open=node('button','aw-directory-link',item.name);
+    open.type='button';
+    open.dataset.workspaceSubject=item.code;
+    open.append(icon('next'));
+    n.append(open);
+ }else n.append(node('strong','',item.name));
+ n.append(node('div','st-meta',item.meta),node('div','st-meta',item.detail));
+ if(item.code){
+    const links=node('div','st-links');
+    for(const [tab,label] of [['notes','Заметки'],['materials','Материалы']]){
+        const link=node('button','',label);
+        link.type='button';
+        link.prepend(icon(tab));
+        link.addEventListener('click',()=>workspace.open(item.code,link,null,{tab}));
+        links.append(link);
+    }
+    n.append(links);
  }
- document.addEventListener('student-settings-restored',paint);root.addEventListener('toggle',paint);el('st-mode').addEventListener('change',()=>directory());el('st-search').addEventListener('input',()=>directory());document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',paint));
+ if(item.knowledge){const panel=node('details','st-academic'), summary=node('summary','','О дисциплине'), body=node('div','st-academic-body');if(item.load){const a=item.load,section=node('section','st-load');section.append(node('h4','','Учебная нагрузка'),node('p','',`${a.n} сл. · ${Math.floor(a.n*50/60)} ч ${a.n*50%60} мин · ${a.pct.toFixed(1).replace('.',',')}% недельной нагрузки`),node('p','',`Лекции: ${a.l} · Семинары: ${a.s} · Занятия: ${a.y}`));const bar=node('div','st-bar'),fill=node('span');fill.style.width=a.pct+'%';bar.append(fill);section.append(bar,node('small','st-meta','Типовая неделя, без учёта отмен.'));body.append(section);}item.knowledge.forEach((value,i)=>{const section=node('section','');section.append(node('h4','',academicLabels[i]),node('p','',value));body.append(section);});body.append(node('small','st-meta','Общеобразовательная справка, не официальная программа курса.'));panel.append(summary,body);n.append(panel);}out.append(n);}if(!out.childElementCount)out.append(node('p','st-empty','Ничего не найдено'));
+ }
+ document.addEventListener('student-settings-restored',paint);el('st-mode').addEventListener('change',()=>directory());el('st-search').addEventListener('input',()=>directory());document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',paint));
  paint();
 })();

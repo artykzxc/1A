@@ -12,7 +12,7 @@
     <link rel="icon" type="image/svg+xml" href="/1A/assets/icons/favicon.svg">
     <link rel="manifest" href="/1A/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/1A/assets/icons/apple-touch-icon.png">
-    <title>1A — Academic Experience</title>
+    <title>1A — Academic Flow</title>
     <link rel="stylesheet" href="/src/styles/legacy.css">
     <link rel="stylesheet" href="/src/styles/design.css">
     <link rel="stylesheet" href="/src/styles/mobile.css">
@@ -36,14 +36,14 @@
     <link rel="stylesheet" href="/src/styles/motion-experience.css">
     <link rel="stylesheet" href="/src/styles/atmosphere.css">
     <link rel="stylesheet" href="/src/styles/ui-polish.css">
+    <link rel="stylesheet" href="/src/styles/academic-flow.css">
 </head>
 <body>
     <div class="wrap app-shell" id="app-shell">
         <header class="top">
             <div>
-                <div class="eyebrow brand-eyebrow"><svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><path d="M32 61 L49 46 V114 M68 114 L94 46 L120 114 M79 90 H109" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><span>МУКР · ПИ, 2 курс</span></div>
+                <div class="eyebrow brand-eyebrow"><svg class="brand-mark" viewBox="0 0 160 160" aria-hidden="true"><path d="M32 61 L49 46 V114 M68 114 L94 46 L120 114 M79 90 H109" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                 <h1 id="app-title" tabindex="-1">Расписание</h1>
-                <p class="sub">1 полугодие 2026–2027 · 2 смена</p>
             </div>
             <div class="top-btns">
                 <button type="button" class="theme-toggle" id="theme-btn" title="Переключить тему">Eclipse</button>
@@ -53,25 +53,38 @@
 
         <main id="app-main">
         <section id="screen-schedule" class="app-screen" data-screen="schedule" aria-label="Расписание">
-        <div class="group-heading">Учебная группа</div>
-        <div class="seg" id="seg" role="group" aria-label="Учебная группа">
-            <button type="button" data-g="1" aria-pressed="true">ПИоч-1-25</button>
-            <button type="button" data-g="2" aria-pressed="false">ПИоч-2-25</button>
+        <div class="group-line">
+            <div class="group-heading">МУКР · ПИ<br>2 курс</div>
+            <div class="seg" id="seg" role="group" aria-label="Учебная группа">
+                <button type="button" data-g="1" aria-pressed="true">ПИоч-1-25</button>
+                <button type="button" data-g="2" aria-pressed="false">ПИоч-2-25</button>
+            </div>
         </div>
-
         <section class="premium-panel" id="smart-panel" aria-label="Учебный день">
-            <div class="dashboard-kicker"><span>Учебный день</span><span class="smart-state"><span class="dashboard-state" aria-hidden="true"></span><span id="smart-state"></span></span></div>
-            <div class="smart-label" id="smart-label"></div><div class="smart-time" id="smart-time" role="timer" aria-live="off"></div>
+            <div class="smart-top">
+                <span class="smart-state"><span class="dashboard-state" aria-hidden="true"></span><span id="smart-state"></span></span>
+                <span id="smart-kind" class="smart-kind"></span>
+                <span class="smart-time" id="smart-time" role="timer" aria-live="off"></span>
+            </div>
+            <div class="smart-label" id="smart-label"></div>
+            <button type="button" id="smart-open" title="Открыть дисциплину" hidden>
+                <span id="smart-name"></span>
+                <span class="smart-sub" id="smart-sub"></span>
+                <strong id="smart-room"></strong>
+            </button>
             <div class="smart-track" id="smart-track" role="progressbar" aria-label="Прогресс учебного часа" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div id="smart-progress"></div></div>
-            <div class="dashboard-lesson"><span id="smart-kind" class="smart-kind"></span><div id="smart-name"></div><div class="smart-sub" id="smart-sub"></div><button type="button" id="smart-open" hidden>Открыть дисциплину →</button></div>
-            <div id="smart-following" class="smart-following" hidden><span>Далее</span><strong id="smart-following-name"></strong><small id="smart-following-time"></small></div>
-            <div class="smart-day"><div class="smart-day-head"><span id="smart-detail"></span><strong id="smart-day-count">0/0</strong></div><div id="smart-day-track" role="progressbar" aria-label="Прогресс учебного дня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="smart-day-progress"></div></div><div id="smart-remaining" class="smart-sub"></div></div>
+            <div id="smart-following" class="smart-following" hidden>
+                <span id="smart-following-time"></span><strong id="smart-following-name"></strong>
+                <strong id="smart-following-room"></strong>
+            </div>
         </section>
-
-<section id="academic-dashboard-summary" aria-label="Мои задания"></section>
-<div class="days" id="days" role="group" aria-label="Дни недели"></div>
-
-        <div class="controls-row">
+        <section id="academic-dashboard-summary" aria-label="Мои задания"></section>
+        <div class="days" id="days" role="group" aria-label="Дни недели"></div>
+        <div class="day-head">
+            <h2 id="dt"></h2>
+            <button id="schedule-filter" type="button" aria-expanded="false" aria-controls="day-controls" aria-label="Поиск и фильтры"></button>
+        </div>
+        <div class="controls-row" id="day-controls" hidden>
             <div class="filters" id="filters" role="group" aria-label="Тип занятия">
                 <button type="button" data-k="all" aria-pressed="true">Все</button>
                 <button type="button" data-k="л" aria-pressed="false">Лекции</button>
@@ -80,25 +93,38 @@
             </div>
             <input type="search" id="search-input" class="search" aria-label="Поиск по расписанию" placeholder="Предмет, преподаватель, аудитория" autocomplete="off">
         </div>
-
-        <div class="day-head">
-            <h2 id="dt"></h2>
-            <span class="day-summary" id="summary" aria-live="polite"></span>
-        </div>
-
         <div id="list"></div>
+        <p class="day-summary" id="summary"></p>
+        <section class="smart-day" aria-label="Прогресс сегодня">
+            <div class="smart-day-head"><span id="smart-detail"></span><strong id="smart-day-count"></strong></div>
+            <div id="smart-day-track" role="progressbar" aria-label="Прогресс учебного дня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="smart-day-progress"></div></div>
+            <div id="smart-remaining" class="smart-sub"></div>
+        </section>
         </section>
         <section id="screen-tasks" class="app-screen" data-screen="tasks" aria-label="Задания" hidden>
-            <section id="smart-widgets" aria-label="Быстрый доступ и виджеты"></section>
+            <button type="button" id="task-create" disabled>Добавить задание</button>
             <section id="academic-dashboard-page" aria-label="Мои задания"></section>
+            <section id="smart-widgets" aria-label="Быстрый доступ и виджеты"></section>
         </section>
         <section id="screen-subjects" class="app-screen" data-screen="subjects" aria-label="Дисциплины" hidden>
 
-<details class="student-tools" id="student-tools" open><summary><span>Справочник<small class="st-summary-hint">Дисциплины, преподаватели и аудитории</small></span></summary><p class="st-meta" id="st-group"></p><label class="st-meta" for="st-mode">Раздел справочника</label><select class="st-select" id="st-mode"><option value="subjects">Дисциплины</option><option value="teachers">Преподаватели</option><option value="rooms">Аудитории</option></select><input class="st-select" id="st-search" type="search" placeholder="Поиск в справочнике" aria-label="Поиск в справочнике" autocomplete="off"><div id="st-directory"></div><details class="app-subpanel"><summary>Учебная нагрузка</summary><div class="st-metrics" id="st-metrics"></div><p class="st-meta">Плановая нагрузка типовой недели, без учёта отмен. Один учебный слот — 50 минут. Это не статистика посещаемости.</p><h3 class="st-heading">Нагрузка по дням</h3><div id="st-days"></div></details></details>
-<details class="app-subpanel app-progress-panel"><summary>Прогресс дисциплин</summary><section id="subject-stats" aria-labelledby="ss-title"><h2 id="ss-title">Прогресс дисциплин</h2><p class="ss-note" id="ss-total"></p><div id="ss-rows"></div><p class="ss-note">Один слот — 50 минут. Прогресс отражает завершение по времени, а не посещаемость или освоение материала. Отмены исключены из прогресса. В воскресенье отображается следующая учебная неделя.</p></section></details>
+        <div class="student-tools" id="student-tools">
+            <p class="st-meta" id="st-group"></p>
+            <div class="directory-tools">
+            <select class="st-select" id="st-mode" aria-label="Раздел справочника"><option value="subjects">Дисциплины</option><option value="teachers">Преподаватели</option><option value="rooms">Аудитории</option></select><input class="st-select" id="st-search" type="search" placeholder="Поиск" aria-label="Поиск в справочнике" autocomplete="off"></div>
+            <div id="st-directory"></div>
+            <details class="app-subpanel"><summary>Учебная нагрузка</summary><div class="st-metrics" id="st-metrics"></div><p class="st-meta">Плановая нагрузка типовой недели, без учёта отмен. Один учебный слот — 50 минут. Это не статистика посещаемости.</p><h3 class="st-heading">Нагрузка по дням</h3><div id="st-days"></div></details>
+        </div>
+        <details class="app-subpanel app-progress-panel"><summary>Прогресс дисциплин</summary><section id="subject-stats" aria-labelledby="ss-title"><h2 id="ss-title">Прогресс дисциплин</h2><p class="ss-note" id="ss-total"></p><div id="ss-rows"></div><p class="ss-note">Один слот — 50 минут. Прогресс отражает завершение по времени, а не посещаемость или освоение материала. Отмены исключены из прогресса. В воскресенье отображается следующая учебная неделя.</p></section></details>
         </section>
         <section id="screen-settings" class="app-screen" data-screen="settings" aria-label="Настройки" hidden>
-<div class="app-settings"><section class="app-settings-intro"><p>Оформление, звук, производительность и ваши данные.</p></section><section id="pwa-panel" hidden><button type="button" id="pwa-install">Установить 1A</button><p id="pwa-status" role="status"></p></section><details class="utility-details"><summary>Оформление и темы</summary><label id="theme-select-label">Тема <select id="premium-theme"><option value="almighty">Eclipse</option><option value="requiem">Requiem</option><option value="transcendence">Transcendence</option></select></label></details><details class="utility-details"><summary>Производительность и карточки</summary><label>Качество эффектов <select id="fx-quality"><option value="auto">Auto</option><option value="lite">Lite</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label><label><input type="checkbox" id="premium-lite"> Экономия энергии</label><label><input type="checkbox" id="premium-compact"> Компактные карточки</label></details><details class="utility-details"><summary>Звук и виброотклик</summary><label>Громкость <output id="premium-volume-label">65%</output><input id="premium-volume" type="range" min="0" max="100" step="5" value="65" aria-label="Громкость звуков"></label><section id="sound-studio" class="sound-studio" aria-label="Sound Studio"><strong>Sound Studio 3.0</strong><p id="sonic-profile" class="smart-sub"></p><label>Режим звука <select id="studio-mode"><option value="on">Включён</option><option value="soft">Тихий</option><option value="off">Выключен</option></select></label><label><input type="checkbox" id="studio-context"> Звуки начала и конца занятий</label><p class="smart-sub">Сигналы звучат только в открытом приложении. Набор текста бесшумный.</p><canvas id="studio-wave" width="320" height="64" aria-hidden="true"></canvas><div class="sound-preview-grid"><button type="button" data-sound-preview="route">Навигация</button><button type="button" data-sound-preview="theme">Переход</button><button type="button" data-sound-preview="accent">Акцент</button><button type="button" data-sound-preview="save">Успех</button><button type="button" data-sound-preview="notification">Сигнал</button><button type="button" data-sound-preview="touch">Касание</button><button type="button" data-sound-preview="lesson-start">Начало пары</button><button type="button" data-sound-preview="lesson-end">Конец пары</button><button type="button" data-sound-preview="day-end">Конец дня</button></div><button type="button" id="studio-stop">Остановить звук</button><p id="sound-studio-status" class="smart-sub" role="status"></p></section><label><input type="checkbox" id="premium-haptics" checked> Виброотклик <small id="premium-haptic-note"></small></label></details><details class="utility-details"><summary>Виджеты</summary><div id="widget-settings-host"></div></details><details class="utility-details"><summary>Данные и резервные копии</summary><section id="backup-center" aria-labelledby="bc-title"><h3 id="bc-title">Резервные копии</h3><p class="bc-muted">Задания, заметки, материалы, вложения и настройки. Копия хранится у вас, не в облаке.</p><div class="bc-metrics"><div><strong id="bc-homework">—</strong><small>Задания</small></div><div><strong id="bc-notes">—</strong><small>Заметки</small></div><div><strong id="bc-materials">—</strong><small>Материалы</small></div><div><strong id="bc-photos">—</strong><small>Фото</small></div><div><strong id="bc-documents">—</strong><small>Документы</small></div><div><strong id="bc-bytes">—</strong><small>Данные / 24 МБ</small></div></div><p class="bc-muted" id="bc-last">Экспорт ещё не запрашивался на этом устройстве.</p><div class="bc-actions"><button id="premium-export" type="button">Скачать копию</button><button id="premium-import" type="button">Выбрать копию</button></div><input type="file" id="premium-file" accept="application/json,.json" hidden><div class="bc-preview" id="bc-preview" hidden><strong>Проверка резервной копии</strong><p id="bc-file" class="bc-muted"></p><p id="bc-counts" class="bc-muted"></p><p class="bc-warning" id="bc-warning"></p><label><input type="checkbox" id="bc-settings"> Восстановить также настройки</label><p class="bc-muted">Записи объединяются по идентификатору и времени изменения. Удалённые записи из более новых версий не восстанавливаются автоматически.</p><div class="bc-actions"><button id="bc-restore" type="button">Объединить данные</button><button id="bc-cancel" type="button">Отмена</button></div></div><p id="bc-error" role="alert"></p><p class="bc-muted" id="bc-result" role="status"></p><p class="smart-sub" id="storage-status" role="status">Экспортируйте данные для резервной копии.</p><p class="smart-sub" id="personal-storage-status" role="status">Персональные данные: загрузка…</p></section></details></div>
+<div class="app-settings"><p class="sub">1 полугодие 2026–2027 · 2 смена</p>
+        <details class="utility-details"><summary data-icon="theme"><span>Оформление и темы</span></summary><label id="theme-select-label">Тема <select id="premium-theme"><option value="almighty">Eclipse</option><option value="requiem">Requiem</option><option value="transcendence">Transcendence</option></select></label></details>
+        <details class="utility-details"><summary data-icon="filters"><span>Производительность и карточки</span></summary><label>Качество эффектов <select id="fx-quality"><option value="auto">Auto</option><option value="lite">Lite</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label><label><input type="checkbox" id="premium-lite"> Экономия энергии</label><label><input type="checkbox" id="premium-compact"> Компактные карточки</label></details>
+        <details class="utility-details"><summary data-icon="soft"><span>Звук и виброотклик</span></summary><label>Громкость <output id="premium-volume-label">65%</output><input id="premium-volume" type="range" min="0" max="100" step="5" value="65" aria-label="Громкость звуков"></label><section id="sound-studio" class="sound-studio" aria-label="Sound Studio"><strong>Sound Studio 3.0</strong><p id="sonic-profile" class="smart-sub"></p><label>Режим звука <select id="studio-mode"><option value="on">Включён</option><option value="soft">Тихий</option><option value="off">Выключен</option></select></label><label><input type="checkbox" id="studio-context"> Звуки начала и конца занятий</label><p class="smart-sub">Сигналы звучат только в открытом приложении. Набор текста бесшумный.</p><canvas id="studio-wave" width="320" height="64" aria-hidden="true"></canvas><div class="sound-preview-grid"><button type="button" data-sound-preview="route">Навигация</button><button type="button" data-sound-preview="theme">Переход</button><button type="button" data-sound-preview="accent">Акцент</button><button type="button" data-sound-preview="save">Успех</button><button type="button" data-sound-preview="notification">Сигнал</button><button type="button" data-sound-preview="touch">Касание</button><button type="button" data-sound-preview="lesson-start">Начало пары</button><button type="button" data-sound-preview="lesson-end">Конец пары</button><button type="button" data-sound-preview="day-end">Конец дня</button></div><button type="button" id="studio-stop">Остановить звук</button><p id="sound-studio-status" class="smart-sub" role="status"></p></section><label><input type="checkbox" id="premium-haptics" checked> Виброотклик <small id="premium-haptic-note"></small></label></details>
+        <details class="utility-details"><summary data-icon="widgets"><span>Виджеты</span></summary><div id="widget-settings-host"></div></details>
+        <details class="utility-details"><summary data-icon="backup"><span>Данные и резервные копии</span></summary><section id="backup-center" aria-labelledby="bc-title"><h3 id="bc-title">Резервные копии</h3><p class="bc-muted">Задания, заметки, материалы, вложения и настройки. Копия хранится у вас, не в облаке.</p><div class="bc-metrics"><div><strong id="bc-homework">—</strong><small>Задания</small></div><div><strong id="bc-notes">—</strong><small>Заметки</small></div><div><strong id="bc-materials">—</strong><small>Материалы</small></div><div><strong id="bc-photos">—</strong><small>Фото</small></div><div><strong id="bc-documents">—</strong><small>Документы</small></div><div><strong id="bc-bytes">—</strong><small>Данные / 24 МБ</small></div></div><p class="bc-muted" id="bc-last">Экспорт ещё не запрашивался на этом устройстве.</p><div class="bc-actions"><button id="premium-export" type="button">Скачать копию</button><button id="premium-import" type="button">Выбрать копию</button></div><input type="file" id="premium-file" accept="application/json,.json" hidden><div class="bc-preview" id="bc-preview" hidden><strong>Проверка резервной копии</strong><p id="bc-file" class="bc-muted"></p><p id="bc-counts" class="bc-muted"></p><p class="bc-warning" id="bc-warning"></p><label><input type="checkbox" id="bc-settings"> Восстановить также настройки</label><p class="bc-muted">Записи объединяются по идентификатору и времени изменения. Удалённые записи из более новых версий не восстанавливаются автоматически.</p><div class="bc-actions"><button id="bc-restore" type="button">Объединить данные</button><button id="bc-cancel" type="button">Отмена</button></div></div><p id="bc-error" role="alert"></p><p class="bc-muted" id="bc-result" role="status"></p><p class="smart-sub" id="storage-status" role="status">Экспортируйте данные для резервной копии.</p><p class="smart-sub" id="personal-storage-status" role="status">Персональные данные: загрузка…</p></section></details>
+        <section id="pwa-panel" hidden><button type="button" id="pwa-install">Установить 1A</button><p id="pwa-status" role="status"></p></section></div>
         <p id="semester-info" class="smart-sub" style="text-align:center" role="status"></p>
         </section>
         </main>

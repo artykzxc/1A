@@ -1,3 +1,4 @@
+import {icon} from '../ui/icons.js';
 // Academic Workspace 1.0 — local, semester-scoped personal records.
 import {localDate, lessonTargetId, lessonLabel, lessonTime, lessonKinds, groupLessonDays, isHomeworkOverdue} from '../core/lesson-deadlines.js';
 import {createHomeworkShare} from '../sharing/homework-share.js';
@@ -14,7 +15,67 @@ const el = (tag, cls, text) => { const node=document.createElement(tag); if(cls)
 const button = (text, cls, action) => {const node=el('button',cls,text);node.type='button';node.addEventListener('click',action);return node;};
 export function createWorkspace({store, ready=store.ready, getSubject, getUpcoming=()=>[], onChange=()=>{}, sound=()=>{}}) {
     const dialog=el('dialog','aw-dialog');dialog.id='academic-workspace';dialog.setAttribute('aria-labelledby','aw-title');
-    dialog.innerHTML=`<div class="aw-shell"><header class="aw-header"><div class="aw-top"><span class="aw-kicker">1A / ДИСЦИПЛИНА</span><button type="button" class="aw-close" aria-label="Закрыть дисциплину">×</button></div><h2 id="aw-title"></h2><p class="aw-teacher"></p></header><nav class="aw-tabs" aria-label="Разделы дисциплины"><button type="button" data-tab="homework">Задания <span class="aw-tab-count"></span></button><button type="button" data-tab="notes">Заметки</button><button type="button" data-tab="materials">Материалы</button><button type="button" data-tab="overview">Обзор</button></nav><div class="aw-scroll"><div class="aw-content"></div><form class="aw-form" hidden><h3 class="aw-form-title"></h3><label class="aw-field aw-material-field" hidden><span>Название материала</span><input name="materialTitle" maxlength="200" placeholder="Например, лекция 3"></label><label class="aw-field aw-material-field" hidden><span>Ссылка (необязательно)</span><input name="materialUrl" type="url" maxlength="2048" placeholder="https://…"></label><label class="aw-field"><span class="aw-input-label"></span><textarea name="body" rows="3" maxlength="10000"></textarea></label><section class="aw-attachments" aria-label="Фотографии"><div class="aw-photo-heading"><strong>Фотографии</strong><span class="aw-photo-count"></span></div><div class="aw-photo-grid aw-draft-photos"></div><input type="file" accept="image/*" multiple class="aw-photo-input" hidden><button type="button" class="aw-photo-add aw-secondary">＋ Прикрепить фото</button><p class="aw-photo-help">Из галереи или камеры (если доступна). До 4 фото, сжатие на устройстве.</p><p class="aw-photo-message" role="status"></p></section><section class="aw-attachments aw-documents" aria-label="Документы"><div class="aw-photo-heading"><strong>Документы</strong><span class="aw-doc-count"></span></div><div class="aw-draft-docs aw-doc-list"></div><input type="file" class="aw-doc-input" multiple hidden><button type="button" class="aw-doc-add aw-secondary">＋ Прикрепить документ</button><p class="aw-photo-help">PDF, DOCX, XLSX, PPTX, TXT, CSV, MD · до 3 файлов по 5 МБ.</p><p class="aw-doc-message aw-photo-message" role="status"></p></section><fieldset class="aw-date"><legend>К какому занятию?</legend><p class="aw-deadline-help">Ближайшие пары по расписанию твоей группы. Срок — до начала выбранной пары.</p><div class="aw-deadline-options"></div><input type="hidden" name="due"></fieldset><div class="aw-form-actions"><button type="button" class="aw-cancel aw-secondary">Отмена</button><button type="submit" class="aw-primary">Сохранить</button></div></form></div><footer class="aw-footer"><p class="aw-message" role="status" aria-live="polite"></p><p class="aw-storage"></p><button type="button" class="aw-add aw-primary">+ Добавить задание</button></footer></div>`;
+    dialog.innerHTML=`
+        <div class="aw-shell">
+            <header class="aw-header">
+                <div class="aw-top">
+                    <h2 id="aw-title"></h2>
+                    <button type="button" class="aw-close" aria-label="Закрыть дисциплину">×</button>
+                </div>
+                <p class="aw-teacher"></p>
+            </header>
+            <nav class="aw-tabs" aria-label="Разделы дисциплины">
+                <button type="button" data-tab="homework">Задания <span class="aw-tab-count"></span></button>
+                <button type="button" data-tab="notes">Заметки</button>
+                <button type="button" data-tab="materials">Материалы</button>
+                <button type="button" data-tab="overview">Обзор</button>
+            </nav>
+            <div class="aw-scroll">
+                <div class="aw-content"></div>
+                <form id="aw-editor" class="aw-form" hidden>
+                    <h3 class="aw-form-title"></h3>
+                    <label class="aw-field aw-material-field" hidden>Название материала
+                        <input name="materialTitle" maxlength="200" placeholder="Например, лекция 3">
+                    </label>
+                    <label class="aw-field aw-material-field" hidden>Ссылка (необязательно)
+                        <input name="materialUrl" type="url" maxlength="2048" placeholder="https://…">
+                    </label>
+                    <label class="aw-field">
+                        <span class="aw-input-label"></span>
+                        <textarea name="body" rows="3" maxlength="10000"></textarea>
+                    </label>
+                    <div class="aw-tools">
+                        <button type="button" class="aw-photo-add aw-secondary">Фото <span class="aw-photo-count"></span></button>
+                        <button type="button" class="aw-doc-add aw-secondary">Файл <span class="aw-doc-count"></span></button>
+                    </div>
+                    <input type="file" accept="image/*" multiple class="aw-photo-input" hidden>
+                    <input type="file" class="aw-doc-input" multiple hidden>
+                    <p class="aw-photo-message" role="status"></p>
+                    <p class="aw-doc-message aw-photo-message" role="status"></p>
+                    <div class="aw-photo-grid aw-draft-photos"></div>
+                    <div class="aw-draft-docs aw-doc-list"></div>
+                    <fieldset class="aw-date">
+                        <legend>К какому занятию?</legend>
+                        <p class="aw-deadline-help"></p>
+                        <div class="aw-deadline-options"></div>
+                        <input type="hidden" name="due">
+                    </fieldset>
+                    <details class="aw-help">
+                        <summary>Форматы и ограничения файлов</summary>
+                        <p>До 4 фото из галереи или камеры, сжатие на устройстве. PDF, DOCX, XLSX, PPTX, TXT, CSV, MD · до 3 файлов по 5 МБ.</p>
+                    </details>
+                </form>
+            </div>
+            <footer class="aw-footer">
+                <p class="aw-message" role="status" aria-live="polite"></p>
+                <p class="aw-storage"></p>
+                <button type="button" class="aw-add aw-primary">+ Добавить задание</button>
+                <div class="aw-form-actions" hidden>
+                    <button type="button" class="aw-cancel aw-secondary">Отмена</button>
+                    <button type="submit" form="aw-editor" class="aw-primary">Сохранить</button>
+                </div>
+            </footer>
+        </div>`;
     document.body.append(dialog);
     const homeworkShare=createHomeworkShare();
     const viewer=el('dialog','aw-photo-viewer');viewer.setAttribute('aria-label','Просмотр фотографии');
@@ -31,8 +92,43 @@ export function createWorkspace({store, ready=store.ready, getSubject, getUpcomi
     const tell=message=>{$('.aw-message').textContent=message;};
     const writable=()=>loaded && store.status!=='recovery' && !pending;
     const dirty=()=>!form.hidden&&(body.value!==editing?.body || due.value!==(editing?.due??'') || draftPhotos!==editing?.photos || draftDocuments!==editing?.documents || materialTitle.value!==(editing?.materialTitle??'') || materialUrl.value!==(editing?.materialUrl??''));
-    function discard(){if(dirty()&&!window.confirm('Закрыть редактор без сохранения?'))return false;form.hidden=true;editing=null;materialTitle.value='';materialUrl.value='';body.value='';due.value='';draftPhotos=[];draftDocuments=[];paintDraftPhotos();paintDraftDocuments();return true;}
-    function updateStatus(){const status=store.status;$('.aw-storage').textContent=statusText[status]??status;$('.aw-storage').dataset.warning=String(['memory','recovery'].includes(status));add.disabled=!writable();form.querySelector('[type=submit]').disabled=!writable();$('.aw-close').disabled=pending;$('.aw-cancel').disabled=pending;body.disabled=pending;materialTitle.disabled=pending;materialUrl.disabled=pending;$('.aw-date').disabled=pending;$('.aw-photo-input').disabled=pending;$('.aw-photo-add').disabled=!writable()||draftPhotos.length>=MAX_PHOTOS;$('.aw-draft-photos').querySelectorAll('button').forEach(b=>b.disabled=pending);$('.aw-doc-input').disabled=pending;$('.aw-doc-add').disabled=!writable()||draftDocuments.length>=MAX_DOCUMENTS;$('.aw-draft-docs').querySelectorAll('button').forEach(b=>b.disabled=pending);}
+    $('.aw-photo-add').prepend(icon('photo'));
+    $('.aw-doc-add').prepend(icon('file'));
+    const viewport=window.visualViewport;
+    function fitKeyboard(){
+        if(!viewport||viewport.scale!==1)return;
+        dialog.style.setProperty('--editor-height',viewport.height+'px');
+        dialog.style.setProperty('--editor-top',viewport.offsetTop+'px');
+        dialog.classList.toggle('aw-short',viewport.height<450);
+    }
+    function protectDraft(event){
+        if(!dirty()&&!pending)return;
+        event.preventDefault();
+        event.returnValue=true;
+    }
+    function showEditor(visible){
+        form.hidden=!visible;
+        dialog.classList.toggle('aw-editing',visible);
+        content.hidden=visible;
+        $('.aw-tabs').hidden=visible;
+        $('.aw-form-actions').hidden=!visible;
+        add.hidden=visible||tab==='overview';
+        if(visible){
+            $('.aw-scroll').scrollTop=0;
+            $('.aw-help').open=false;
+            window.addEventListener('beforeunload',protectDraft);
+            viewport?.addEventListener('resize',fitKeyboard);
+            viewport?.addEventListener('scroll',fitKeyboard);
+            fitKeyboard();
+        }else{
+            window.removeEventListener('beforeunload',protectDraft);
+            viewport?.removeEventListener('resize',fitKeyboard);
+            viewport?.removeEventListener('scroll',fitKeyboard);
+            dialog.classList.remove('aw-short');
+        }
+    }
+    function discard(){if(dirty()&&!window.confirm('Закрыть редактор без сохранения?'))return false;showEditor(false);editing=null;materialTitle.value='';materialUrl.value='';body.value='';due.value='';draftPhotos=[];draftDocuments=[];paintDraftPhotos();paintDraftDocuments();return true;}
+    function updateStatus(){const status=store.status;$('.aw-storage').textContent=statusText[status]??status;$('.aw-storage').dataset.warning=String(['memory','recovery'].includes(status));add.disabled=!writable();$('.aw-form-actions [type=submit]').disabled=!writable();$('.aw-close').disabled=pending;$('.aw-cancel').disabled=pending;body.disabled=pending;materialTitle.disabled=pending;materialUrl.disabled=pending;$('.aw-date').disabled=pending;$('.aw-photo-input').disabled=pending;$('.aw-photo-add').disabled=!writable()||draftPhotos.length>=MAX_PHOTOS;$('.aw-draft-photos').querySelectorAll('button').forEach(b=>b.disabled=pending);$('.aw-doc-input').disabled=pending;$('.aw-doc-add').disabled=!writable()||draftDocuments.length>=MAX_DOCUMENTS;$('.aw-draft-docs').querySelectorAll('button').forEach(b=>b.disabled=pending);}
     const photoInput=$('.aw-photo-input'), photoMessage=$('.aw-photo-message');
     function photoGrid(photos, editable=false){
         const grid=el('div','aw-photo-grid');
@@ -138,19 +234,19 @@ export function createWorkspace({store, ready=store.ready, getSubject, getUpcomi
         }
         addOption('none',null,null,'Без срока','Можно выполнить в любое время');
         selectKey(item?current:upcoming.length?lessonTargetId(upcoming[0]):'none');
-        $('.aw-deadline-help').textContent=upcoming.length?'Выбери день. Если в этот день несколько пар, уточни время. Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
+        $('.aw-deadline-help').textContent=upcoming.length?'Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
     }
     function begin(item=null){
         if(!writable()||!discard())return;
         if(tab==='homework')paintDeadlineChoices(item);else due.value='';
         materialTitle.value=tab==='materials'?(item?.title??''):'';materialUrl.value=tab==='materials'?(item?.url??''):'';dialog.querySelectorAll('.aw-material-field').forEach(n=>{n.hidden=tab!=='materials';});draftPhotos=item?.photos??[];draftDocuments=item?.documents??[];editing={id:item?.id,body:tab==='homework'?(item?.title??''):(item?.body??''),due:due.value,photos:draftPhotos,documents:draftDocuments,materialTitle:materialTitle.value,materialUrl:materialUrl.value};photoMessage.textContent='';docMessage.textContent='';paintDraftPhotos();paintDraftDocuments();
-        body.value=editing.body;$('.aw-form-title').textContent=item?'Редактирование':tab==='homework'?'Новое задание':tab==='materials'?'Новый материал':'Новая заметка';$('.aw-input-label').textContent=tab==='homework'?'Что нужно сделать?':tab==='materials'?'Описание / учебный текст':'Текст заметки';$('.aw-date').hidden=tab!=='homework';form.hidden=false;add.hidden=true;tell('');(tab==='materials'?materialTitle:body).focus();form.scrollIntoView({block:'nearest'});
+        body.value=editing.body;$('.aw-form-title').textContent=item?'Редактирование':tab==='homework'?'Новое задание':tab==='materials'?'Новый материал':'Новая заметка';$('.aw-input-label').textContent=tab==='homework'?'Что нужно сделать?':tab==='materials'?'Описание / учебный текст':'Текст заметки';$('.aw-date').hidden=tab!=='homework';showEditor(true);tell('');(tab==='materials'?materialTitle:body).focus();
     }
     function close(){if(pending||!discard())return;dialog.close();}
     dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
     $('.aw-close').addEventListener('click',close);
     $('.aw-cancel').addEventListener('click',()=>{if(discard()){add.hidden=false;add.focus();}});
-    dialog.addEventListener('close',()=>{document.documentElement.classList.remove('aw-open');if(sourceScreen===document.documentElement.dataset.screen)window.scrollTo(0,scrollBefore);const visible=n=>n?.isConnected&&!n.closest('[hidden]');const target=visible(trigger)?trigger:[...document.querySelectorAll('[data-workspace-subject]')].find(n=>n.dataset.workspaceSubject===subject&&visible(n))??document.getElementById('app-title');target?.focus({preventScroll:true});trigger=null;});
+    dialog.addEventListener('close',()=>{showEditor(false);document.documentElement.classList.remove('aw-open');if(sourceScreen===document.documentElement.dataset.screen)window.scrollTo(0,scrollBefore);const visible=n=>n?.isConnected&&!n.closest('[hidden]');const target=visible(trigger)?trigger:[...document.querySelectorAll('[data-workspace-subject]')].find(n=>n.dataset.workspaceSubject===subject&&visible(n))??document.getElementById('app-title');target?.focus({preventScroll:true});trigger=null;});
     async function change(operation, message, after=()=>{}){if(!writable())return;pending=true;updateStatus();content.querySelectorAll('button').forEach(b=>b.disabled=true);tell('Сохранение…');try{await operation();after();tell(store.status==='memory'?'Изменено только в текущем сеансе. Сделайте экспорт.':message);sound('save');}catch(error){tell(error?.message||'Не удалось сохранить изменения');}finally{pending=false;render();if(dialog.open&&form.hidden)add.focus({preventScroll:true});else if(dialog.open)body.focus({preventScroll:true});}}
     form.addEventListener('submit',event=>{
         event.preventDefault();if(!editing||(!body.value.trim()&&!draftPhotos.length&&!draftDocuments.length&&!(tab==='materials'&&materialUrl.value.trim()))){tell(tab==='materials'?'Добавьте описание, ссылку, фото или документ':'Введите текст или прикрепите файл');body.focus();return;}
@@ -160,7 +256,7 @@ export function createWorkspace({store, ready=store.ready, getSubject, getUpcomi
         if(tab==='homework'&&!target){tell('Выберите занятие или «Без срока»');return;}
         if(tab==='homework'&&target.dueLesson&&!(id&&due.value===editing.due)&&!getUpcoming(subject).some(t=>lessonTargetId(t)===due.value)){tell('Эта пара больше не входит в ближайшие. Обновите выбор.');const draft=body.value;paintDeadlineChoices(id?store.list(subject).homework.find(x=>x.id===id):null);body.value=draft;return;}
         const operation=tab==='homework'?()=>store.saveHomework(subject,{title:value,...target,photos:draftPhotos,documents:draftDocuments},id):tab==='materials'?()=>store.saveMaterial(subject,{title:materialTitle.value,body:value,url:materialUrl.value,photos:draftPhotos,documents:draftDocuments},id):()=>store.saveNote(subject,value,id,draftPhotos,draftDocuments);
-        void change(operation,'Сохранено',()=>{form.hidden=true;editing=null;materialTitle.value='';materialUrl.value='';body.value='';due.value='';draftPhotos=[];draftDocuments=[];paintDraftPhotos();paintDraftDocuments();});
+        void change(operation,'Сохранено',()=>{showEditor(false);editing=null;materialTitle.value='';materialUrl.value='';body.value='';due.value='';draftPhotos=[];draftDocuments=[];paintDraftPhotos();paintDraftDocuments();});
     });
     add.addEventListener('click',()=>begin());
     function setTab(value){if(pending||value===tab||!discard())return;tab=value;tell('');render();content.dataset.motionTab=content.dataset.motionTab==='a'?'b':'a';}

@@ -1,8 +1,11 @@
-# 1A — Academic Experience Edition
+# 1A — Academic Flow
 
-**v3.0.1 · Mobile-first · Local-first · Progressive Web App**
+**4.0.0-dev.1 · Mobile-first · Local-first · Progressive Web App**
 
-![Version](https://img.shields.io/badge/version-3.0.1-6366f1)
+[Phase 1 · Mobile Experience — сравнение экранов, замеры и проверки](docs/academic-flow/phase-1.md)
+
+Сборка разработки на основе v3.0.1. Для браузерной проверки выполните `npm run build` и `npm run test:mobile`. [Настройка Chromium и сравнение с v3.0.1](docs/academic-flow/phase-1.md#воспроизведение)
+
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-f7df1e)
 ![PWA](https://img.shields.io/badge/PWA-offline--capable-38bdf8)
 ![Checks](https://img.shields.io/badge/check_suites-23-22c55e)
@@ -90,9 +93,11 @@ src/
   widgets/       Быстрые действия и виджеты
   sharing/       Обмен заданиями и расписанием
   engines/       Темы, движение, свет, звук и обратная связь
+  ui/            Общие иконки интерфейса
   styles/        Дизайн-система и адаптация экранов
   legacy.js      Интеграция существующих и новых модулей
 scripts/         23 набора проверок и генератор Service Worker
+tests/           Мобильные сценарии Playwright
 public/          Manifest и иконки PWA
 ```
 

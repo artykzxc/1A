@@ -1,3 +1,4 @@
+import {icon} from '../ui/icons.js';
 import {normalizeLayout,changeLayout,nextFreeWindow,completion} from '../core/widget-model.js';
 const KEY='pi-widget-layout-v1';
 const names={quick:'Быстрые действия',window:'Свободное окно',progress:'Выполнение ДЗ'};
@@ -18,6 +19,9 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
     const close=()=>{dialog.close();document.documentElement.classList.remove('sw-open');};
     dialog.querySelector('.aw-close').addEventListener('click',close);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
     dialog.addEventListener('close',()=>{if(!handoff){document.documentElement.classList.remove('sw-open');trigger?.focus({preventScroll:true});}trigger=null;handoff=false;});
+    const create = document.getElementById('task-create');
+    create.prepend(icon('add'));
+    create.addEventListener('click',()=>openPicker('homework',create));
     const tiles=new Map();
     function openPicker(kind,source){
         if(!loaded||store.status==='recovery'||dialog.open)return;
@@ -39,14 +43,14 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
     });
     const quick=el('section','sw-tile sw-quick');quick.setAttribute('aria-label','Быстрые действия');
     const actions=el('div','sw-actions');const actionButtons=[];
-    for(const [id,label,symbol] of [['homework','Задание','+'],['note','Заметка','≡'],['photo','Фото','▧']]){
-        const b=button('','sw-action',()=>openPicker(id,b));const icon=el('span','sw-action-icon',symbol);icon.setAttribute('aria-hidden','true');b.append(icon,el('span','',label));actions.append(b);actionButtons.push(b);
+    for(const [id,label,symbol] of [['homework','Задание','tasks'],['note','Заметка','notes'],['photo','Фото','photo']]){
+        const b=button('','sw-action',()=>openPicker(id,b));b.append(icon(symbol),el('span','',label));actions.append(b);actionButtons.push(b);
     }
     quick.append(actions);tiles.set('quick',quick);
     const gap=el('section','sw-tile sw-window'),gapValue=el('strong','sw-value'),gapDetail=el('p','sw-detail');gap.append(el('h3','','Свободное окно'),gapValue,gapDetail);tiles.set('window',gap);
     const progress=el('section','sw-tile sw-progress'),progressValue=el('strong','sw-value'),progressDetail=el('p','sw-detail'),bar=el('progress','sw-progress-bar');bar.max=100;bar.setAttribute('aria-label','Выполнение домашних заданий');progress.append(el('h3','','Выполнение ДЗ'),progressValue,bar,progressDetail);tiles.set('progress',progress);
     function paint(){
-        for(const b of actionButtons)b.disabled=!loaded||store.status==='recovery';
+        for(const b of [create,...actionButtons])b.disabled=!loaded||store.status==='recovery';
         const window=nextFreeWindow(context?.today??[],now);
         put(gapValue,!context?'—':window?`${window.minutes} мин`:'Нет окон');
         put(gapDetail,!context?'Загрузка расписания…':window?`${window.active?'Сейчас · до '+clock(window.end):clock(window.start)+'–'+clock(window.end)}`:'Между оставшимися занятиями сегодня');
@@ -54,7 +58,7 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
         if(bar.value!==counts.percent)bar.value=counts.percent;
     }
     function paintLayout(focusId,focusAction){
-        grid.replaceChildren(...layout.filter(x=>x.visible).map(x=>tiles.get(x.id)));grid.hidden=!grid.childElementCount;
+        grid.replaceChildren(...layout.filter(x=>x.visible).map(x=>tiles.get(x.id)));grid.hidden=!grid.childElementCount;header.hidden=grid.hidden;
         options.replaceChildren();
         for(const [i,item] of layout.entries()){
             const row=el('div','sw-option'),label=el('label','sw-option-label'),check=el('input');check.type='checkbox';check.checked=item.visible;check.dataset.id=item.id;check.dataset.action='toggle';

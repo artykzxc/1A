@@ -1,0 +1,290 @@
+/* Academic Flow. Shared controls keep the existing theme and lesson palettes. */
+html[data-theme] {
+    --flow-line:color-mix(in srgb,var(--line) 68%,transparent);
+    --flow-wash:color-mix(in srgb,var(--primary) 16%,var(--card));
+    --flow-highlight:color-mix(in srgb,var(--secondary) 12%,var(--card));
+}
+html[data-theme="requiem"] {--flow-wash:#fff;--flow-highlight:#e3f6ff}
+html[data-theme="transcendence"] {--flow-wash:#38235a;--flow-highlight:#201935}
+.flow-icon {width:20px;height:20px;stroke-width:1.9;flex:none;pointer-events:none}
+html[data-theme] .app-shell {padding-top:max(8px,env(safe-area-inset-top,0px))}
+html[data-theme] .app-shell .top {
+    display:flex;align-items:center;margin:0 0 8px;padding:0;gap:8px;
+}
+html[data-theme] .app-shell .brand-eyebrow {display:flex;padding:0}
+html[data-theme] .brand-mark {width:32px;height:32px}
+html[data-theme] .app-shell .top h1 {
+    margin:0;font-size:clamp(21px,6.1vw,28px);letter-spacing:-.035em;overflow-wrap:anywhere;
+}
+html[data-theme] .top-btns {margin-left:auto;gap:4px}
+html[data-theme] .top .theme-toggle {
+    width:44px;height:44px;display:grid;place-items:center;padding:0;
+    background:transparent;border:0;color:var(--mute);
+}
+html[data-theme] #theme-btn {color:var(--accent-text)}
+html[data-theme] .top .flow-icon {width:22px;height:22px}
+.group-line {display:flex;align-items:center;justify-content:space-between;gap:8px}
+html[data-theme] .group-heading {font-size:12px;line-height:1.4;margin:0;color:var(--mute)}
+html[data-theme] #seg {width:70%;max-width:320px;padding:2px;gap:2px;border-radius:15px}
+html[data-theme] #seg button {min-height:44px;padding:5px 1px;font-size:14px;letter-spacing:-.01em;border-radius:12px}
+html[data-theme] #seg button:not([aria-pressed=true]) {color:var(--mute)}
+html[data-theme] #seg button[aria-pressed=true] {background:var(--flow-wash);color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--acc)}
+
+/* A single surface for the current hour, its destination and the transition. */
+html[data-theme] #smart-panel {
+    margin:10px 0 0;padding:12px 15px;border-radius:20px;
+    background:radial-gradient(ellipse at 105% 0%,var(--flow-highlight),transparent 68%),
+               linear-gradient(125deg,var(--flow-wash),var(--card));
+    border:1px solid var(--line);box-shadow:0 5px 18px var(--shadow-color);
+}
+#smart-panel:not(.is-compact)::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-radial-gradient(ellipse at 95% -90%,transparent 0 11px,var(--secondary) 12px,transparent 13px 17px);
+    mask-image:linear-gradient(110deg,transparent 35%,black);opacity:.09;
+}
+html[data-lite] #smart-panel::after {display:none}
+html[data-theme] #smart-panel::before {
+    height:2px;inset:0 12% auto;
+    background:linear-gradient(90deg,transparent,var(--secondary),var(--smart-kind-marker,var(--contrast)),transparent);
+}
+.smart-top {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html[data-theme] #smart-panel[data-state] .smart-state {
+    background:none;border:0;padding:0;color:var(--mute);font-weight:680;line-height:1.3;
+}
+html[data-theme] #smart-panel[data-state=live] .smart-state {color:var(--live)}
+html[data-theme] #smart-panel .smart-kind {
+    margin:0;background:none;padding:0;color:var(--smart-kind-marker);font-weight:650;
+}
+html[data-theme] #smart-panel .smart-kind:not(:empty)::before {content:"/";color:var(--mute);margin-right:8px}
+html[data-theme] #smart-panel .smart-time {
+    font-size:clamp(25px,7vw,33px);line-height:1.05;margin:0 0 0 auto;letter-spacing:-.03em;
+}
+html[data-theme] #smart-panel .smart-label {
+    text-align:right;font-size:12px;font-weight:500;color:var(--mute);line-height:1.2;
+}
+html[data-theme] #smart-panel #smart-open {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;
+    align-items:center;position:relative;padding:5px 0;background:none;border:0;border-radius:8px;
+}
+html[data-theme] #smart-panel #smart-name {grid-column:1/-1;margin:0;font-size:clamp(17px,4.8vw,22px);letter-spacing:-.02em;line-height:1.25}
+#smart-name::after {content:"\00a0›";color:var(--accent-text)}
+html[data-theme] #smart-panel #smart-sub {font-size:13px;font-weight:500;color:var(--mute)}
+#smart-room,#smart-following-room {font-size:16px;color:var(--ink);font-weight:760;line-height:1.25;text-align:right}
+html[data-theme] #smart-track {margin:6px 0 0;height:4px}
+.smart-following {
+    grid-template-columns:minmax(0,1fr) auto;gap:0 8px;margin:9px 0 0;padding:0;background:none;border:0;
+}
+#smart-following-name {grid-column:1;font-size:13px;font-weight:600}
+#smart-following-room {grid-column:2;grid-row:1/3;align-self:center;color:var(--live);font-size:18px}
+html[data-theme] #smart-panel.is-compact {padding-block:7px;border-radius:14px}
+html[data-theme] #smart-panel.is-compact :is(#smart-following,#smart-kind,#smart-track,#smart-sub) {display:none}
+html[data-theme] #smart-panel.is-compact .smart-time {font-size:17px}
+html[data-theme] #smart-panel.is-compact #smart-name {grid-column:1;font-size:14px}
+html[data-theme] #smart-panel.is-compact .smart-label {display:none}
+html[data-theme] #smart-panel.is-compact .smart-top {gap:3px}
+html[data-theme] #smart-panel.is-compact .smart-time {max-width:48%;overflow-wrap:anywhere}
+html[data-theme] #academic-dashboard-summary {
+    padding:0;margin:7px 0 0;border:0;background:none;display:block;
+}
+#day-controls[hidden],html[data-theme] #academic-dashboard-summary[hidden],.smart-day[hidden] {display:none}
+#academic-dashboard-summary .ad-nearest-link {
+    display:flex;align-items:center;gap:8px;background:var(--due-fill);color:var(--due-ink);
+    border:1px solid transparent;padding:6px 10px;
+}
+.ad-nearest-link small {flex:none;font-size:12px}
+.ad-nearest-link strong {
+    display:block;white-space:nowrap;text-overflow:ellipsis;min-width:0;line-height:1.3;font-weight:600;
+}
+.ad-nearest-link .flow-icon {height:17px;width:17px}
+.ad-nearest-link .flow-icon:last-child {margin-left:auto}
+
+/* Calendar and lesson timeline */
+html[data-theme] #days {margin:12px 0 0;gap:5px}
+html[data-theme] #days button {padding:3px 0 7px;min-height:50px;border-radius:14px}
+html[data-theme] #days button:not([aria-pressed=true]) {background:transparent;border-color:transparent;color:var(--mute)}
+html[data-theme] #days button.today:not([aria-pressed=true]) {border-color:var(--accent-text)}
+html[data-theme] #days button small {margin:1px 0 0;font-size:17px;opacity:1}
+html[data-theme] #days button:not([aria-pressed=true]) small {color:var(--ink)}
+html[data-theme] .day-head {flex-direction:row;align-items:center;margin:5px 0 6px;padding:0;border:0}
+html[data-theme] #dt {min-height:44px;align-items:center;font-size:19px;line-height:1.25;gap:5px}
+#schedule-filter,.ad-page button.ad-refine {
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+    border:1px solid transparent;border-radius:11px;background:none;color:var(--mute);padding:0 9px;
+    cursor:pointer;flex:none;
+}
+#schedule-filter:is([aria-expanded=true],.filtered),.ad-page button.ad-refine:is([aria-expanded=true],.filtered) {
+    background:var(--flow-wash);border-color:var(--acc);color:var(--accent-text);
+}
+#day-controls {margin:0 0 10px}
+html[data-theme] #filters {grid-template-columns:auto 1fr 1.2fr 1fr;gap:4px}
+html[data-theme] #filters button {padding:6px;font-size:12px}
+html[data-theme] #list .card:is(.л,.с,.я) {
+    padding:0;gap:14px;grid-template-columns:56px minmax(0,1fr);margin:0 0 9px;
+    border:0;box-shadow:none;background:none;overflow:visible;
+}
+html[data-theme] #list .card .t {
+    padding:13px 0 0;position:relative;font-size:18px;line-height:1.2;letter-spacing:-.025em;
+    border:0;align-items:flex-start;color:var(--ink);
+}
+html[data-theme] #list .card .t small {font-size:12px;margin-top:3px;font-weight:500}
+#list .card .t::after,#list .card .t::before {content:"";position:absolute;background:var(--kind-marker)}
+#list .card .t::before {top:19px;right:-5px;width:8px;height:8px;border-radius:100%}
+#list .card .t::after {top:32px;bottom:-8px;right:-2px;width:2px;opacity:.33}
+#list .card>div:nth-child(2) {
+    min-width:0;padding:12px;border-radius:15px;border:1px solid var(--flow-line);
+    background:linear-gradient(115deg,var(--kind-fill),var(--kind-base));
+}
+#list .card.is-live>div:nth-child(2) {border-color:var(--live)}
+#list .card.is-cancelled>div:nth-child(2) {border-style:dashed}
+#list .card.is-past>div:nth-child(2) {background:var(--surface-solid)}
+html[data-compact] #list .card>div:nth-child(2) {padding:8px}
+html[data-theme] #list .card .meta {gap:5px;margin-top:5px}
+html[data-theme] #list .card .n {font-size:16px;line-height:1.25}
+html[data-theme] #list .card :is(.b,.r,.tag-next,.tag-live) {font-size:12px;padding:3px 6px;border:0;white-space:normal}
+html[data-theme] #list .card .r {color:var(--room-ink);font-size:12px}
+html[data-theme] #list .card .aw-card-hint {margin:4px 0 0;padding:0}
+html[data-theme] #list .card .aw-card-hint:not(:has(.aw-badge:not([hidden]))) {display:none}
+html[data-theme] #list .card .aw-card-hint:has(.aw-due-badge:not([hidden])) .aw-badge[data-overdue=false] {display:none}
+#list .card .n::after {content:"\00a0›";color:var(--kind-marker)}
+html[data-theme] .smart-day {margin-top:10px}
+
+/* Tasks. A visible primary action is independent of the optional widget layout. */
+#task-create {
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;
+    margin:5px 0 3px;background:var(--acc);color:var(--accink);border:0;border-radius:14px;
+    font:inherit;font-size:16px;font-weight:700;cursor:pointer;
+}
+#task-create:disabled {opacity:.65}
+#task-create:active {box-shadow:inset 0 0 0 3px var(--line)}
+.ad-toolbar {display:flex;align-items:center;justify-content:space-between;gap:2px}
+html[data-theme] .ad-page .ad-controls {padding:6px 0;gap:6px;overflow:visible}
+html[data-theme] .ad-page .ad-filters {flex-wrap:wrap;gap:2px;overflow:visible;padding:0;min-width:0}
+html[data-theme] .ad-page .ad-filters button {background:none;border-color:transparent;padding:6px 9px;color:var(--mute);font-weight:600}
+html[data-theme] .ad-page .ad-filters button[aria-pressed=true] {color:var(--accent-text);background:var(--flow-wash);border-color:var(--line)}
+.ad-page button.ad-refine {width:44px}
+#task-controls .ad-inputs {margin:8px 0}
+#ad-title {font-size:18px;margin:12px 0 0;letter-spacing:-.02em}
+.ad-page .ad-list {grid-template-columns:minmax(0,1fr)}
+.ad-page .ad-item {border-radius:17px;background:var(--surface-solid);padding:14px}
+.ad-page .ad-lead {
+    border-color:var(--line);background:linear-gradient(120deg,var(--flow-wash),var(--card));
+    box-shadow:0 4px 16px var(--shadow-color);
+}
+.ad-item .aw-item-main {gap:9px}
+.ad-item .aw-text {font-size:17px;font-weight:680;line-height:1.35;letter-spacing:-.015em}
+.ad-item .ad-subject-name {font-size:13px;color:var(--mute)}
+.ad-item .ad-due {font-weight:650;border:none}
+.ad-item button.aw-check {border-radius:50%;color:var(--mute);background:transparent;border:0}
+.ad-item .aw-check .flow-icon {width:25px;height:25px}
+
+.ad-item .aw-check[aria-pressed=true] {color:var(--live);background:var(--livebg)}
+.ad-page .aw-item-actions {justify-content:start;gap:5px}
+.ad-page .aw-item-actions button {display:flex;gap:5px;align-items:center;font-weight:650;padding:6px 9px}
+.ad-page .aw-item-actions button:last-child {margin-left:auto;background:none;border-color:transparent;color:var(--accent-text)}
+.ad-page .aw-item-actions .flow-icon {width:17px;height:17px}
+.ad-page .aw-empty .flow-icon {width:36px;height:36px;color:var(--accent-text)}
+.ad-page .ad-stats {margin:10px 0}
+.ad-progress {margin:10px 0}
+.ad-storage {font-size:12px}
+.ad-message:not(:empty) {padding:8px 0;color:var(--ink)}
+#smart-widgets .flow-icon {color:var(--accent-text)}
+
+/* Directory and settings. Tapping the subject name opens the workspace. */
+html[data-theme] #student-tools {margin:0;padding:0;background:none;border:0;box-shadow:none}
+#st-group {margin:2px 0 6px;font-size:13px}
+.directory-tools {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+html[data-theme] #student-tools .st-select {min-width:0;width:100%;font-size:16px;padding:8px;margin:0 0 12px}
+html[data-theme] #student-tools #st-directory {grid-template-columns:minmax(0,1fr)}
+html[data-theme] #student-tools #st-directory .st-row {padding:8px 13px 3px}
+html[data-theme] #student-tools .aw-directory-link {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;margin:0;padding:4px 0;
+    color:var(--ink);font-size:17px;font-weight:700;line-height:1.3;background:none;overflow-wrap:anywhere;
+}
+.aw-directory-link .flow-icon,.st-links .flow-icon {color:var(--accent-text)}
+.st-links {display:flex;gap:16px;flex-wrap:wrap;margin-top:3px}
+.st-links button {
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;font:inherit;font-size:13px;
+    font-weight:650;padding:0;color:var(--accent-text);background:none;border:0;cursor:pointer;
+}
+.st-links .flow-icon {width:17px;height:17px}
+html[data-theme] #student-tools .st-academic {margin:0;background:transparent}
+html[data-theme] .app-settings .sub {margin:0 0 14px;color:var(--mute);font-size:13px}
+html[data-theme] .app-settings .utility-details {margin:0 0 6px;padding:5px 12px}
+html[data-theme] .app-settings .utility-details>summary {gap:12px;justify-content:flex-start;min-height:54px;line-height:1.35}
+.app-settings summary .flow-icon {width:34px;height:34px;background:var(--flow-wash);color:var(--accent-text);border-radius:10px;padding:7px}
+.app-settings summary[data-icon=backup] .flow-icon {background:var(--livebg);color:var(--live)}
+.app-settings summary[data-icon=soft] .flow-icon {background:var(--session-fill);color:var(--session-marker)}
+.app-settings summary[data-icon=widgets] .flow-icon {background:var(--seminar-fill);color:var(--seminar-marker)}
+.app-settings summary::after {margin-left:auto}
+.app-settings #pwa-panel {padding:12px 0;border:0}
+.app-settings #pwa-status {color:var(--mute);text-align:center}
+.app-settings #pwa-install {background:var(--flow-wash);color:var(--accent-text);border:1px solid var(--line)}
+.app-settings select {min-width:0;max-width:100%}
+.app-settings .utility-details {overflow-wrap:anywhere}
+
+/* Workspace. Only the body scrolls. Keep the action bar above the visual viewport edge. */
+#academic-workspace .aw-header {padding:calc(9px + env(safe-area-inset-top,0px)) 14px 10px}
+#academic-workspace .aw-header h2 {font-size:19px;letter-spacing:-.02em;margin:0}
+#academic-workspace .aw-teacher {margin-top:4px}
+#academic-workspace .aw-tabs {grid-template-columns:1fr 1fr 1.25fr .85fr;padding:8px;gap:3px}
+#academic-workspace .aw-tabs button {font-size:12px;overflow-wrap:anywhere;padding:6px 1px}
+#academic-workspace .aw-scroll {padding:12px;scroll-padding:8px}
+#academic-workspace .aw-content {grid-template-columns:minmax(0,1fr)}
+#academic-workspace.aw-editing {
+    height:min(var(--editor-height,100dvh),850px);max-height:100%;
+    bottom:auto;top:var(--editor-top,0px);margin-block:0;
+}
+#academic-workspace.aw-editing .aw-teacher,
+#academic-workspace.aw-editing .aw-storage:not([data-warning=true]) {display:none}
+#academic-workspace .aw-footer {flex:none;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px))}
+#academic-workspace .aw-form {grid-template-columns:minmax(0,1fr);margin:0;border:0;background:none;padding:0;gap:10px}
+#academic-workspace .aw-form-title {margin:0;font-size:18px}
+.aw-form .aw-field {grid-template-columns:minmax(0,1fr)}
+.aw-form .aw-field textarea {min-height:84px}
+.aw-tools,.aw-form-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.aw-form-actions {grid-template-columns:1fr 1.6fr}
+#academic-workspace .aw-form-actions button {padding-inline:5px}
+#academic-workspace .aw-form-actions button:focus-visible {outline-offset:1px}
+#academic-workspace .aw-footer,#academic-workspace .aw-scroll {
+    padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+}
+.aw-tools button:is(.aw-doc-add,.aw-photo-add) {
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    color:var(--accent-text);border:1px solid var(--line);font-size:14px;padding:6px 2px;
+}
+.aw-tools button span {font-weight:500;font-size:12px;color:var(--mute)}
+.aw-draft-docs:empty {display:none}
+.aw-help {font-size:13px;color:var(--mute)}
+.aw-help summary {min-height:44px;padding:12px 0;cursor:pointer}
+.aw-help p {margin:0 0 8px}
+.aw-deadline-time-choice select {max-width:100%;min-width:0}
+#academic-workspace.aw-short .aw-header {padding-block:max(3px,env(safe-area-inset-top,0px)) 3px}
+#academic-workspace.aw-short .aw-header h2 {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+#academic-workspace.aw-short .aw-footer {padding-block:5px max(5px,env(safe-area-inset-bottom,0px))}
+#academic-workspace.aw-short .aw-scroll {padding-block:6px}
+#academic-workspace.aw-short .aw-form-title {display:none}
+#academic-workspace.aw-short .aw-message {max-height:48px;overflow:auto}
+@media(max-width:360px){
+    html[data-theme] #smart-panel {padding:9px 11px;margin-top:6px}
+    html[data-theme] #smart-panel #smart-name {font-size:16px}
+    html[data-theme] .day-head {margin:2px 0}
+    .smart-following {margin-top:6px}
+    html[data-theme] #seg button {font-size:13px}
+    html[data-theme] #days {margin-top:7px;gap:3px}
+    html[data-theme] .app-shell .top {gap:4px;margin-bottom:4px}
+    html[data-theme] #dt {font-size:17px}
+    html[data-theme] #dt .dt-tag {display:none}
+    html[data-theme] #list .card:is(.л,.с,.я) {grid-template-columns:51px minmax(0,1fr);gap:12px}
+    html[data-theme] #list .card .t {font-size:16px}
+    html[data-theme] #list .card .t small {font-size:11px}
+    html[data-theme] #filters button {padding:4px;font-size:11px}
+    html[data-theme] .ad-page .ad-filters button {padding-inline:6px;font-size:12px}
+    .ad-page .ad-item {padding:10px}
+    .ad-page .aw-item-actions button {padding-inline:6px}
+    #academic-workspace .aw-tabs button {font-size:11px}
+    .group-line {gap:4px}
+    #academic-workspace .aw-tabs {grid-template-columns:1.15fr 1fr 1.24fr .83fr}
+    .ad-page .aw-metric {padding:7px}
+    .ad-page .aw-metric small {font-size:11px}
+}
+html[data-lite] :is(#smart-panel,.ad-lead) {box-shadow:none}

@@ -1,3 +1,4 @@
+import {icon} from '../ui/icons.js';
 import { storage } from "../core/storage.js";
 export const THEMES = Object.freeze(["almighty", "requiem", "transcendence"]);
 const THEME_LABELS = {almighty:"Eclipse",transcendence:"Transcendence",requiem:"Requiem"};
@@ -100,7 +101,9 @@ export function initAccentStudio(){
             document.documentElement.setAttribute("data-theme", validMode);
             const btn = document.getElementById("theme-btn");
             if (btn) {
-                btn.textContent = THEME_LABELS[validMode];
+                btn.replaceChildren(icon('theme'));
+                btn.title = 'Сменить тему · ' + THEME_LABELS[validMode];
+                btn.setAttribute('aria-label',btn.title);
             }
             const metaTheme = document.querySelector('meta[name="theme-color"]');
             if (metaTheme) {
