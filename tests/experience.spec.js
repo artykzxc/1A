@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {existsSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
-import {createServer} from 'node:http';
+import {upgradeSite} from './support/upgrade.js';
 const baseline=process.env.EXPERIENCE_BASELINE==='1';
 const viewport=[[320,568,'requiem'],[360,740,'transcendence'],[390,844,'almighty'],[430,932,'requiem']];
 import {at,route,start,shot} from './support/student.js';
@@ -480,25 +480,12 @@ test.describe('Accessible feedback and offline documents',()=>{
 
 // Serve the two real app shells from one isolated loopback origin. Intercepting
 // requests in the page would bypass the service worker's install fetches.
-test('Phase 5 → 6 service worker update preserves an open linked draft and works offline',async({page,context})=>{
+test('Phase 5 → current service worker update preserves an open linked draft and works offline',async({page,context})=>{
     const prior='.vite/p5-flow';
     test.skip(baseline||!existsSync(prior+'/sw.js'),'Build 2501ad1 into .vite/p5-flow to exercise the upgrade');
-    let site=prior;
-    const types={js:'text/javascript',css:'text/css',html:'text/html',json:'application/json',
-        webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
-    const server=createServer(async(req,res)=>{
-        try{
-            const path=new URL(req.url,'http://localhost').pathname;
-            if(!/^\/1A\/(?:assets\/(?:icons\/)?)?[\w.-]*$/.test(path))throw Error('Unknown path');
-            const name=path.slice(4)||'index.html';
-            const bytes=await readFile(site+'/'+name);
-            res.writeHead(200,{'Content-Type':types[name.split('.').pop()]??'application/octet-stream','Cache-Control':'no-store'});
-            res.end(bytes);
-        }catch{res.writeHead(404);res.end();}
-    });
-    await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
+    const server=await upgradeSite(prior);
     try{
-        const url='http://127.0.0.1:'+server.address().port+'/1A/';
+        const url=server.url;
         await start(page,'transcendence','21T13:47:00',url);
         const priorCache=await page.evaluate(()=>caches.keys());
         await expect(page.locator('#smart-track circle')).toHaveCount(0);
@@ -510,7 +497,7 @@ test('Phase 5 → 6 service worker update preserves an open linked draft and wor
         await expect(page.locator('.aw-draft-status')).toHaveAttribute('data-state','saved');
         const due=await page.inputValue('[name=due]');
         await context.setOffline(false);
-        site='dist';
+        server.switchBuild();
         await page.evaluate(async()=>{
             const reg=await navigator.serviceWorker.ready;
             await reg.update();
@@ -561,8 +548,7 @@ test('Phase 5 → 6 service worker update preserves an open linked draft and wor
         expect(copy.personal.homework.find(item=>item.title==='Доделать обход в глубину').links[0].id).toBe('chapter');
         await expect(page.locator('#bc-drafts')).toHaveText('0');
     }finally{
-        server.closeAllConnections();
-        await new Promise(resolve=>server.close(resolve));
+        await server.close();
     }
 });
 

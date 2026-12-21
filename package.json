@@ -1,6 +1,6 @@
 {
   "name": "1a",
-  "version": "4.0.0-dev.6",
+  "version": "4.0.0-rc.1",
   "description": "1A — Academic Flow",
   "scripts": {
     "dev": "vite",
@@ -39,6 +39,7 @@
     "check:context": "node scripts/check-context.mjs",
     "check:feedback": "node scripts/check-feedback.mjs",
     "check:multitab": "node scripts/check-multitab.mjs",
+    "prepare:upgrades": "node scripts/prepare-upgrades.mjs",
     "test:mobile": "playwright test"
   },
   "repository": {

@@ -2,6 +2,11 @@
 const panel = document.querySelector('#pwa-panel');
 const button = document.querySelector('#pwa-install');
 const status = document.querySelector('#pwa-status');
+const availability = document.querySelector('#pwa-files');
+const verify = document.querySelector('#pwa-verify');
+const settings = document.querySelector('[data-route=settings]');
+const version = '1A v' + __APP_VERSION__;
+status.textContent = version;
 
 let promptEvent = null;
 let registration = null;
@@ -10,6 +15,55 @@ let reloading = false;
 let updateRequested = false;
 let reloadPending = false;
 let updateTimer = null;
+let repairing = false;
+
+// Ask the controller which *build files* are present, independently of
+// navigator.onLine and the separate state of the personal database.
+function inspectShell(worker, repair) {
+  return new Promise((resolve, reject) => {
+    const {port1, port2} = new MessageChannel();
+    const timeout = setTimeout(() => {port1.close();reject();},repair?30000:4000);
+    port1.onmessage = ({data}) => {
+      clearTimeout(timeout);port1.close();
+      if (data?.total && Number.isInteger(data.present)) resolve(data);
+      else reject();
+    };
+    try {
+      worker.postMessage({type:repair?'REPAIR_SHELL':'CHECK_SHELL'},[port2]);
+    } catch (error) {
+      clearTimeout(timeout);port1.close();reject(error);
+    }
+  });
+}
+async function checkFiles(repair=false) {
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker || verify.disabled || reloadPending) return;
+  verify.hidden=false;verify.disabled=true;
+  repairing=repair;
+  if (repair) availability.textContent='Загружаем файлы приложения…';
+  try {
+    const {present,total} = await inspectShell(worker,repair);
+    if (worker!==navigator.serviceWorker.controller) return;
+    const complete = present===total;
+    availability.dataset.state=complete?'ready':'missing';
+    availability.textContent=complete?'Готово без сети · '+total+' из '+total+' файлов':
+      'Неполная офлайн-копия · '+present+' из '+total+' файлов. Подключитесь к сети для восстановления.';
+    verify.textContent=complete?'Проверить офлайн':'Восстановить файлы';
+  } catch {
+    availability.dataset.state=repair?'missing':'unknown';
+    availability.textContent=repair?'Не удалось загрузить файлы. Проверьте сеть и наличие обновлений.':
+      'Не удалось проверить доступ без сети.';
+  } finally {repairing=false;verify.disabled=false;}
+}
+verify.onclick=()=>checkFiles(availability.dataset.state==='missing');
+document.addEventListener('1a:screenchange',event=>{
+  if(event.detail.route==='settings')void checkFiles();
+});
+function updateBadge(on){
+  settings.toggleAttribute('data-update',on);
+  if(on)settings.setAttribute('aria-label','Настройки · доступно обновление');
+  else settings.removeAttribute('aria-label');
+}
 
 const UPDATE_INTERVAL = 5 * 60 * 1000;
 const CHECK_COOLDOWN = 30 * 1000;
@@ -53,6 +107,9 @@ let dismissedWorker = null;
 // Update detection
 function notifyUpdate() {
   if (reloadPending) {
+    updateBadge(true);
+    availability.textContent='';
+    verify.hidden=true;
     updatePanel.hidden = false;
     updateButton.disabled = false;
     laterButton.disabled = false;
@@ -64,6 +121,7 @@ function notifyUpdate() {
   const worker = registration?.waiting;
 
   if (!worker || worker === dismissedWorker) return;
+  updateBadge(true);
 
   updatePanel.hidden = false;
   updateButton.disabled = false;
@@ -91,6 +149,10 @@ function watchWorker(worker) {
 
 // Update application
 updateButton.addEventListener('click', () => {
+  if (repairing || document.querySelector('#premium-export:disabled,#bc-preview:not([hidden])')) {
+    status.textContent='Дождитесь окончания операции или закройте просмотр резервной копии.';
+    return;
+  }
   if (reloadPending) {
     if (document.querySelector('dialog[open]')) {
       status.textContent = 'Сначала закройте открытый редактор.';
@@ -136,7 +198,8 @@ updateButton.addEventListener('click', () => {
 });
 
 laterButton.addEventListener('click', () => {
-  if (reloadPending) { updatePanel.hidden = true; return; }
+  updateBadge(false);
+  if (reloadPending) { updatePanel.hidden = true; status.textContent=version+' · Перезапустите приложение для обновления.';return; }
   dismissedWorker = registration?.waiting;
   updatePanel.hidden = true;
 
@@ -163,6 +226,7 @@ if ('serviceWorker' in navigator) {
 
       previousController = current;
 
+      if (!shouldReload && current) void checkFiles();
       if (!shouldReload || reloading) return;
 
       updateRequested = false;
@@ -271,8 +335,8 @@ async function initializePWA() {
 
     await navigator.serviceWorker.ready;
 
-    status.textContent =
-      `1A v${__APP_VERSION__} · Расписание доступно автономно.`;
+    status.textContent = version;
+    if(document.documentElement.dataset.screen==='settings')void checkFiles();
 
     notifyUpdate();
     checkUpdate();

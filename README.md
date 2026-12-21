@@ -1,6 +1,8 @@
 # 1A — Academic Flow
 
-**4.0.0-dev.6 · Mobile-first · Local-first · Progressive Web App**
+**4.0.0-rc.1 · Mobile-first · Local-first · Progressive Web App**
+
+[Кандидат на выпуск · экраны, результаты и приёмка на телефонах](docs/academic-flow/rc1/README.md)
 
 [Eclipse](docs/academic-flow/polish/day-390.png) · [Requiem](docs/academic-flow/polish/day-430.png) · [Transcendence в сессию](docs/academic-flow/polish/winter-360.png) · [Задания](docs/academic-flow/polish/tasks-320.png) · [Дисциплины](docs/academic-flow/polish/subjects-390.png) · [Настройки](docs/academic-flow/polish/settings-320.png)
 
@@ -18,7 +20,7 @@
 
 [Phase 1 · Mobile Experience — сравнение экранов, замеры и проверки](docs/academic-flow/phase-1.md)
 
-Сборка разработки на основе v3.0.1. Для браузерной проверки выполните `npm run build` и `npm run test:mobile`. [Настройка Chromium и сравнение с v3.0.1](docs/academic-flow/phase-1.md#воспроизведение)
+Кандидат на выпуск для локальной приёмки. Для браузерных сценариев обновления подготовьте исторические сборки командой `npm run prepare:upgrades` в репозитории с полной историей и тегом v3.0.1. Далее выполните `npm run build` и `npm run test:mobile`. [Настройка Chromium](docs/academic-flow/phase-1.md#воспроизведение)
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-f7df1e)
 ![PWA](https://img.shields.io/badge/PWA-offline--capable-38bdf8)

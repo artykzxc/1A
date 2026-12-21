@@ -423,9 +423,24 @@ html[data-theme] .app-settings .utility-details>summary {gap:12px;justify-conten
 .app-settings summary>span {min-width:0}
 .app-settings summary small {display:block;margin-top:3px;font-weight:500;color:var(--mute);font-size:13px}
 .app-settings summary::after {margin-left:auto;flex:none}
-.app-settings #pwa-panel {padding:12px 0;border:0}
-.app-settings #pwa-status {color:var(--mute);text-align:center}
-.app-settings #pwa-install {background:var(--flow-wash);color:var(--accent-text);border:1px solid var(--line)}
+.app-settings #pwa-panel {padding:14px;border:1px solid var(--flow-line);border-radius:18px;background:var(--card)}
+.app-settings #pwa-status {color:var(--ink);font-weight:680;margin:0}
+#pwa-files {font-size:13px;color:var(--mute);line-height:1.5;margin:6px 0 0}
+#pwa-files:empty {display:none}
+#pwa-files[data-state=ready] {color:var(--live)}
+#pwa-files[data-state=missing] {color:var(--danger)}
+.pwa-tools {display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.app-settings .pwa-tools button {
+    flex:1 1 126px;min-height:44px;min-width:0;cursor:pointer;padding:6px;
+    font:inherit;font-weight:650;font-size:13px;border-radius:11px;
+    background:var(--flow-wash);color:var(--accent-text);border:1px solid var(--flow-line)
+}
+.app-nav [data-update] {position:relative}
+.app-nav [data-update]::after {
+    content:"";position:absolute;top:5px;left:calc(50% + 10px);
+    width:8px;height:8px;border-radius:50%;background:var(--live);border:2px solid var(--card)
+}
+html:is([data-lite],[data-fx-quality=lite],[data-paused]) .pwa-update-panel {animation:none}
 .app-settings select {min-width:0;max-width:100%}
 .app-settings .utility-details {overflow-wrap:anywhere}
 

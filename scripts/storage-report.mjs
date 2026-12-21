@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 const dir=process.argv[2]??'.vite';
 const latest=process.argv[3]??(existsSync(dir+'/bench-p4.json')?'p4':'p3');
-const versions=latest==='p6'?['p5','p6']:latest==='p3'?['p2','p3']:['p3','p4'];
+const versions=latest==='rc1'?['dev6','rc1']:latest==='p6'?['p5','p6']:latest==='p3'?['p2','p3']:['p3','p4'];
 const [before,after]=versions.map(v=>JSON.parse(readFileSync(dir+'/bench-'+v+'.json')));
 assert.equal(before.chromium,after.chromium);
 const sizes=[0,5,20];
