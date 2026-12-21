@@ -1,5 +1,5 @@
 
-// Preferences, timetable overrides and attendance only.
+// Preferences, legacy lesson notes and attendance only.
 
 const NAMESPACE = "1a:";
 

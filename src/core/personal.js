@@ -61,7 +61,8 @@ export function personalCodec(semester,subjects){
             const body = text(raw.body, 10000);
             const url = materialUrl(raw.url);
             if (!raw.deleted && !body && !url && !photos.length && !documents.length) fail('Добавьте описание, ссылку, фото или документ');
-            return { ...common, title, body, url };
+            if(raw.pinned!==undefined&&typeof raw.pinned!=='boolean')fail('Некорректное закрепление материала');
+            return { ...common, title, body, url, ...(raw.pinned && !raw.deleted ? {pinned:true} : {}) };
         }
         return { ...common, body: text(raw.body, 10000, !raw.deleted && !photos.length && !documents.length) };
     };

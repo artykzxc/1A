@@ -189,7 +189,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         applyTheme(themeMode);
 
         const context=createAcademicContext({
-            rows:E,calendar:activeSemester.calendar,group:()=>g,exception:key=>lessonNotes[key]
+            // Old backups can supply homework, never timetable exceptions.
+            rows:E,calendar:activeSemester.calendar,group:()=>g
         });
 
         function subjectInfo(code) {
@@ -217,6 +218,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const workspace=createWorkspace({
             store:personal,ready:personalReady,semester:activeSemester.id,subjects:S,getSubject:subjectInfo,
             getUpcoming:code=>context.subject(code).upcoming,getCapture:()=>context.capture(),
+            previousLesson:context.previousLesson,
             onChange:paintHomeworkBadges,sound:name=>sfx(name)
         });
         const dashboard=createAcademicDashboard({store:personal,ready:personalReady,subjects:S,navigate:route=>navigation.go(route),openSubject:(code,source,id)=>workspace.open(code,source,id),sound:name=>sfx(name)});
@@ -836,6 +838,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
    const impact=v.plan.removed?'Будут удалены записи по более свежим меткам в копии. Количество — '+v.plan.removed+'. ':
     v.plan.changes.length?'Изменений в библиотеке — '+v.plan.changes.length+'. ':'Библиотека останется без изменений. ';
    bc.warning.textContent=impact+(v.plan.lost?'Будут сняты связи — '+v.plan.lost+'. ':'')+(v.version<3?'Старая копия: задания из расписания будут перенесены в персональные записи. ':'')+(v.ignored?`Пропущено некорректных старых записей: ${v.ignored}. `:'')+(v.settings?'':'В этой копии нет настроек.');
+   if(Object.values(v.notes).some(n=>n.status==='cancelled'))bc.warning.textContent+=' Отметки отмены из старой копии не меняют расписание.';
    delete v.plan.merged;
    bc.settings.closest('label').hidden=!v.settings;pendingBackup=v;bc.preview.hidden=false;
   }catch(error){backupError(error);}finally{setBackupBusy(false);bc.input.value='';if(pendingBackup)bc.restore.focus({preventScroll:true});}
@@ -843,7 +846,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  bc.restore.addEventListener('click',async ()=>{
   if(!pendingBackup||backupBusy)return;const v=pendingBackup,restoreSettings=bc.settings.checked;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.restoreBackup(v.plan);
-   lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();context.invalidate();
+   lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();
    if(restoreSettings&&v.settings){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;contextSound.checked=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}
    render();resetContext();smart();feedback('restore',bc.choose);document.dispatchEvent(new Event('student-settings-restored'));clearBackup();paintBackup();
    bc.result.textContent=storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные объединены.':'Данные объединены, но часть изменений может быть доступна только в текущем сеансе. Сделайте экспорт.';

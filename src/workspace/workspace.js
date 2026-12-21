@@ -17,7 +17,7 @@ const dateLabel = value => value ? new Date(value+'T12:00:00').toLocaleDateStrin
 const statusText = {loading:'Загрузка…',empty:'Локальное хранилище готово',saved:'Сохранено на устройстве',indexeddb:'Сохранено в IndexedDB',localstorage:'Сохранено в localStorage',memory:'Только текущий сеанс! Сделайте экспорт в настройках.',recovery:'Хранилище требует восстановления. Запись заблокирована.'};
 const el = (tag, cls, text) => { const node=document.createElement(tag); if(cls)node.className=cls; if(text!==undefined)node.textContent=text; return node; };
 const button = (text, cls, action) => {const node=el('button',cls,text);node.type='button';node.addEventListener('click',action);return node;};
-export function createWorkspace({store, ready=store.ready, semester, subjects, getCapture, getSubject, getUpcoming=()=>[], onChange=()=>{}, sound=()=>{}}) {
+export function createWorkspace({store, previousLesson, ready=store.ready, semester, subjects, getCapture, getSubject, getUpcoming=()=>[], onChange=()=>{}, sound=()=>{}}) {
     const dialog=el('dialog','aw-dialog');dialog.id='academic-workspace';dialog.setAttribute('aria-labelledby','aw-title');
     dialog.innerHTML=`
         <div class="aw-shell">
@@ -292,7 +292,7 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
 
     let draftLinks=[],lessonContext=null;
     const connections=createConnections({
-        store,semester,subjects,sound,photoGrid,documentList,isEditing:()=>!!editing,
+        store,previousLesson,semester,subjects,sound,photoGrid,documentList,isEditing:()=>!!editing,
         compose(kind,code,ref,links,photo){
             if(!writable()||editing)return;
             subject=code;info=getSubject(code);tab=kind;
@@ -492,7 +492,9 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
         const records=store.list(subject), today=localDate(), summary=homeworkSummary(records.homework,today);$('.aw-tab-count').textContent=summary.open?String(summary.open):'';dialog.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.disabled=pending;});content.replaceChildren();add.hidden=tab==='overview'||!form.hidden;add.textContent=tab==='notes'?'+ Добавить заметку':tab==='materials'?'+ Добавить материал':'+ Добавить задание';
         if(lessonContext&&lessonContext.subject===subject){
             const b=button('Занятие · '+lessonLabel(lessonContext),'cw-lesson',()=>connections.lesson(lessonContext));
-            b.prepend(icon('time'));b.append(icon('next'));content.append(b);
+            b.prepend(icon('time'));b.append(icon('next'));
+            const shortcuts=el('div','cw-lesson-actions');
+            shortcuts.append(b,connections.resumeButton(lessonContext));content.append(shortcuts);
         }
         if(tab==='overview'){
             const grid=el('div','aw-metrics');for(const [n,label] of [[info.slots,'слотов в неделю'],[summary.open,'активных ДЗ'],[summary.done,'выполнено']]){const box=el('div','aw-metric');box.append(el('strong','',String(n)),el('small','',label));grid.append(box);}content.append(grid,el('h3','','Типовое расписание'));
@@ -501,6 +503,7 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
             const items=tab==='homework'?records.homework.sort((a,b)=>Number(a.done)-Number(b.done)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||(a.dueLesson?.start??24)-(b.dueLesson?.start??24)||b.updatedAt.localeCompare(a.updatedAt)):records[tab].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
             if(tab==='homework'){const summaryRow=el('div','aw-summary');summaryRow.append(el('strong','',`${summary.open} активных · ${summary.done} выполнено`));if(summary.overdue)summaryRow.append(el('span','aw-overdue',`Просрочено: ${summary.overdue}`));content.append(summaryRow);}
             if(!items.length){const empty=el('div','aw-empty');empty.append(el('span','aw-empty-icon',tab==='homework'?'✓':'≡'),el('h3','',tab==='homework'?'Заданий пока нет':tab==='materials'?'Материалов пока нет':'Заметок пока нет'),el('p','',tab==='homework'?'Добавь первое задание по этой дисциплине.':tab==='materials'?'Сохрани полезную ссылку, конспект, фото или документ.':'Запиши важные мысли, темы или вопросы.'));content.append(empty);}
+            if(tab==='materials')items.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
             for(const item of items){const row=el('article','aw-item');row.dataset.recordId=item.id;const isHomework=tab==='homework';if(isHomework){row.dataset.done=String(item.done);row.dataset.overdue=String(isHomeworkOverdue(item));}const main=el('div','aw-item-main');if(isHomework){const toggle=button(item.done?'✓':'○','aw-check',()=>void change(()=>store.saveHomework(subject,{done:!item.done},item.id,item.updatedAt),item.done?'Задание снова активно':'Задание выполнено'));toggle.setAttribute('aria-label',item.done?'Вернуть в активные':'Отметить выполненным');toggle.setAttribute('aria-pressed',String(item.done));main.append(toggle);}const description=el('div','aw-description');if(tab==='materials')description.append(el('strong','aw-material-title',item.title));const message=isHomework?item.title:item.body;if(message)description.append(el('p','aw-text',message));description.append(el('small','aw-muted',isHomework?(item.dueLesson?`К паре: ${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:dateLabel(item.dueDate)):new Date(item.updatedAt).toLocaleDateString('ru-RU')));if(isHomework&&item.dueLesson){description.lastElementChild.classList.add('aw-linked-deadline');description.lastElementChild.dataset.kind=item.dueLesson.kind;}if(item.sourceLesson){
                     const origin=connections.sourceButton(item.sourceLesson);
                     origin.dataset.sourceId=lessonTargetId(item.sourceLesson);
@@ -511,7 +514,15 @@ export function createWorkspace({store, ready=store.ready, semester, subjects, g
                     link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
                     description.append(link,el('small','aw-material-domain',new URL(item.url).hostname));
                 }
-                main.append(description);row.append(main);
+                main.append(description);
+                if(tab==='materials'){
+                    const pin=button('','ac-pin',()=>void change(()=>store.pinMaterial(item),item.pinned?'Откреплено':'Материал закреплён'));
+                    pin.append(icon('pin'));pin.setAttribute('aria-pressed',String(!!item.pinned));
+                    pin.title=item.pinned?'Открепить':'Закрепить';
+                    pin.setAttribute('aria-label',pin.title+' · '+item.title);
+                    main.append(pin);
+                }
+                row.append(main);
                 if(item.photos?.length)row.append(photoGrid(item.photos));
                 if(item.documents?.length)row.append(documentList(item.documents));
                 connections.attach(row,item,tab);

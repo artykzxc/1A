@@ -20,12 +20,17 @@ function action(cls,label,shape,run){
 }
 const hint=text=>node('p','cw-hint',text);
 const heading=text=>node('h3','cw-heading',text);
+function shortDeadline({dueDate,dueLesson}){
+    if(!dueDate)return 'Без срока';
+    const date=new Date(dueDate+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+    return dueLesson?date+' · '+dueLesson.start+':00 · группа '+dueLesson.group:date;
+}
 const subtitle=item=>[types[item.type],item.photos?.length&&'Фото · '+item.photos.length,
     item.documents?.length&&'Файлы · '+item.documents.length].filter(Boolean).join(' · ');
 
 // Read-only views and the picker share one sheet. All mutations go through
 // the existing workspace form, including creation from another record.
-export function createConnections({store,semester,subjects,sound,photoGrid,documentList,compose,isEditing}){
+export function createConnections({store,previousLesson,semester,subjects,sound,photoGrid,documentList,compose,isEditing}){
     const sheet=node('dialog','aw-dialog cw-sheet');
     sheet.setAttribute('aria-labelledby','cw-title');
     sheet.innerHTML=`<div class="aw-shell">
@@ -143,6 +148,51 @@ export function createConnections({store,semester,subjects,sound,photoGrid,docum
         compose('homework',item.subject,item.sourceLesson,[referenceOf(item)]);
     });
     const sourceButton=ref=>action('aw-source cw-source','Получено · '+lessonLabel(ref)+' · группа '+ref.group,'time',()=>lesson(ref));
+    function resources(received,exclude=[]){
+        const sources=new Set([...received,...exclude].map(item=>JSON.stringify(keyOf(item))));
+        const related=new Map();
+        for(const row of received)for(const link of row.links??[]){
+            const key=JSON.stringify(keyOf(link));
+            const item=store.resolve(link);
+            if(item&&!sources.has(key))related.set(key,item);
+        }
+        const files=kind=>[...new Map(received.flatMap(row=>row[kind]??[]).map(file=>[file.id,file])).values()];
+        return {related:[...related.values()],photos:files('photos'),docs:files('documents')};
+    }
+    function resumeButton(ref){
+        return action('ac-continue','С прошлого занятия','back',()=>continuation(ref));
+    }
+    function continuation(ref){
+        const previous=previousLesson(ref);
+        push('Продолжить работу',async active=>{
+            const [lessonData,catalog]=await Promise.all([
+                previous?store.connections.lesson(previous):{received:[]},
+                store.connections.catalog(ref.subject)
+            ]);
+            if(!active())return;
+            const {received}=lessonData;
+            const tasks=catalog.filter(r=>r.type==='homework'&&!r.done).sort((a,b)=>
+                (a.dueDate||'9999').localeCompare(b.dueDate||'9999')||(a.dueLesson?.start??24)-(b.dueLesson?.start??24));
+            const pins=catalog.filter(r=>r.type==='materials'&&r.pinned);
+            const {related,photos,docs}=resources(received,[...pins,...tasks]);
+            const head=node('section','cw-hero');
+            head.append(node('small','','Группа '+ref.group+' · по расписанию'),node('h3','',subjects[ref.subject]));
+            if(previous)head.append(action('aw-source cw-source',lessonLabel(previous),'time',()=>lesson(previous)));
+            body.append(head);
+            if(!previous)body.append(hint('За последние шесть недель нет предыдущего завершённого занятия.'));
+            else if(!received.length)body.append(hint('С прошлого занятия пока нет записей. Можно закрепить полезный материал в дисциплине.'));
+            for(const row of received){
+                if(!row.pinned&&(row.type!=='homework'||row.done))body.append(card(row,()=>inspect(row)));
+            }
+            if(related.length)body.append(heading('Связанные записи'),linked(related));
+            if(photos.length)body.append(photoGrid(photos));
+            if(docs.length)body.append(documentList(docs));
+            body.append(heading('Открытые задания по дисциплине · '+tasks.length));
+            if(!tasks.length)body.append(hint('Открытых заданий по дисциплине нет.'));
+            for(const item of tasks)body.append(card(item,()=>inspect(item),shortDeadline(item)));
+            body.append(heading('Закреплено'),pins.length?linked(pins):hint('Нажмите на булавку у материала, чтобы видеть его здесь.'));
+        });
+    }
     function lesson(ref){
         let focus=ref;
         push('Занятие',async active=>{
@@ -167,19 +217,12 @@ export function createConnections({store,semester,subjects,sound,photoGrid,docum
                 body.append(heading(label+' · '+rows.length));
                 for(const row of rows)body.append(card(row,()=>inspect(row)));
             };
+            body.append(resumeButton(focus));
             group('Конспекты',received.filter(i=>i.type==='notes'));
             group('Полученные задания',received.filter(i=>i.type==='homework'));
             group('Учебные материалы',received.filter(i=>i.type==='materials'));
-            const sources=new Set(received.map(item=>JSON.stringify(keyOf(item))));
-            const related=new Map();
-            for(const row of received)for(const link of row.links??[]){
-                const key=JSON.stringify(keyOf(link));
-                const item=store.resolve(link);
-                if(item&&!sources.has(key))related.set(key,item);
-            }
-            group('Ссылки из записей',[...related.values()]);
-            const files=kind=>[...new Map(received.flatMap(row=>row[kind]??[]).map(file=>[file.id,file])).values()];
-            const photos=files('photos'),docs=files('documents');
+            const {related,photos,docs}=resources(received);
+            group('Ссылки из записей',related);
             if(photos.length)body.append(heading('Фото занятия'),photoGrid(photos));
             if(docs.length)body.append(heading('Документы'),documentList(docs));
             if(!received.length)body.append(hint('Здесь появятся записи с этого занятия.'));
@@ -303,5 +346,5 @@ export function createConnections({store,semester,subjects,sound,photoGrid,docum
         return confirm('Удалить запись «'+title({...item,type}).slice(0,60)+'»? '+detail+files)?usage.token:null;
     }
     store.subscribe(()=>{if(sheet.open&&stack.length&&!stack.at(-1).interactive)void paint();});
-    return {linked,attach,sourceButton,lesson,picker,confirmDelete,inspect};
+    return {linked,attach,resumeButton,sourceButton,lesson,picker,confirmDelete,inspect};
 }

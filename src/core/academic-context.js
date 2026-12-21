@@ -1,8 +1,8 @@
-import {weeklySchedule,lessonDateKey,lessonTarget,lessonTargetId} from './academic-day.js';
+import {localDate,weeklySchedule,lessonDateKey,lessonTarget,lessonTargetId} from './academic-day.js';
 import {createTimelineCache,chronosContext,blockCardState} from './chronos.js';
 import {upcomingLessons} from './lesson-deadlines.js';
 
-export function createAcademicContext({rows,calendar,group,exception=()=>null}){
+export function createAcademicContext({rows,calendar={},group,exception=()=>null}){
     const blocks=weeklySchedule(rows);
     const isCancelled=(gr,date,item)=>exception(lessonDateKey(gr,date,item))?.status==='cancelled';
     const timeline=createTimelineCache({blocks,calendar,isCancelled});
@@ -34,5 +34,24 @@ export function createAcademicContext({rows,calendar,group,exception=()=>null}){
         ]:[];
         return {suggested:choices[0]?.ref.subject??focus?.item.s,choices};
     }
-    return {live,view,subject,capture,blocks,isCancelled,invalidate:timeline.invalidate};
+    // Read the same completed blocks as Chronos. Never treat the first hour
+    // of a merged lesson as its own predecessor, even from its second hour.
+    function previousLesson(ref,now=new Date()){
+        const start=new Date(ref.date+'T00:00:00');
+        start.setHours(ref.start);
+        const cutoff=Math.min(+start,+now);
+        const cursor=new Date(cutoff);
+        cursor.setHours(12,0,0,0);
+        // Match the six-week planning horizon when no term start is supplied.
+        for(let days=0;days<42;days++,cursor.setDate(cursor.getDate()-1)){
+            if(calendar.start&&localDate(cursor)<calendar.start)break;
+            const slots=timeline.get(cursor,ref.group);
+            for(let i=slots.length-1;i>=0;i--){
+                const slot=slots[i];
+                if(slot.item.s===ref.subject&&slot.hour===slot.blockEnd&&slot.end<=cutoff)return slot.block;
+            }
+        }
+        return null;
+    }
+    return {live,view,subject,capture,previousLesson,blocks,isCancelled,invalidate:timeline.invalidate};
 }

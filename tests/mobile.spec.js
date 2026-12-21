@@ -471,21 +471,23 @@ test.describe('Context and Capture',()=>{
         await expect(page.locator('.aw-recovery')).toBeHidden();
     });
 
-    test('old backup cancels a merged block, preserved due date and window',async({page})=>{
+    test('old cancellation in a backup cannot change the central schedule or saved deadline',async({page})=>{
         await start(page);
         await page.locator('[data-route=settings]').tap();
         await page.locator('[data-icon=backup]').tap();
         const backup={version:6,settings:{},notes:{'2026-12-21|1-1-16-A':{status:'cancelled'}},attendance:{},
             personal:{semester:'2026-2027-03',version:4,homework:[],notes:[],materials:[]}};
         await page.locator('#premium-file').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+        await expect(page.locator('#bc-warning')).toContainText('не меняют расписание');
         await page.locator('#bc-restore').tap();
         await expect(page.locator('#bc-result')).toContainText('объединены');
         await page.locator('[data-route=schedule]').tap();
         await changeTime(page,'21T16:15:00');
-        await expect(page.locator('#smart-state')).toHaveText('Свободное окно');
-        await expect(page.locator('#smart-time')).toHaveText('01:45:00');
-        await expect(page.locator('.card.is-cancelled')).toContainText('Пары нет');
-        await page.locator('.card.is-cancelled').tap();
+        await expect(page.locator('#smart-state')).toHaveText('Сейчас');
+        await expect(page.locator('#smart-time')).toHaveText('00:35:00');
+        await expect(page.locator('.card.is-cancelled')).toHaveCount(0);
+        await expect(page.locator('.card.is-live')).toContainText('Алгоритмы');
+        await page.locator('.card.is-live').tap();
         await expect(page.locator('.aw-linked-deadline')).toContainText('21 декабря');
         await page.locator('#academic-workspace .aw-content').getByText('Изменить').tap();
         await expect(page.locator('[name=due]')).toHaveValue('saved-lesson');

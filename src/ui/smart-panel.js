@@ -33,6 +33,8 @@ export function createSmartPanel({subjects,kinds,workspace,personal,ready}){
         if(focus){
             const {item,room}=focus;
             const slot=slotLabel(focus);
+            const lesson=JSON.stringify(focus.block);
+            if(open.dataset.lesson!==lesson)open.dataset.lesson=lesson;
             if(panel.dataset.kind!==item.k)panel.dataset.kind=item.k;
             put(get('kind'),gap&&move.change?'Смена аудитории':gap&&move.continuation?'Продолжение':kinds[item.k]);
             put(get('name'),subjects[item.s]);
@@ -43,7 +45,7 @@ export function createSmartPanel({subjects,kinds,workspace,personal,ready}){
             if(open.getAttribute('aria-label')!==label)open.setAttribute('aria-label',label);
             if(open.dataset.workspaceSubject!==item.s)open.dataset.workspaceSubject=item.s;
         }else{
-            delete panel.dataset.kind;delete open.dataset.workspaceSubject;
+            delete panel.dataset.kind;delete open.dataset.workspaceSubject;delete open.dataset.lesson;
             put(get('kind'),'');
         }
         get('following').hidden=!current||!next;

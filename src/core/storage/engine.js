@@ -289,6 +289,7 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
         blob:ref=>loadBlob(db,semester,ref),
         saveHomework:(subject,fields,id,baseTime)=>save('homework',subject,fields,id,{baseTime}),
+        pinMaterial:item=>save('materials',item.subject,{pinned:!item.pinned},item.id,{baseTime:item.updatedAt}),
         finish:save,
         remove:(type,subject,item,usage)=>save(type,subject,{},item.id,{baseTime:item.updatedAt,usage},true),
         connections:relations(()=>{available();return db;},semester),

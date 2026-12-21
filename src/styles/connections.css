@@ -79,3 +79,17 @@
 .cw-owner .cw-hint::before {content:'';width:6px;height:6px;flex:none;background:var(--live);border-radius:50%}
 .cw-footer .cw-hint {text-align:center;font-size:12px}
 @media(max-height:560px){.cw-footer .cw-hint:has(+button){display:none}}
+
+/* Continuation lives inside the discipline, leaving the day panel unchanged. */
+.cw-lesson-actions {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,0.65fr);gap:6px}
+.aw-dialog .cw-lesson-actions .cw-lesson {padding:7px;font-size:12px;gap:4px}
+.aw-dialog .cw-lesson-actions .cw-lesson .flow-icon:last-child {display:none}
+.aw-dialog .ac-continue,.aw-dialog .ac-pin {
+    display:flex;align-items:center;justify-content:center;gap:4px;padding:6px;
+    font-size:12px;line-height:1.35;color:var(--accent-text);background:var(--flow-wash);
+    min-width:0;min-height:44px;white-space:normal
+}
+.aw-dialog .ac-pin {width:44px;flex:none}
+.aw-dialog .ac-pin[aria-pressed=true] {background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.aw-dialog .ac-continue .flow-icon,.aw-dialog .cw-lesson-actions .flow-icon {width:16px;height:16px;flex:none}
+.ac-continue + .cw-heading {margin-top:2px}
