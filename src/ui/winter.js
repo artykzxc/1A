@@ -62,8 +62,8 @@ export function createWinterView({winter,session,context,render,sound}){
         b.dataset.deadlineTarget=event.id;
         b.dataset.lesson=JSON.stringify(event.reference);
         const clock=node('span','ws-time',event.time);
-        const caption=node('span','ws-type',sessionKinds[event.kind]);
-        caption.prepend(icon(event.kind));
+        const caption=node('span','ws-type');
+        caption.append(icon(event.kind),node('span','',sessionKinds[event.kind]));
         const line=node('span','ws-line');
         line.append(clock,caption);
         const room=node('span','ws-room',event.room?'Ауд. '+event.room:'Ауд. уточнить');

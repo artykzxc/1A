@@ -5,9 +5,9 @@ html[data-theme] .theme-gallery h3{font-size:15px;margin:0 0 10px;color:var(--in
 .theme-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
 html[data-theme] .theme-choice{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px 5px 9px;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--surface-raised);color:var(--ink);text-align:left;overflow:hidden;}
 .theme-art{display:block;aspect-ratio:4/3;border-radius:9px;background-size:cover;background-position:center 24%;background-color:var(--primary);}
-[data-theme-choice="almighty"] .theme-art{background-image:radial-gradient(ellipse at 100% 100%,#ff791f,transparent 52%),radial-gradient(ellipse at 0% 0%,#00bfff,#246bfe 42%,#080f24 85%);}
-[data-theme-choice="requiem"] .theme-art{background-image:radial-gradient(ellipse at 100% 90%,#ff1493,transparent 48%),radial-gradient(ellipse at 0% 0%,#ffffff,#c9eaff 42%,#38bdf8 85%);}
-[data-theme-choice="transcendence"] .theme-art{background-image:radial-gradient(ellipse at 100% 0%,#f5c451,transparent 45%),radial-gradient(ellipse at 0% 100%,#00e5b0,transparent 45%),linear-gradient(135deg,#10091e,#8654d9);}
+[data-theme-choice="almighty"] .theme-art{background-image:radial-gradient(ellipse at 100% 100%,#ff985b,transparent 52%),radial-gradient(ellipse at 0% 0%,#5dd5ff,#355fdb 42%,#091224 85%);}
+[data-theme-choice="requiem"] .theme-art{background-image:radial-gradient(ellipse at 100% 90%,#e56645,transparent 48%),radial-gradient(ellipse at 0% 0%,#ffffff,#f5f4ef 42%,#006c68 85%);}
+[data-theme-choice="transcendence"] .theme-art{background-image:radial-gradient(ellipse at 100% 0%,#ffca72,transparent 45%),radial-gradient(ellipse at 0% 100%,#53e4c2,transparent 45%),linear-gradient(135deg,#160f23,#cab1ff);}
 .theme-choice strong,.theme-choice small,.theme-choice-state{padding:0 3px;overflow-wrap:anywhere;}
 .theme-choice strong{font-size:clamp(10px,3vw,13px);line-height:1.3;}
 .theme-choice small{font-size:10px;line-height:1.35;color:var(--mute);}
@@ -36,9 +36,9 @@ html[data-theme] .theme-choice strong{font-size:15px;}
 html[data-theme] .theme-choice small{font-size:12px;line-height:1.4;}
 html[data-theme] .theme-choice-state{font-size:11px;margin-top:1px;padding:3px 8px;border:1px solid var(--line);border-radius:8px;}
 html[data-theme] .theme-choice[aria-pressed=true] .theme-choice-state{background:var(--acc);color:var(--accink);border-color:var(--acc);}
-.theme-choice[data-theme-choice=almighty]{--mini-bg:#080f24;--mini-card:#111e38;--mini-ink:#edf5ff;--mini-a:#246bfe;--mini-b:#00bfff;--mini-c:#ff791f;--mini-l:#61cfff;--mini-s:#ffab60;--mini-o:#d4a2ff;--mini-lbg:#123458;--mini-sbg:#462b22;--mini-obg:#35234f;}
-.theme-choice[data-theme-choice=requiem]{--mini-bg:#c9eaff;--mini-card:#f5fbff;--mini-ink:#102e4a;--mini-a:#38bdf8;--mini-b:#ffffff;--mini-c:#ff1493;--mini-l:#075985;--mini-s:#a51b50;--mini-o:#6035a4;--mini-lbg:#d7efff;--mini-sbg:#ffe1ec;--mini-obg:#eae1ff;}
-.theme-choice[data-theme-choice=transcendence]{--mini-bg:#10091e;--mini-card:#20132f;--mini-ink:#f5efff;--mini-a:#8654d9;--mini-b:#00e5b0;--mini-c:#f5c451;--mini-l:#c6aaff;--mini-s:#63eac7;--mini-o:#f5c451;--mini-lbg:#302451;--mini-sbg:#133e38;--mini-obg:#45341d;}
+.theme-choice[data-theme-choice=almighty]{--mini-bg:#091224;--mini-card:#131f36;--mini-ink:#f3f6ff;--mini-a:#355fdb;--mini-b:#5dd5ff;--mini-c:#ff985b;--mini-l:#7bdcff;--mini-s:#ffb07b;--mini-o:#cfb1ff;--mini-lbg:#133459;--mini-sbg:#412b2c;--mini-obg:#332752;}
+.theme-choice[data-theme-choice=requiem]{--mini-bg:#f5f4ef;--mini-card:#fffefa;--mini-ink:#192e31;--mini-a:#006c68;--mini-b:#ffffff;--mini-c:#e56645;--mini-l:#006764;--mini-s:#9a351d;--mini-o:#633f92;--mini-lbg:#dcf2ed;--mini-sbg:#fce5dc;--mini-obg:#ebe5fc;}
+.theme-choice[data-theme-choice=transcendence]{--mini-bg:#160f23;--mini-card:#251a36;--mini-ink:#f9f4ff;--mini-a:#cab1ff;--mini-b:#53e4c2;--mini-c:#ffca72;--mini-l:#d6baff;--mini-s:#78eecc;--mini-o:#ffca72;--mini-lbg:#3e2c60;--mini-sbg:#173b3a;--mini-obg:#473026;}
 html[data-theme] .theme-art,html[data-theme][data-lite] .theme-art{display:grid;place-items:center;aspect-ratio:auto;min-height:116px;padding:8px;box-sizing:border-box;}
 .theme-mini{display:grid;width:100%;box-sizing:border-box;gap:4px;background:var(--mini-bg);padding:5px;border-radius:9px;box-shadow:0 3px 9px #0003;}
 .theme-mini-timer{background:var(--mini-card);border-radius:5px;padding:4px 5px;color:var(--mini-ink);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;border-top:2px solid var(--mini-a);}

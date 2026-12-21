@@ -4,25 +4,28 @@ html[data-theme] {
     --flow-wash:color-mix(in srgb,var(--primary) 16%,var(--card));
     --flow-highlight:color-mix(in srgb,var(--secondary) 12%,var(--card));
 }
-html[data-theme="requiem"] {--flow-wash:#fff;--flow-highlight:#e3f6ff}
+html[data-theme="requiem"] {--flow-wash:#e4f2ef;--flow-highlight:#edf6f2}
 html[data-theme="transcendence"] {--flow-wash:#38235a;--flow-highlight:#201935}
 .flow-icon {width:20px;height:20px;stroke-width:1.9;flex:none;pointer-events:none}
 html[data-theme] .app-shell {padding-top:max(8px,env(safe-area-inset-top,0px))}
 html[data-theme] .app-shell .top {
     display:flex;align-items:center;margin:0 0 6px;padding:0;gap:8px;
 }
+html[data-theme] .app-shell .top>div:first-child {gap:9px}
 html[data-theme] .app-shell .brand-eyebrow {
-    display:flex;padding:0;border:0;background:var(--flow-wash);border-radius:11px;
+    display:flex;padding:0;border:0;color:var(--accink);background:var(--acc);border-radius:10px;
 }
 html[data-theme] .app-shell .top .theme-toggle {box-shadow:none}
-html[data-theme] .app-shell .top-btns {background:color-mix(in srgb,var(--surface-solid) 65%,transparent);border-radius:16px}
+html[data-theme] .app-shell .top-btns {
+    margin-left:auto;position:relative;background:var(--card);border-radius:18px;gap:0;
+    box-shadow:inset 0 0 0 1px var(--flow-line);
+}
 html[data-theme] .app-shell .top-btns button {border-radius:15px}
 html[data-theme] .app-shell .top .theme-toggle:active {background:var(--flow-wash)}
 html[data-theme] .brand-mark {width:32px;height:32px}
 html[data-theme] .app-shell .top h1 {
     margin:0;font-size:clamp(21px,6.1vw,28px);letter-spacing:-.035em;overflow-wrap:anywhere;
 }
-html[data-theme] .top-btns {margin-left:auto;gap:4px}
 html[data-theme] .top .theme-toggle {
     width:44px;height:44px;display:grid;place-items:center;padding:0;
     background:transparent;border:0;color:var(--mute);
@@ -49,13 +52,13 @@ html[data-theme] #smart-panel {
 }
 html[data-theme] #smart-panel::before {content:none}
 html[data-theme=almighty] {
-    --sky-base:#122855;--sky-glow:#174885;--sky-line:#305584;--sky-ink:#84d9ff;
+    --sky-base:#16284b;--sky-glow:#244f85;--sky-line:#385b87;--sky-ink:#90dcff;--snow:#dcf3ff;
 }
 html[data-theme=requiem] {
-    --sky-base:#fff;--sky-glow:#bce7ff;--sky-line:#9dcded;--sky-ink:#1682bb;
+    --sky-base:#fffefa;--sky-glow:#b4dfd2;--sky-line:#b3d1c9;--sky-ink:#16776e;--snow:#fff;
 }
 html[data-theme=transcendence] {
-    --sky-base:#301c4e;--sky-glow:#553384;--sky-line:#674793;--sky-ink:#d9baff;
+    --sky-base:#372452;--sky-glow:#654281;--sky-line:#664f82;--sky-ink:#ebbbff;--snow:#f7e7ff;
 }
 .smart-top {
     display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:1px 8px;align-items:center;
@@ -65,10 +68,11 @@ html[data-theme=transcendence] {
     width:56px;height:56px;
 }
 .smart-sky {
-    position:absolute;pointer-events:none;z-index:-1;top:-22px;right:-24px;width:202px;
-    color:var(--sky-ink);opacity:.54;mask-image:radial-gradient(ellipse 62% 66% at 74% 14%,#000 43%,transparent 98%);
+    position:absolute;pointer-events:none;z-index:-1;top:-12px;right:-17px;width:clamp(148px,46vw,184px);
+    color:var(--sky-ink);mask-image:radial-gradient(ellipse 78% 84% at 73% 7%,#000 58%,transparent);
 }
 .smart-sky>g {display:none}
+html:not([data-theme=requiem]) .sky-stars {display:block}
 html[data-theme=almighty] .sky-orbit,html[data-theme=requiem] .sky-wave,html[data-theme=transcendence] .sky-prism {display:block}
 html[data-lite] .smart-sky,html[data-fx-quality=lite] .smart-sky {display:none}
 html[data-theme] #smart-panel .smart-track {
@@ -123,7 +127,7 @@ html[data-theme] #smart-panel.is-compact #smart-name {grid-column:1;font-size:14
 @media(max-width:360px) {
     .smart-top {grid-template-columns:minmax(0,1fr) 52px;column-gap:4px}
     .smart-action {width:52px;height:52px}
-    .smart-sky {opacity:.46}
+    .smart-sky {right:-13px;top:-7px}
     html[data-theme] #smart-panel:not(.is-compact) {padding-block:6px 4px}
     html[data-theme] #list .card>div:nth-child(2) {padding:9px 10px}
     .smart-heading {font-size:12px}
@@ -135,12 +139,12 @@ html[data-theme] #academic-dashboard-summary {
 }
 #day-controls[hidden],html[data-theme] #academic-dashboard-summary[hidden],.smart-day[hidden] {display:none}
 #academic-dashboard-summary .ad-nearest-link {
-    display:flex;align-items:center;gap:8px;background:var(--due-fill);color:var(--due-ink);
-    border:1px solid transparent;padding:6px 10px;
+    display:flex;align-items:center;gap:8px;background:linear-gradient(105deg,var(--due-fill),var(--card));color:var(--due-ink);
+    border:1px solid color-mix(in srgb,var(--due-ink) 20%,transparent);padding:6px 10px;border-radius:14px;
 }
 .ad-nearest-link small {flex:none;font-size:12px}
 .ad-nearest-link strong {
-    display:block;white-space:nowrap;text-overflow:ellipsis;min-width:0;line-height:1.3;font-weight:600;
+    display:block;white-space:nowrap;text-overflow:ellipsis;min-width:0;line-height:1.3;font-weight:600;color:var(--ink);
 }
 .ad-nearest-link .flow-icon {height:17px;width:17px}
 .ad-nearest-link .flow-icon:last-child {margin-left:auto}
@@ -152,7 +156,18 @@ html[data-theme] #days button:not([aria-pressed=true]) {background:transparent;b
 html[data-theme] #days button.today:not([aria-pressed=true]) {border-color:var(--accent-text)}
 html[data-theme] #days button small {margin:1px 0 0;font-size:17px;opacity:1}
 html[data-theme] #days button:not([aria-pressed=true]) small {color:var(--ink)}
-html[data-theme] .day-head {flex-direction:row;align-items:center;margin:3px 0 4px;padding:0;border:0}
+html[data-theme] .day-head {flex-direction:row;align-items:center;margin:3px 0 4px;padding:0;border:0;gap:0}
+html[data-theme] #dt,#winter-date {margin-right:auto}
+.day-head .calendar-share,#winter-controls .calendar-share {
+    display:grid;place-items:center;flex:0 0 44px;height:44px;
+    padding:0;background:none;border:0;border-radius:12px;color:var(--mute);cursor:pointer;
+}
+.calendar-share .flow-icon {width:19px;height:19px}
+@media(max-width:400px){
+    #schedule-filter .flow-icon:first-child {display:none}
+    #schedule-filter {width:44px}
+    html[data-theme] #dt {font-size:17px}
+}
 html[data-theme] #dt {min-height:44px;align-items:center;font-size:19px;line-height:1.25;gap:5px}
 #schedule-filter,.ad-page button.ad-refine {
     display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
@@ -182,14 +197,14 @@ html[data-theme] #list .card .t small {font-size:12px;margin-top:3px;font-weight
 #list .card .prog {width:44px;background:var(--line);height:4px}
 #list .card .prog i {background:var(--live)}
 #list .card>div:nth-child(2) {
-    min-width:0;padding:10px 13px 11px;border-radius:17px;border:1px solid var(--flow-line);
-    background:linear-gradient(120deg,var(--kind-fill),var(--kind-base));
+    min-width:0;padding:10px 13px 11px;border-radius:18px;border:1px solid color-mix(in srgb,var(--kind-marker) 21%,var(--flow-line));
+    background:linear-gradient(112deg,var(--kind-fill),var(--kind-base) 87%);
 }
 #list .card.is-live>div:nth-child(2) {border-color:color-mix(in srgb,var(--live) 70%,var(--kind-base))}
 #list .card.is-cancelled>div:nth-child(2) {border-style:dashed}
 #list .card.is-past>div:nth-child(2) {background:var(--surface-solid)}
 html[data-compact] #list .card>div:nth-child(2) {padding:6px 9px}
-html[data-theme] #list .card .meta {gap:4px 6px;margin-top:0;line-height:1.35}
+html[data-theme] #list .card .meta {gap:4px 6px;margin-top:0;line-height:1.35;align-items:center}
 html[data-theme] #list .card .n {
     display:flex;justify-content:space-between;align-items:center;gap:3px;
     font-size:16px;font-weight:690;line-height:1.32;margin:5px 0;overflow-wrap:anywhere;
@@ -373,8 +388,7 @@ html[data-theme] #student-tools .aw-directory-link {
     .st-mark {width:34px;height:34px}
     html[data-theme] #student-tools .aw-directory-link {gap:7px;font-size:16px}
 }
-html[data-theme] .app-settings .sub {margin:0 0 14px;color:var(--mute);font-size:13px}
-html[data-theme] .app-settings .utility-details {margin:0 0 6px;padding:5px 12px}
+html[data-theme] .app-settings .utility-details {margin:0 0 6px;padding:3px 12px}
 html[data-theme] .app-settings .utility-details>summary {gap:12px;justify-content:flex-start;min-height:54px;line-height:1.35}
 .app-settings summary .flow-icon {width:34px;height:34px;background:var(--flow-wash);color:var(--accent-text);border-radius:10px;padding:7px}
 .app-settings summary[data-icon=backup] .flow-icon {background:var(--livebg);color:var(--live)}
@@ -524,4 +538,74 @@ html[data-lite] :is(#smart-panel,.ad-lead) {box-shadow:none}
 .aw-recovery button+button,.aw-recovery p {color:var(--danger)}
 @media(max-width:360px){
     #academic-workspace .aw-types button {font-size:12px}
+}
+
+/* A single moving selection sits behind the four stable hit targets. */
+html[data-theme] .app-nav {
+    --step:0;isolation:isolate;gap:3px;border-radius:22px 22px 0 0;
+    padding-block:6px calc(6px + env(safe-area-inset-bottom,0px));
+    background:var(--card);border-color:var(--flow-line);
+}
+html[data-screen=tasks] .app-nav {--step:1}
+html[data-screen=subjects] .app-nav {--step:2}
+html[data-screen=settings] .app-nav {--step:3}
+.app-nav::before {
+    content:"";pointer-events:none;position:absolute;grid-area:1/1/2/2;inset:0;
+    z-index:-1;border-radius:16px;background:color-mix(in srgb,var(--acc) 15%,var(--card));
+    transform:translateX(calc((100% + 3px) * var(--step)));
+}
+html[data-theme] .app-nav button[aria-current=page] {background:none;border-color:transparent}
+html[data-theme] .app-nav [aria-current=page] svg {fill:color-mix(in srgb,currentColor 13%,transparent);stroke-width:2.1}
+html[data-theme] .app-nav button {letter-spacing:-.015em;font-weight:600;gap:3px}
+html[data-theme] .app-nav button[aria-current=page] {font-weight:750}
+html[data-theme] .app-shell .brand-mark {color:inherit}
+html[data-theme] .app-shell .top-btns::after {content:"";position:absolute;left:50%;width:1px;height:18px;top:calc(50% - 9px);background:var(--flow-line)}
+html[data-theme] #seg,.app-settings #period {background:color-mix(in srgb,var(--mute) 12%,var(--bg))}
+html[data-theme] #seg button[aria-pressed=true],.app-settings #period button[aria-pressed=true] {
+    background:var(--surface-raised);box-shadow:0 2px 6px var(--shadow-color),inset 0 0 0 1px var(--flow-line);
+}
+html[data-theme] :is(#smart-time,.t,#smart-room,.ws-time,.ad-nearest-link small,.ad-due) {font-variant-numeric:tabular-nums}
+html[data-theme] #smart-panel .smart-label {font-size:12px;line-height:1.15}
+html[data-theme] #smart-panel .smart-time {font-weight:760;letter-spacing:-.047em}
+:is(#task-create,#smart-capture,.aw-dialog .aw-primary,#days button[aria-pressed=true],#winter-dates [aria-pressed=true]) {
+    background-image:linear-gradient(160deg,#ffffff12,transparent 70%);
+}
+#task-create,.aw-dialog .aw-primary {box-shadow:inset 0 1px #ffffff26,0 3px 9px color-mix(in srgb,var(--acc) 17%,transparent)}
+html[data-theme] :is(.app-settings .utility-details,.st-course,.app-subpanel,.ad-page .ad-item:not(.ad-lead)) {
+    border:1px solid var(--flow-line);border-radius:18px;background:var(--card);
+}
+html[data-theme] .app-settings .utility-details[open] {box-shadow:0 5px 18px var(--shadow-color);border-color:var(--sky-line)}
+.app-settings summary::after {color:var(--mute)}
+.app-settings .utility-details>summary {font-size:15px;letter-spacing:-.01em}
+.app-settings .utility-details>summary small {letter-spacing:normal}
+html[data-theme] .ad-page .ad-item[data-overdue=true] {border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}
+html[data-theme] .ad-page .ad-item.ad-lead .aw-check {color:var(--accent-text)}
+html[data-theme] #student-tools .st-links button:not(.st-about) {
+    border-radius:12px;background:color-mix(in srgb,var(--accent-text) 7%,var(--card));
+}
+html[data-theme] #student-tools .st-about {border:0}
+html[data-theme] #student-tools .st-links {margin:6px 0 0;gap:6px}
+html[data-theme] #student-tools .st-count {background:transparent;color:var(--ink);min-width:0}
+#academic-workspace .aw-tabs {border-bottom:1px solid var(--flow-line);background:var(--card)}
+#academic-workspace .aw-tabs [aria-pressed=true],html[data-theme] .ad-page .ad-filters button[aria-pressed=true] {
+    background:color-mix(in srgb,var(--acc) 13%,var(--card));border-color:transparent;border-radius:12px;
+}
+#academic-workspace .aw-form textarea:focus {outline:2px solid var(--accent-text);outline-offset:1px}
+#app-shell .calendar-share:active,#app-shell #schedule-filter:active {background:var(--flow-wash)}
+/* The longer room-change label needs an uninterrupted surface. */
+@media(max-width:399px){
+    #smart-panel:is([data-state=break],[data-state=window],[data-state=session-start]) .smart-sky {
+        mask-image:linear-gradient(100deg,transparent 37%,#000 74%);
+    }
+}
+@media(prefers-reduced-motion:no-preference){
+    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) .app-nav::before {
+        transition:transform var(--motion-screen) var(--motion-ease);
+    }
+    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) :is(#task-create,.ws-card,.ad-item,.st-links button,#list .card>div:nth-child(2),.aw-dialog .aw-primary) {
+        transition:scale var(--motion-micro) var(--motion-ease);
+    }
+    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) :is(#task-create:active,.ws-card:has(button:active),.ad-item:has(.ad-open:active),.st-links button:active,#list .card:active>div:nth-child(2),.aw-dialog .aw-primary:active) {
+        scale:.984;
+    }
 }

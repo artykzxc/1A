@@ -119,7 +119,7 @@ test.describe('Academic Flow',()=>{
         await page.clock.setFixedTime(new Date('2026-12-21T13:52:00+06:00'));
         await expect(page.locator('#smart-state')).toHaveText('Перемена');
         await expect(page.locator('#smart-room')).toContainText('303');
-        await page.locator('#share-btn').tap();
+        await page.locator('.day-head .calendar-share').tap();
         await expect(page.locator('.schedule-share-status')).toContainText('готово');
         await page.keyboard.press('Escape');
         await page.reload();

@@ -3,9 +3,9 @@ import {sessionKinds} from './session-events.js';
 import {localDate,lessonKinds,lessonTime} from './lesson-deadlines.js';
 
 const PALETTES={
- almighty:{bg:'#080f24',surface:'#111e38',ink:'#edf5ff',muted:'#b3c6e4',accent:'#61cfff',kinds:{'л':['#123458','#61cfff'],'с':['#462b22','#ffab60'],'я':['#35234f','#d4a2ff']}},
- requiem:{bg:'#e4f4ff',surface:'#ffffff',ink:'#102e4a',muted:'#425e77',accent:'#075985',kinds:{'л':['#d7efff','#075985'],'с':['#ffe1ec','#a51b50'],'я':['#eae1ff','#6035a4']}},
- transcendence:{bg:'#10091e',surface:'#20132f',ink:'#f5efff',muted:'#cbbddd',accent:'#c6aaff',kinds:{'л':['#302451','#c6aaff'],'с':['#133e38','#63eac7'],'я':['#45341d','#f5c451']}}
+ almighty:{bg:'#091224',surface:'#131f36',ink:'#f3f6ff',muted:'#b3c6e4',accent:'#7bdcff',kinds:{'л':['#133459','#7bdcff'],'с':['#412b2c','#ffb07b'],'я':['#332752','#cfb1ff']}},
+ requiem:{bg:'#f5f4ef',surface:'#fffefa',ink:'#192e31',muted:'#506164',accent:'#006764',kinds:{'л':['#dcf2ed','#006764'],'с':['#fce5dc','#9a351d'],'я':['#ebe5fc','#633f92']}},
+ transcendence:{bg:'#160f23',surface:'#251a36',ink:'#f9f4ff',muted:'#cbbddd',accent:'#d6baff',kinds:{'л':['#3e2c60','#d6baff'],'с':['#173b3a','#78eecc'],'я':['#473026','#ffca72']}}
 };
 const dateLabel=date=>date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
 // Explicit public projection: no personal tasks, notes, attendance or attachments.

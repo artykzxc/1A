@@ -9,7 +9,7 @@ globalThis.document={documentElement:root,getElementById:()=>null,querySelectorA
 const {THEMES,THEME_COLORS,DEFAULT_ACCENTS,contrastRatio,contrastInk,paintTheme,restoreAccents,exportAccents,normalizeTheme}=await import('../src/engines/theme.js');
 const css=readFileSync(new URL('../src/styles/cinematic.css',import.meta.url),'utf8');
 const opts=['default','indigo','violet','cyan','emerald','rose','amber','blue','teal','ruby','orange','orchid','lime'];
-const colors={almighty:['#246bfe','#00bfff','#ff791f'],requiem:['#38bdf8','#ffffff','#ff1493'],transcendence:['#8654d9','#00e5b0','#f5c451']};
+const colors={almighty:['#355fdb','#5dd5ff','#ff985b'],requiem:['#006c68','#ffffff','#e56645'],transcendence:['#cab1ff','#53e4c2','#ffca72']};
 let pairs=0;
 for(const theme of THEMES){
  const body=css.match(new RegExp(`:root\\[data-theme="${theme}"\\]\\s*\\{([^}]+)\\}`))[1];

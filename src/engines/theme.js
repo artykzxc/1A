@@ -2,9 +2,9 @@ import {icon} from '../ui/icons.js';
 import { storage } from "../core/storage.js";
 export const THEMES = Object.freeze(["almighty", "requiem", "transcendence"]);
 const THEME_LABELS = {almighty:"Eclipse",transcendence:"Transcendence",requiem:"Requiem"};
-export const THEME_COLORS = Object.freeze({almighty:"#080f24",transcendence:"#10091e",requiem:"#c9eaff"});
-export const DEFAULT_ACCENTS = Object.freeze({almighty:"#246bfe",transcendence:"#8654d9",requiem:"#38bdf8"});
-const THEME_SURFACES = Object.freeze({almighty:"#111e38",transcendence:"#20132f",requiem:"#f5fbff"});
+export const THEME_COLORS = Object.freeze({almighty:"#091224",transcendence:"#160f23",requiem:"#f5f4ef"});
+export const DEFAULT_ACCENTS = Object.freeze({almighty:"#355fdb",transcendence:"#cab1ff",requiem:"#006c68"});
+const THEME_SURFACES = Object.freeze({almighty:"#131f36",transcendence:"#251a36",requiem:"#fffefa"});
 const LEGACY_THEMES = Object.freeze({cyberpunk:"almighty",aurora:"transcendence",zenith:"requiem",amoled:"requiem"});
 export function normalizeTheme(mode) {return THEMES.includes(mode) ? mode : Object.hasOwn(LEGACY_THEMES,mode) ? LEGACY_THEMES[mode] : "almighty";}
 const ACCENT_LABELS = Object.freeze({default:"Стандарт",indigo:"Индиго",violet:"Фиолетовый",cyan:"Циан",emerald:"Изумруд",rose:"Розовый",amber:"Янтарь",blue:"Синий",teal:"Бирюза",ruby:"Рубин",orange:"Оранжевый",orchid:"Орхидея",lime:"Лайм"});
@@ -36,7 +36,7 @@ function initThemeGallery(select) {
  const heading=document.createElement("h3");heading.textContent="Theme Studio";gallery.append(heading);
  const intro=document.createElement("p");intro.className="theme-studio-caption";intro.textContent="Выбери оформление. Типы занятий сохраняют собственные цвета.";gallery.append(intro);
  const grid=document.createElement("div");grid.className="theme-gallery-grid";
- const descriptions={almighty:"Электрический синий · оранжевый",requiem:"Небесный · белый · розовый",transcendence:"Фиолетовый · изумруд · золото"};
+ const descriptions={almighty:"Сапфир · лёд · янтарь",requiem:"Фарфор · нефрит · коралл",transcendence:"Слива · лаванда · мята"};
  for(const mode of THEMES){
   const button=document.createElement("button");button.type="button";button.className="theme-choice";button.dataset.themeChoice=mode;
   const art=document.createElement("span");art.className="theme-art";art.setAttribute("aria-hidden","true");

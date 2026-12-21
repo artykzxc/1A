@@ -66,7 +66,7 @@ test('offline session, sharing the full schedule without a private record',async
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
     await context.setOffline(true);
     await page.reload();await ready(page);await expect(page.locator('#winter-controls')).toBeVisible();
-    await page.tap('#winter-whole');await page.tap('#share-btn');
+    await page.tap('#winter-whole');await page.tap('#winter-controls .calendar-share');
     await expect(page.locator('.schedule-share-period select')).toHaveValue('session');
     const download=page.waitForEvent('download');
     await page.getByRole('button',{name:'Скачать PNG'}).tap();

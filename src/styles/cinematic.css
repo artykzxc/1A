@@ -2,35 +2,35 @@
    Theme IDs remain stable for saved settings, backups and engines. */
 :root, :root[data-theme="almighty"] {
  color-scheme:dark;
- --bg:#080f24; --card:#111e38; --ink:#edf5ff; --mute:#a9bddb; --line:#344d74;
- --acc:#246bfe; --accink:#ffffff; --accent-text:#8cb9ff;
- --primary:#246bfe; --secondary:#00bfff; --contrast:#ff791f;
- --lec:#75caff; --sem:#ffae75; --oth:#a5baff; --live:#56e6cb; --next:#ffae75;
+ --bg:#091224; --card:#131f36; --ink:#f3f6ff; --mute:#b7c7df; --line:#30415e;
+ --acc:#355fdb; --accink:#ffffff; --accent-text:#9abaff;
+ --primary:#355fdb; --secondary:#5dd5ff; --contrast:#ff985b;
+ --lec:#75caff; --sem:#ffae75; --oth:#a5baff; --live:#5be6c0; --next:#ffae75;
  --danger:#ff9e9e; --danger-bg:#ff77771a; --room-extra:#c7b5ff;
- --lecbg:#75caff19; --sembg:#ffae7519; --othbg:#a5baff19; --livebg:#56e6cb19; --nextbg:#ffae7519;
- --glow:#246bfe30; --ambient-primary:#246bfe36; --ambient-secondary:#00bfff14; --ambient-contrast:#ff791f20;
+ --lecbg:#75caff19; --sembg:#ffae7519; --othbg:#a5baff19; --livebg:#5be6c019; --nextbg:#ffae7519;
+ --glow:#355fdb30; --ambient-primary:#355fdb36; --ambient-secondary:#5dd5ff14; --ambient-contrast:#ff985b20;
  --shadow-color:#02071766; --overlay:#020717b8; --grid:transparent; --floral:none;
 }
 :root[data-theme="requiem"] {
  color-scheme:light;
- --bg:#c9eaff; --card:#f5fbff; --ink:#102e4a; --mute:#425e77; --line:#91bbd7;
- --acc:#38bdf8; --accink:#102e4a; --accent-text:#075985;
- --primary:#38bdf8; --secondary:#ffffff; --contrast:#ff1493;
- --lec:#075985; --sem:#9d174d; --oth:#51428c; --live:#076452; --next:#9d174d;
- --danger:#a11940; --danger-bg:#ff149315; --room-extra:#5b3687;
- --lecbg:#38bdf81c; --sembg:#ff149314; --othbg:#7c62ba14; --livebg:#078c7617; --nextbg:#ff149314;
- --glow:#38bdf825; --ambient-primary:#38bdf84a; --ambient-secondary:#ffffff99; --ambient-contrast:#ff149321;
- --shadow-color:#30668c25; --overlay:#102e4a70;
+ --bg:#f5f4ef; --card:#fffefa; --ink:#192e31; --mute:#506164; --line:#cddbd7;
+ --acc:#006c68; --accink:#ffffff; --accent-text:#006764;
+ --primary:#006c68; --secondary:#ffffff; --contrast:#e56645;
+ --lec:#006764; --sem:#9d174d; --oth:#51428c; --live:#106556; --next:#9d174d;
+ --danger:#a11940; --danger-bg:#e5664515; --room-extra:#5b3687;
+ --lecbg:#006c681c; --sembg:#e5664514; --othbg:#7c62ba14; --livebg:#078c7617; --nextbg:#e5664514;
+ --glow:#006c6825; --ambient-primary:#66bca534; --ambient-secondary:#ffffff99; --ambient-contrast:#ff956718;
+ --shadow-color:#21493f15; --overlay:#192e3170;
 }
 :root[data-theme="transcendence"] {
  color-scheme:dark;
- --bg:#10091e; --card:#20132f; --ink:#f5efff; --mute:#c2b2d7; --line:#594477;
- --acc:#8654d9; --accink:#ffffff; --accent-text:#c8aaff;
- --primary:#8654d9; --secondary:#00e5b0; --contrast:#f5c451;
- --lec:#bfa2ff; --sem:#63eac7; --oth:#f5c451; --live:#63eac7; --next:#f5c451;
+ --bg:#160f23; --card:#251a36; --ink:#f9f4ff; --mute:#cec1e3; --line:#49365e;
+ --acc:#cab1ff; --accink:#27173c; --accent-text:#d6baff;
+ --primary:#cab1ff; --secondary:#53e4c2; --contrast:#ffca72;
+ --lec:#bfa2ff; --sem:#78eecc; --oth:#ffca72; --live:#78eecc; --next:#ffca72;
  --danger:#ff9eac; --danger-bg:#ff77771a; --room-extra:#d6b6ff;
- --lecbg:#bfa2ff19; --sembg:#00e5b019; --othbg:#f5c45119; --livebg:#00e5b019; --nextbg:#f5c45119;
- --glow:#8654d930; --ambient-primary:#8654d93b; --ambient-secondary:#00e5b018; --ambient-contrast:#f5c45114;
+ --lecbg:#bfa2ff19; --sembg:#53e4c219; --othbg:#ffca7219; --livebg:#53e4c219; --nextbg:#ffca7219;
+ --glow:#cab1ff30; --ambient-primary:#9851db32; --ambient-secondary:#53e4c218; --ambient-contrast:#ffca7214;
  --shadow-color:#06030e77; --overlay:#080510b8;
 }
 html[data-theme] body {background:var(--bg);isolation:isolate;}

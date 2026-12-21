@@ -45,7 +45,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         paintSemesterInfo();
         window.addEventListener('online',paintSemesterInfo);
         window.addEventListener('offline',paintSemesterInfo);
-        document.querySelector('.app-settings .sub').textContent = `${activeSemester.half} полугодие ${activeSemester.year} · 2 смена`;
         const navigation = createAppShell();
         let g = 1;
 
@@ -718,8 +717,17 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             }, 1900);
         }
 
+        // Keep the bottom shortcut, and make both day and full-period export
+        // reachable without scrolling through the timetable.
+        for(const toolbar of document.querySelectorAll('.day-head,.ws-toolbar')){
+            const share=document.createElement('button');
+            share.className='calendar-share';share.type='button';
+            share.title='Поделиться графиком';
+            share.setAttribute('aria-label',share.title);
+            share.append(icon('share'));toolbar.append(share);
+        }
         document.addEventListener("click", (event) => {
-            const b = event.target.closest?.("#share-btn");
+            const b = event.target.closest?.("#share-btn,.calendar-share");
             if (b) scheduleShare.open(b,inWinter,inWinter&&winterView.whole);
         });
 
@@ -798,8 +806,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             for(const b of periodButtons)b.setAttribute('aria-pressed',String((b.dataset.period==='winter')===inWinter));
             document.getElementById('winter-controls').hidden=!inWinter;
             document.getElementById('period-note').textContent=inWinter?
-                '11–23 января 2027 · Общий график ПИ, Бишкек. Записи и сроки сохраняются.':
-                'Обычное расписание занятий и модулей';
+                '11–23 января 2027 · время Бишкека':
+                `${activeSemester.half} полугодие ${activeSemester.year} · 2 смена`;
             document.getElementById('smart-panel').classList.remove('is-compact');
             winterView.sync(new Date(),true);
             showFilters(false);resetContext();paintSemesterInfo();periodTitle();
