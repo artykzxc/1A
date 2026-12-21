@@ -42,11 +42,12 @@ export function createConnections({store,previousLesson,getPair,semester,subject
     sheet.setAttribute('aria-labelledby','cw-title');
     sheet.innerHTML=`<div class="aw-shell">
         <header class="cw-header"><button class="cw-back" aria-label="Назад"></button>
-        <h2 id="cw-title" tabindex="-1"></h2><button class="cw-close" aria-label="Закрыть окно">×</button></header>
+        <h2 id="cw-title" tabindex="-1"></h2><button class="cw-close" aria-label="Закрыть окно"></button></header>
         <div class="cw-controls"></div><div class="aw-scroll cw-scroll"><div class="aw-content cw-body"></div></div>
         <div class="cw-notice" role="status"></div><footer class="aw-footer cw-footer"></footer></div>`;
     document.body.append(sheet);
     const find=s=>sheet.querySelector(s);
+    find('.cw-close').append(icon('close'));
     const body=find('.cw-body'),controls=find('.cw-controls'),footer=find('.cw-footer'),notice=find('.cw-notice');
     const stack=[];
     const scroll=find('.cw-scroll');
@@ -291,9 +292,13 @@ export function createConnections({store,previousLesson,getPair,semester,subject
             search.type='search';search.placeholder='Найти в дисциплине';search.value=query;
             search.setAttribute('aria-label',search.placeholder);
             const toggle=node('div','cw-switch');
+            const tallies=new Map();
             select.onchange=()=>{code=select.value;query='';void paint();};
             for(const [value,label,shape] of [['records','Записи','materials'],['files','Файлы','file']]){
                 const b=action('',label,shape,()=>{mode=value;query='';void paint();});
+                const badge=node('span','cw-tally');
+                tallies.set(value,badge);
+                b.append(badge);
                 b.setAttribute('aria-pressed',String(value===mode));toggle.append(b);
             }
             const apply=action('aw-primary cw-apply','Прикрепить',null,()=>{
@@ -309,10 +314,18 @@ export function createConnections({store,previousLesson,getPair,semester,subject
                 }
                 dismiss();accept([...selected.values()]);
             });
-            const count=()=>{apply.disabled=!selected.size;apply.textContent='Прикрепить · '+selected.size;};
+            // The selection spans searches, subjects and both tabs.
+            const count=()=>{
+                let files=0;
+                for(const choice of selected.values())if(choice.file)files++;
+                tallies.get('files').textContent=files||'';
+                tallies.get('records').textContent=(selected.size-files)||'';
+                apply.disabled=!selected.size;
+                apply.textContent='Прикрепить · '+selected.size;
+            };
             apply.disabled=true;footer.append(apply);
             controls.append(select,search,toggle);
-            const help=mode==='records'?'Ссылка откроет актуальную версию записи.':'Файл останется у вас даже после удаления исходной записи.';
+            const help=mode==='records'?'Запись откроется по ссылке. Изменения будут видны сразу.':'Файл сохранится и после удаления исходной записи.';
             footer.prepend(hint(help));
             const records=await store.connections.catalog(code);
             if(!active())return;

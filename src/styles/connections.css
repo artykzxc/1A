@@ -4,16 +4,31 @@
     display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;
     font-weight:650;font-size:13px;line-height:1.3;padding:7px 4px;overflow-wrap:anywhere;
 }
-#academic-workspace .aw-tools button {flex-wrap:wrap;gap:4px}
+#academic-workspace .aw-tools button {flex-wrap:wrap;gap:5px;min-height:48px}
+#academic-workspace .aw-tools .aw-tool-label {font:inherit;color:inherit}
+#academic-workspace .aw-tools .aw-tool-label span {font-variant-numeric:tabular-nums;white-space:nowrap}
 #academic-workspace .aw-tools .flow-icon,.cw-actions .flow-icon,.cw-switch .flow-icon {width:17px;height:17px}
 #academic-workspace .aw-tools .cw-picker,.aw-dialog .cw-create,.aw-dialog .cw-lesson {
     background:linear-gradient(125deg,var(--flow-wash),var(--flow-highlight));color:var(--accent-text)
 }
-@media(max-width:375px) {
-    #academic-workspace .aw-tools button {font-size:12px}
-    #academic-workspace .aw-tools button span {font-size:11px}
-    #academic-workspace .aw-tools button:not(.cw-picker) .flow-icon {display:none}
-    #academic-workspace .aw-tools .cw-picker {flex-direction:column;gap:2px;font-size:11px}
+@media(max-width:399px) {
+    #academic-workspace .aw-tools button {flex-direction:column;gap:2px;padding:6px 2px;font-size:12px}
+    #academic-workspace .aw-tools .aw-tool-label span {font-size:11px}
+}
+.cw-linked-title {
+    display:flex;align-items:center;gap:7px;color:var(--accent-text);
+    font-size:13px;font-weight:650;margin-bottom:7px;
+}
+.cw-linked-title .flow-icon {width:17px;height:17px}
+#academic-workspace .aw-form-actions .aw-primary {
+    display:flex;align-items:center;justify-content:center;gap:6px;
+}
+#academic-workspace .aw-form-actions .flow-icon {width:17px;height:17px;flex:none}
+#academic-workspace .aw-form-actions .aw-discard {
+    color:var(--danger);background:transparent;border-color:var(--line);
+}
+@media(max-width:350px){
+    #academic-workspace .aw-form-actions .flow-icon {display:none}
 }
 .cw-selection:empty,.cw-footer:empty,.cw-notice:empty,.cw-controls:empty {display:none}
 .aw-dialog .cw-source,.aw-dialog .cw-usage {
@@ -25,6 +40,12 @@
 .cw-actions {margin-top:8px;justify-content:space-between}
 .cw-actions .cw-create {padding-inline:9px}
 .cw-switch button {flex:1;gap:4px;white-space:nowrap}
+.cw-tally:empty {display:none}
+.cw-tally {
+    min-width:1.6em;padding:2px 4px;border-radius:10px;font-size:11px;font-weight:750;
+    font-variant-numeric:tabular-nums;line-height:1.25;text-align:center;
+    background:color-mix(in srgb,currentColor 14%,transparent);
+}
 .aw-dialog .cw-switch [aria-pressed=true],.aw-dialog .cw-check[aria-pressed=true] {
     background:var(--acc);color:var(--accink);border-color:var(--acc)
 }
@@ -34,7 +55,7 @@
 .cw-header {display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
 .cw-sheet .cw-header h2 {font-size:19px;margin:0;flex:1}
 .cw-sheet .cw-header button {width:44px;padding:0;display:grid;place-items:center}
-.cw-sheet .cw-close {font-size:24px}
+.cw-sheet .cw-close .flow-icon {width:20px;height:20px}
 .cw-controls,.cw-links,.cw-body {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .cw-controls {border-bottom:1px solid var(--line)}
 .cw-controls :is(select,input){
@@ -60,12 +81,22 @@
 .cw-icon {display:grid;place-items:center;width:34px;height:38px;border-radius:11px;color:var(--accent-text);background:var(--flow-wash)}
 .cw-card[data-type=notes] .cw-icon {color:var(--live);background:var(--livebg)}
 .cw-card[data-type=homework] .cw-icon {color:var(--due-ink);background:var(--flow-highlight)}
+.cw-card[data-type=photos] .cw-icon {color:var(--live);background:var(--livebg)}
+.cw-card[data-type=documents] .cw-icon {color:var(--due-ink);background:var(--flow-highlight)}
 .cw-label {display:grid;gap:3px;overflow-wrap:anywhere}
 .cw-label small,.cw-label strong {display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2}
 .cw-label small {font-size:12px;line-height:1.4;color:var(--mute);-webkit-line-clamp:1}
 .cw-label strong {font-size:14px;line-height:1.35}
 .aw-dialog :is(.cw-check,.cw-unlink) {width:44px;display:grid;place-items:center;color:var(--accent-text);padding:0}
 .cw-option:has([aria-pressed=true]) .cw-card {border-color:var(--acc);background:var(--flow-wash)}
+.aw-dialog :is(.cw-check,.cw-unlink,.cw-card):active {box-shadow:inset 0 0 0 2px var(--accent-text)}
+.aw-dialog .cw-unlink {background:transparent;color:var(--mute);border-color:var(--line)}
+.aw-dialog .cw-unlink:active {color:var(--accent-text)}
+@media(prefers-reduced-motion:no-preference){
+    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) .aw-dialog :is(.cw-check,.cw-card) {
+        transition:background-color var(--motion-micro) var(--motion-ease),border-color var(--motion-micro) var(--motion-ease);
+    }
+}
 .aw-item>.cw-links {margin-top:9px}
 @media(orientation:landscape){
     .cw-sheet :is(.cw-header,.cw-scroll,.cw-controls,.cw-footer) {

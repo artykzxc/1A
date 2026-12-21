@@ -66,8 +66,8 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
                         <textarea id="aw-body" name="body" rows="3" maxlength="10000" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
                     </div>
                     <div class="aw-tools">
-                        <button type="button" class="aw-photo-add aw-secondary">Фото <span class="aw-photo-count"></span></button>
-                        <button type="button" class="aw-doc-add aw-secondary">Файл <span class="aw-doc-count"></span></button>
+                        <button type="button" class="aw-photo-add aw-secondary"><span class="aw-tool-label">Фото <span class="aw-photo-count"></span></span></button>
+                        <button type="button" class="aw-doc-add aw-secondary"><span class="aw-tool-label">Файл <span class="aw-doc-count"></span></span></button>
                         <button type="button" class="cw-picker">Библиотека</button>
                     </div>
                     <input type="file" accept="image/*" multiple class="aw-photo-input" hidden>
@@ -122,6 +122,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
     const dirty=()=>session&&session.status!=='idle';
     $('.aw-photo-add').prepend(icon('photo'));
     $('.aw-doc-add').prepend(icon('file'));
+    $('.aw-form-actions [type=submit]').prepend(icon('done'));
     const viewport=window.visualViewport;
     function fitKeyboard(){
         if(!viewport||viewport.scale!==1)return;
@@ -368,7 +369,9 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         const host=$('.cw-selection');
         host.replaceChildren();
         if(!draftLinks.length)return;
-        host.append(connections.linked(draftLinks,ref=>{
+        const heading=el('div','cw-linked-title','Связанные записи · '+draftLinks.length);
+        heading.prepend(icon('links'));
+        host.append(heading,connections.linked(draftLinks,ref=>{
             if(!writable())return;
             draftLinks=draftLinks.filter(x=>x!==ref);
             paintLinks();autosave();picker.focus({preventScroll:true});
@@ -403,6 +406,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             idleAnnouncement=setTimeout(()=>draftStatus.removeAttribute('aria-busy'),650);
         }else if(value!=='writing')draftStatus.removeAttribute('aria-busy');
         $('.aw-cancel').textContent=value==='idle'?'Отмена':'Удалить черновик';
+        $('.aw-cancel').classList.toggle('aw-discard',value!=='idle');
     }
     function autosave(){
         if(!session||pending||form.hidden)return;
@@ -523,7 +527,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
     $('.aw-close').addEventListener('click',close);
     $('.aw-cancel').addEventListener('click',async()=>{
         if(pending||!session)return;
-        if(dirty()&&!confirm('Удалить черновик вместе с вложениями?'))return;
+        if(dirty()&&!confirm('Удалить черновик вместе с вложениями? Сохранённые записи в библиотеке останутся.'))return;
         pending=true;updateStatus();
         try{await session.remove();resetEditor();tell('');}
         catch{tell('Не удалось удалить черновик');}
