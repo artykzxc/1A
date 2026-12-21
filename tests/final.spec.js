@@ -212,3 +212,45 @@ test('decorative canvas rests under nested sheets and remains off with reduced m
     await page.tap('#smart-open');await page.tap(close);
     await expect(particles).toBeHidden();
 });
+
+test('a short screen keeps the first class, group switch and next room in reach',async({page},info)=>{
+    await page.setViewportSize({width:320,height:568});
+    await start(page,'requiem');
+    await shot(page,info,'small-day');
+    const gap=()=>page.evaluate(()=>Math.round(document.querySelector('.app-nav').getBoundingClientRect().top-document.querySelector('#list .card').getBoundingClientRect().bottom));
+    console.log('Short phone clearance',await gap());
+    expect(await gap()).toBeGreaterThanOrEqual(0);
+    await expect(page.locator('#smart-following-room')).toContainText('403 → 303');
+    await page.tap('#seg [data-g="2"]');
+    await route(page,'subjects');
+    await expect(page.locator('#seg')).toBeHidden();
+    await expect(page.locator('#app-title')).toHaveText('Дисциплины');
+    await route(page,'schedule');
+    await page.setViewportSize({width:390,height:844});
+    await expect(page.locator('.group-line #seg [aria-pressed=true]')).toHaveAttribute('data-g','2');
+    await page.setViewportSize({width:320,height:568});
+    await winter(page);await shot(page,info,'small-winter');
+});
+
+test('one tap opens a photo task and installed shortcuts reopen their screens offline',async({page},info)=>{
+    await page.setViewportSize({width:320,height:568});
+    await start(page,'transcendence');
+    const shortcuts=await page.evaluate(async()=> (await (await fetch('./manifest.webmanifest')).json()).shortcuts);
+    const root=page.url();
+    await page.goto(new URL(shortcuts[0].url,root).href);
+    await page.reload();
+    await expect(page.locator('#screen-tasks')).toBeVisible();
+    await shot(page,info,'small-tasks');
+    const pick=page.waitForEvent('filechooser');
+    await page.tap('#task-camera');
+    await (await pick).setFiles('public/assets/icons/icon-192.png');
+    await expect(page.locator('[data-capture=homework]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.aw-photo-count')).toContainText('1 / 4');
+    await saved(page);await page.tap(save);
+    await expect(page.locator('.aw-form')).toBeHidden();
+    await page.tap(close);
+    await expect(page.locator('#task-camera')).toBeFocused();
+    await expect(page.locator('.ad-list')).toContainText('Задание с фото');
+    await page.goto(new URL(shortcuts[1].url,root).href);await page.reload();
+    await expect(page.locator('#st-directory .st-course')).toHaveCount(10);
+});

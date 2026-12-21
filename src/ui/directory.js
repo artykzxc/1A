@@ -1,4 +1,4 @@
-import {icon} from './icons.js';
+import {icon,courseIcon} from './icons.js';
 import {sessionLabel} from '../core/session-events.js';
 import {E,S,T,K,DN,DS,academic} from '../data/schedule.js';
 import {returnPoint} from './return-point.js';
@@ -12,7 +12,6 @@ const node=(tag,cls,text)=>{
 };
 const unique=values=>[...new Set(values)];
 const labels=['Что изучает','Цель дисциплины','Основные понятия','Применение в IT и на практике'];
-const glyphs={A:'network',G:'globe',ST:'chart',IB:'shield',SO:'people',TI:'binary',AV:'chip',AY:'code',DG:'spark',IY:'languages'};
 
 export function libraryCounts(records){
     const counts=new Map();
@@ -62,7 +61,7 @@ function subjectRow({code,rows,name,teachers,rooms,days,pair},counts,total,works
     open.dataset.workspaceSubject=code;
     open.dataset.returnKey='subject:'+code;
     const mark=node('span','st-mark');
-    mark.append(icon(glyphs[code]??'materials'));
+    mark.append(courseIcon(code));
     const label=node('span','st-title');
     label.append(node('span','',name),node('small','st-teacher',teachers||'Нет занятий у группы'));
     open.append(mark,label,icon('next'));

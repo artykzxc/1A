@@ -40,6 +40,20 @@ export function createWinterView({winter,session,context,render,sound}){
     heading.onclick=toToday;
     toggle.onclick=()=>{whole=!whole;sound('filter');slideCards('filter');render();};
     el('winter-controls').querySelector('summary').prepend(icon('info'));
+    const guide=node('div','ws-rail-guide');
+    guide.setAttribute('aria-hidden','true');
+    const thumb=node('i','');
+    guide.append(thumb);
+    rail.after(guide);
+    function paintGuide(){
+        const width=rail.clientWidth,total=rail.scrollWidth;
+        guide.hidden=!width||total<=width;
+        if(guide.hidden)return;
+        thumb.style.width=(100*width/total)+'%';
+        thumb.style.transform='translateX('+100*rail.scrollLeft/width+'%)';
+    }
+    rail.addEventListener('scroll',paintGuide,{passive:true});
+    if(window.ResizeObserver)new ResizeObserver(paintGuide).observe(rail);
     for(const iso of dates){
         const b=button('',()=>select(iso));
         b.dataset.date=iso;
@@ -56,6 +70,7 @@ export function createWinterView({winter,session,context,render,sound}){
         if(!active)return;
         rail.scrollLeft+=active.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-active.offsetWidth)/2;
         centred=date;
+        paintGuide();
     }
     function openEvent(event){
         const b=button('ws-primary');
@@ -69,6 +84,7 @@ export function createWinterView({winter,session,context,render,sound}){
         const line=node('span','ws-line');
         line.append(clock,caption);
         const room=node('span','ws-room',event.room?'Ауд. '+event.room:'Ауд. уточнить');
+        room.dataset.published=String(!!event.room);
         line.append(room);
         const name=node('strong','ws-name',event.name);
         name.append(icon('next'));
@@ -116,6 +132,7 @@ export function createWinterView({winter,session,context,render,sound}){
         signature=key;
         const same=date===live.date;
         rail.hidden=whole;
+        guide.hidden=whole;
         for(const b of rail.children){
             b.setAttribute('aria-pressed',String(b.dataset.date===date));
             if(b.dataset.date===live.date)b.setAttribute('aria-current','date');
@@ -123,6 +140,8 @@ export function createWinterView({winter,session,context,render,sound}){
         }
         heading.textContent=whole?'11–23 января 2027':Number(date.slice(-2))+' января · '+(same?'сегодня':weekday(date));
         heading.title='Вернуться к текущей или ближайшей дате графика';
+        if(!whole&&date!==clamp(stamp))heading.append(icon('today'));
+        heading.setAttribute('aria-label',heading.textContent+' · '+heading.title);
         toggle.setAttribute('aria-pressed',String(whole));
         toggle.replaceChildren(icon(whole?'calendar':'widgets'),whole?'По дням':'Вся сессия');
         const list=el('list'),fragment=document.createDocumentFragment();

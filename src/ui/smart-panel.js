@@ -36,9 +36,9 @@ export function createSmartPanel({subjects,kinds,workspace,personal,ready}){
     ready.then(()=>{enabled();personal.subscribe(enabled);});
 
     function paintSession({mode,focus,starting,previous,seconds,date}){
-        panel.dataset.state=mode;
+        if(panel.dataset.state!==mode)panel.dataset.state=mode;
         const event=focus??previous;
-        panel.dataset.kind=event.kind;
+        if(panel.dataset.kind!==event.kind)panel.dataset.kind=event.kind;
         put(get('state'),starting?'Начало по графику':focus?'Далее':'Новых дат нет');
         put(get('kind'),sessionKinds[event.kind]);
         put(get('time'),starting?event.time:focus?formatSessionCountdown(seconds):shortDate(event.date));
@@ -91,6 +91,7 @@ export function createSmartPanel({subjects,kinds,workspace,personal,ready}){
             const kind={'л':'лекции','с':'семинара','я':'занятия'}[next.item.k];
             put(get('following-name'),move?.continuation?'Продолжение '+kind:subjects[next.item.s]+' · '+kinds[next.item.k]);
             put(get('following-room'),transfer||(move?.continuation?'Здесь · ':'ауд. ')+next.room);
+            following.classList.toggle('has-transfer',!!transfer);
             const place=transfer?'из аудитории '+move.from+' в '+next.room:'ауд. '+next.room;
             describe(following,'Далее · '+when+' · '+subjects[next.item.s]+' · '+kinds[next.item.k]+' · '+place+' · открыть дисциплину');
         }else{

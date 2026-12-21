@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "1A — Academic Flow",
-  "description": "Расписание, домашние задания, заметки и учебные материалы",
+  "description": "Расписание занятий и зимней сессии ПИ, задания, заметки и учебные материалы",
   "short_name": "1A",
   "lang": "ru",
   "start_url": "./",
@@ -9,6 +9,10 @@
   "display": "standalone",
   "background_color": "#091224",
   "theme_color": "#091224",
+  "shortcuts": [
+    { "name": "Задания", "url": "./#tasks" },
+    { "name": "Дисциплины и материалы", "short_name": "Дисциплины", "url": "./#subjects" }
+  ],
   "icons": [
     {
       "src": "assets/icons/icon-192.png",

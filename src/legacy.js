@@ -46,6 +46,24 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         window.addEventListener('online',paintSemesterInfo);
         window.addEventListener('offline',paintSemesterInfo);
         const navigation = createAppShell();
+        // In the shortest phone viewport, share the first row with the group
+        // switch. Keep the original controls and their selection/focus.
+        const smallPhone=matchMedia('(max-width: 500px) and (max-height: 665px)');
+        const groups=document.getElementById('seg'),groupLine=groups.parentNode;
+        const quickSettings=document.querySelector('.top-btns');
+        function positionGroups(){
+            const compact=smallPhone.matches&&navigation.route==='schedule';
+            if(compact===groupLine.hidden)return;
+            const focus=groups.contains(document.activeElement)?document.activeElement:null;
+            groupLine.hidden=compact;
+            if(compact)quickSettings.before(groups);
+            else groupLine.append(groups);
+            focus?.focus({preventScroll:true});
+        }
+        if(smallPhone.addEventListener)smallPhone.addEventListener('change',positionGroups);
+        else smallPhone.addListener(positionGroups);
+        document.addEventListener('1a:screenchange',positionGroups);
+        positionGroups();
         let g = 1;
 
         let subjectStatsSignature = '';
@@ -240,7 +258,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const dashboard=createAcademicDashboard({store:personal,photoGrid:workspace.photoGrid,ready:personalReady,subjects:S,
             navigate:route=>{navigation.resetScroll(route);navigation.go(route);},openSubject:workspace.open,sound:recordFeedback});
         const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,
-            openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo,source.id==='task-create'?dashboard.plannedDate:null)});
+            openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo,source.closest('.task-create-bar')?dashboard.plannedDate:null)});
         const scheduleShare=createScheduleShare({getSnapshot:period=>inWinter?
             sessionSnapshot(session(),period==='session'?null:winterView.date,themeMode):
             scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
@@ -362,6 +380,11 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     ? '<span class="dt-tag">сегодня</span>'
                     : (day === activeToday + 1 ? '<span class="dt-tag is-tomorrow">завтра</span>' : "");
                 dtEl.innerHTML = `${DN[day]}<span class="dt-date">${dd.getDate()} ${MONTHS[dd.getMonth()]}</span>${dayTag}`;
+                const away=day!==(activeToday||1);
+                if(away)dtEl.append(icon('today'));
+                const action=away?(activeToday?'Вернуться на сегодня':'Вернуться к понедельнику'):'Показать ближайшую пару';
+                dtEl.setAttribute('aria-label',DN[day]+', '+dd.getDate()+' '+MONTHS[dd.getMonth()]+' · '+action);
+                dtEl.title=action;
             }
 
             const view=context.view(dateOfDay(day));
@@ -779,7 +802,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             dtHead.setAttribute("role", "button");
             dtHead.tabIndex = 0;
             dtHead.addEventListener("keydown", e => {if(e.key === "Enter" || e.key === " "){e.preventDefault();goToday();}});
-            dtHead.setAttribute("title", "Вернуться на сегодня");
             dtHead.addEventListener("click", goToday);
         }
 

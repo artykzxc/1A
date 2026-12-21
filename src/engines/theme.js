@@ -33,15 +33,20 @@ function applyAccent(theme) {
 }
 function initThemeGallery(select) {
  const gallery=document.createElement("section");gallery.className="theme-gallery";gallery.setAttribute("aria-label","Галерея тем");
- const heading=document.createElement("h3");heading.textContent="Theme Studio";gallery.append(heading);
- const intro=document.createElement("p");intro.className="theme-studio-caption";intro.textContent="Выбери оформление. Типы занятий сохраняют собственные цвета.";gallery.append(intro);
+ const heading=document.createElement("h3");heading.textContent="Оформление";gallery.append(heading);
  const grid=document.createElement("div");grid.className="theme-gallery-grid";
  const descriptions={almighty:"Сапфир · лёд · янтарь",requiem:"Фарфор · нефрит · коралл",transcendence:"Слива · лаванда · мята"};
  for(const mode of THEMES){
   const button=document.createElement("button");button.type="button";button.className="theme-choice";button.dataset.themeChoice=mode;
   const art=document.createElement("span");art.className="theme-art";art.setAttribute("aria-hidden","true");
   const mini=document.createElement("span");mini.className="theme-mini";
-  const timer=document.createElement("span");timer.className="theme-mini-timer";timer.textContent="00:42";mini.append(timer);
+  const landscape=document.querySelector('#smart-panel .smart-sky').cloneNode(true);
+  landscape.setAttribute('class','theme-landscape');
+  const motif={almighty:'sky-orbit',requiem:'sky-wave',transcendence:'sky-prism'}[mode];
+  for(const g of landscape.querySelectorAll('g')){
+   if(!g.classList.contains(motif)&&!g.classList.contains('sky-winter')&&!(mode!=='requiem'&&g.classList.contains('sky-stars')))g.remove();
+  }
+  mini.append(landscape);
   for(const [kind,label] of [["lecture","Лекция"],["seminar","Семинар"],["session","Занятие"]]){
    const row=document.createElement("span");row.className="theme-mini-lesson";row.dataset.previewKind=kind;row.textContent=label;mini.append(row);
   }
@@ -68,7 +73,7 @@ export function initAccentStudio(){
  if(!themeSelect || document.getElementById("accent-select"))return;
  initThemeGallery(themeSelect);
  const panel=document.createElement("div");panel.className="accent-studio";
- const heading=document.createElement("strong");heading.textContent="Accent Studio";panel.append(heading);
+ const heading=document.createElement("strong");heading.textContent="Цвет акцента";panel.append(heading);
  const caption=document.createElement("p");caption.className="theme-studio-caption";caption.textContent="Акцент интерфейса сохраняется отдельно для каждой темы.";panel.append(caption);
  const current=document.createElement("p");current.id="accent-current";current.className="accent-current";current.setAttribute("aria-live","polite");panel.append(current);
  const select=document.createElement("select");select.id="accent-select";select.hidden=true;
@@ -109,7 +114,7 @@ export function initAccentStudio(){
             if (metaTheme) {
                 metaTheme.setAttribute("content", THEME_COLORS[validMode]);
             }
-            if (previous && previous !== validMode && document.body && document.body.animate && !document.hidden && !document.documentElement.hasAttribute("data-lite") && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+            if (previous && previous !== validMode && document.body && document.body.animate && !document.hidden && !document.documentElement.hasAttribute("data-lite") && document.documentElement.dataset.fxQuality!=='lite' && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
                 const old = document.getElementById("theme-veil"); if (old) old.remove();
                 const veil = document.createElement("div"); veil.id = "theme-veil"; veil.setAttribute("aria-hidden", "true"); document.body.appendChild(veil);
                 const frames = validMode === "almighty" ? [{opacity:.12,transform:"scaleX(.4)"},{opacity:0,transform:"scaleX(1.2)"}] : validMode === "requiem" ? [{opacity:.08},{opacity:0}] : [{opacity:.16,transform:"scale(.8)"},{opacity:0,transform:"scale(1.4)"}];

@@ -1,6 +1,6 @@
 import {isSessionEvent,sessionDate,sessionKinds,startLabel,startMinutes} from '../core/session-events.js';
 import {taskReceipt} from '../ui/task-receipt.js';
-import {icon} from '../ui/icons.js';
+import {icon,courseIcon} from '../ui/icons.js';
 import {localDate, lessonLabel, isHomeworkOverdue} from '../core/lesson-deadlines.js';
 
 // Derived view of the existing semester store. No second source of truth.
@@ -30,6 +30,7 @@ export function deadlinesByDay(rows){
     return days;
 }
 const dayLabel=date=>new Date(date+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+const groupTitle=item=>item.overdue?'Срок прошёл':item.today?'Сегодня':item.dueDate?'Предстоит':'Без срока';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,cls,fn)=>{const n=el('button',cls,text);n.type='button';n.addEventListener('click',fn);return n;};
 const dateLabel=item=>item.dueLesson?`${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:item.dueDate?new Date(item.dueDate+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'Без срока';
@@ -66,7 +67,10 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
                 </div>
                     <button type="button" class="ad-reset" hidden></button>
             </div>
-            <h2 id="ad-title"></h2>
+            <div class="ad-list-head">
+                <h2 id="ad-title"></h2>
+                <span class="ad-ratio" hidden></span>
+            </div>
             <div class="aw-scroll ad-scroll"><div class="aw-content ad-list"></div></div>
             <p class="aw-storage ad-storage"></p>
             <details class="ad-stats app-subpanel">
@@ -164,6 +168,13 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         dialog.querySelectorAll('[data-status]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.status===status)));
         $('.ad-storage').textContent=({memory:'Только текущий сеанс! Сделайте экспорт.',recovery:'Хранилище требует восстановления.'})[store.status]??'';
         const activeCount=m.summary.open;
+        const ratio=$('.ad-ratio');
+        ratio.hidden=!m.summary.total;
+        if(!ratio.hidden){
+            ratio.replaceChildren(icon('done'),m.summary.done+' / '+m.summary.total);
+            ratio.setAttribute('role','img');
+            ratio.setAttribute('aria-label','Всего выполнено '+m.summary.done+' из '+m.summary.total);
+        }
         const countLabel=activeCount?' '+(activeCount>99?'99+':activeCount):'';
         $('.ad-filters [data-status=open]').textContent='Активные'+countLabel;
         list.replaceChildren();
@@ -200,7 +211,9 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
             list.append(empty);
         }
         for(const [index,item] of rows.entries()){
-            if(lead&&index===1)list.append(el('h3','ad-rest','Остальные задания'));
+            if(status==='open'&&rows.length>=5&&index>0){
+                if((lead&&index===1)||groupTitle(item)!==groupTitle(rows[index-1]))list.append(el('h3','ad-rest',groupTitle(item)));
+            }else if(lead&&index===1)list.append(el('h3','ad-rest','Остальные задания'));
             const row=el('article','aw-item ad-item');
             row.classList.toggle('ad-lead',lead&&index===0);
             row.dataset.taskId=item.id;row.dataset.done=String(item.done);
@@ -219,8 +232,9 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
             const due=el('small','ad-due',taskDeadline(item));
             due.title=dateLabel(item);
             if(item.dueDate)due.prepend(icon('time'));
-            open.append(el('small','ad-subject-name',subjects[item.subject]??item.subject),
-                el('span','aw-text',title),due,icon('next'));
+            const course=el('small','ad-subject-name',subjects[item.subject]??item.subject);
+            course.prepend(courseIcon(item.subject));
+            open.append(course,el('span','aw-text',title),due,icon('next'));
             top.append(toggle,open);row.append(top);
 
             const actions=el('div','aw-item-actions');

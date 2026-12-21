@@ -14,8 +14,11 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
     const options=el('div','sw-options'),grid=el('div','sw-grid'),notice=el('p','sw-notice');notice.setAttribute('role','status');notice.hidden=true;settings.append(options);host.append(header,grid,notice);
     if(settingsHost){settingsHost.append(options,notice);settings.remove();}
     const create = document.getElementById('task-create');
+    const camera = document.getElementById('task-camera');
     create.prepend(icon('add'));
     create.addEventListener('click',()=>openComposer(create,'homework'));
+    camera.append(icon('photo'));
+    camera.addEventListener('click',()=>openComposer(camera,'homework',true));
     const tiles=new Map();
     const quick=el('section','sw-tile sw-quick');quick.setAttribute('aria-label','Быстрые действия');
     const actions=el('div','sw-actions');const actionButtons=[];
@@ -26,7 +29,7 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
     const gap=el('section','sw-tile sw-window'),gapValue=el('strong','sw-value'),gapDetail=el('p','sw-detail');gap.append(el('h3','','Свободное окно'),gapValue,gapDetail);tiles.set('window',gap);
     const progress=el('section','sw-tile sw-progress'),progressValue=el('strong','sw-value'),progressDetail=el('p','sw-detail'),bar=el('progress','sw-progress-bar');bar.max=100;bar.setAttribute('aria-label','Выполнение домашних заданий');progress.append(el('h3','','Выполнение ДЗ'),progressValue,bar,progressDetail);tiles.set('progress',progress);
     function paint(){
-        for(const b of [create,...actionButtons])b.disabled=!loaded||store.status==='recovery';
+        for(const b of [create,camera,...actionButtons])b.disabled=!loaded||store.status==='recovery';
         const window=context?.window,exam=context?.nextExam;
         if(context?.session){
             put(gapValue,exam?sessionLabel(exam):'Новых дат нет');
