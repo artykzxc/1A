@@ -43,7 +43,7 @@ if(ctx){
   frame=requestAnimationFrame(tick);
  }
  function sync(){
-  if(suspended||fxOff()){stop();return;}
+  if(suspended||fxOff()||document.querySelector('dialog[open]')){stop();return;}
   const next=curTheme(),nextBudget=atmosphereBudget({theme:next,low:lowFX(),quality:quality()});
   const nextSignature=JSON.stringify([next,nextBudget]);
   canvas.hidden=false;root.setAttribute('data-atmosphere','');
@@ -53,5 +53,9 @@ if(ctx){
  window.addEventListener('resize',()=>{if(active)resize();},{passive:true});
  window.addEventListener('pagehide',()=>{suspended=true;stop();});
  window.addEventListener('pageshow',()=>{suspended=false;sync();});
+ // Stop the entire frame loop under a sheet, including nested readers and
+ // pickers. Resume only once the last modal has given the screen back.
+ document.addEventListener('toggle',event=>{if(event.target.matches?.('dialog'))sync();},true);
+ document.addEventListener('close',event=>{if(event.target.matches?.('dialog'))sync();},true);
  onMotionChange(sync);
 }

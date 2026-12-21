@@ -229,6 +229,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         function recordFeedback(event){
             sfx(event);
             if(['done','undo','save'].includes(event))buzz(event==='done'?12:8);
+            if(event==='attach')buzz(6);
         }
         const workspace=createWorkspace({
             store:personal,ready:personalReady,semester:activeSemester.id,subjects:S,getSubject:subjectInfo,
@@ -548,6 +549,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         /* Разблокировка звука при первом касании (правило браузеров) */
         // Capture before route handlers; click follows touch activation on mobile browsers.
         const unlockFromGesture = event => {
+            // Typing and moving a caret should not wake an idle audio graph.
+            if(event.type==='keydown'&&(event.isComposing||event.repeat||
+                !['Enter',' '].includes(event.key)||event.target.matches?.('textarea,input[type=text],input[type=search]')))return;
             if (event.isTrusted) unlockAudio();
         };
         document.addEventListener("click", unlockFromGesture, { capture: true, passive: true });

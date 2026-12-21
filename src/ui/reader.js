@@ -1,4 +1,6 @@
 import {fitPhoto,movePhoto,MAX_ZOOM,readPage,pageCount,canReadText} from '../core/reading.js';
+import {readingTarget,readingTrail} from '../core/reading-trail.js';
+import {storage} from '../core/storage.js';
 import {downloadDocument} from '../core/documents.js';
 import {returnPoint} from './return-point.js';
 import {icon} from './icons.js';
@@ -17,8 +19,13 @@ export function createReader({store,sound}){
         <header class="aw-viewer-header">
             <div><small class="reader-position" aria-live="polite"></small>
                 <h2 id="reader-name" class="aw-viewer-name"></h2></div>
+            <button type="button" data-op="expand" aria-label="Убрать панели" aria-pressed="false" hidden></button>
             <button type="button" class="aw-viewer-close" data-op="close" aria-label="Закрыть просмотр" autofocus></button>
         </header>
+        <label class="reader-seek" hidden>
+            <input type="range" min="0" max="100" step=".1" aria-label="Позиция в тексте">
+            <output aria-hidden="true"></output>
+        </label>
         <div class="reader-surface">
             <div class="reader-stage" tabindex="-1" aria-label="Область фотографии" role="group"></div>
             <article class="reader-text" tabindex="0" hidden></article>
@@ -39,21 +46,66 @@ export function createReader({store,sound}){
     document.body.append(dialog);
     const get=s=>dialog.querySelector(s);
     const stage=get('.reader-stage'),text=get('.reader-text'),name=get('#reader-name');
+    const seek=get('.reader-seek'),slider=seek.querySelector('input'),percent=seek.querySelector('output');
     const position=get('.reader-position'),status=get('.reader-status'),hint=get('.reader-hint');
     const controls=Object.fromEntries([...dialog.querySelectorAll('[data-op]')].map(b=>[b.dataset.op,b]));
     for(const [op,b] of Object.entries(controls))if(op!=='reset')b.append(icon(op));
     let files=[],file=null,blob=null,content='',index=0,count=0,generation=0,restore=null;
-    let image=null,url='',turns=0,frame=null,view=origin(),font=17,photo=false;
+    const preferred=Number(storage.getItem('pi-reader-font'));
+    let image=null,url='',turns=0,frame=null,view=origin(),font=preferred>=14&&preferred<=26?preferred:17,photo=false;
     let gesture=null,lastTap=null;
     const pointers=new Map();
+    let session;
+    try{session=window.sessionStorage;}catch{}
+    const trail=readingTrail(session);
+    let place=null,dragging=false;
+
+    function paintSeek(value){
+        const label=Math.round(value)+'%';
+        if(percent.textContent!==label)percent.textContent=label;
+        slider.setAttribute('aria-valuetext',label);
+    }
+    function trackText(){
+        if(!place||!dialog.open||photo||dragging)return;
+        const length=text.scrollHeight-text.clientHeight;
+        place.fraction=length?Math.max(0,Math.min(1,text.scrollTop/length)):0;
+        const value=100*(index+(length?place.fraction:index===count-1?1:0))/count;
+        slider.value=String(value);
+        paintSeek(value);
+    }
+    function checkpoint(){
+        if(place&&file?.id)trail.save(file.id,place);
+    }
+    text.addEventListener('scroll',trackText,{passive:true});
+    window.addEventListener('pagehide',checkpoint);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint();});
+    slider.oninput=()=>{dragging=true;paintSeek(Number(slider.value));};
+    slider.onchange=()=>{
+        dragging=false;
+        const {page,fraction}=readingTarget(Number(slider.value),count);
+        if(page===index){
+            text.scrollTop=fraction*(text.scrollHeight-text.clientHeight);
+            trackText();
+        }else{
+            const focused=document.activeElement===slider;
+            void showPage(page,fraction).then(()=>{
+                if(focused&&dialog.open&&!slider.disabled&&document.activeElement===document.body)slider.focus({preventScroll:true});
+            });
+        }
+    };
+    slider.onpointercancel=slider.onblur=()=>{dragging=false;trackText();};
 
     function release(){
+        place=null;dragging=false;
         generation++;gesture=null;lastTap=null;pointers.clear();
         if(url)URL.revokeObjectURL(url);
         url='';image=null;frame=null;stage.replaceChildren();text.textContent='';
     }
     function clearSource(){
+        checkpoint();
         release();files=[];file=null;blob=null;content='';
+        seek.hidden=true;
+        setImmersive(false);
     }
     dialog.addEventListener('close',()=>{
         if(dialog.open)return;
@@ -71,19 +123,49 @@ export function createReader({store,sound}){
         stage.dataset.zoomed=String(zoom>1);
         if(!dialog.contains(document.activeElement))stage.focus({preventScroll:true});
     }
-    function fit(){
+    function fit(preserve=false){
         if(!image?.naturalWidth||!stage.clientWidth||!stage.clientHeight)return;
+        const old=frame;
         frame=fitPhoto(image.naturalWidth,image.naturalHeight,stage.clientWidth,stage.clientHeight,turns);
         image.style.width=frame.width+'px';image.style.height=frame.height+'px';
-        view=origin();draw();
+        if(preserve&&old&&view.zoom>1){
+            // Keep the same point centred on rotation or when hiding controls.
+            const x=view.x*frame.w/old.w,y=view.y*frame.h/old.h;
+            view=movePhoto(frame,{x,y,zoom:view.zoom},view.zoom);
+        }else view=origin();
+        draw();
     }
-    if(globalThis.ResizeObserver)new ResizeObserver(fit).observe(stage);
-    else window.addEventListener('resize',fit);
+    function setImmersive(on){
+        dialog.classList.toggle('reader-immersive',on);
+        controls.expand.replaceChildren(icon(on?'collapse':'expand'));
+        controls.expand.setAttribute('aria-label',on?'Показать панели':'Убрать панели');
+        controls.expand.setAttribute('aria-pressed',String(on));
+        get('footer').hidden=on;
+    }
+    function resize(){
+        if(!dialog.open)return;
+        if(photo)fit(true);
+        else if(place)positionText(place.fraction);
+    }
+    if(globalThis.ResizeObserver)new ResizeObserver(resize).observe(get('.reader-surface'));
+    else window.addEventListener('resize',resize);
+    function positionText(fraction){
+        if(!place)return;
+        // Check overflow at full height first so short text never needs an
+        // extra control. A hidden seek bar has no effect on the reading area.
+        if(count===1)seek.hidden=true;
+        seek.hidden=count===1&&text.scrollHeight<=text.clientHeight+1;
+        text.scrollTop=fraction*(text.scrollHeight-text.clientHeight);
+        trackText();
+    }
     function setFont(size){
         const fraction=text.scrollTop/Math.max(1,text.scrollHeight-text.clientHeight);
         font=Math.max(14,Math.min(26,size));
         text.style.fontSize=font+'px';
-        if(fraction)text.scrollTop=fraction*(text.scrollHeight-text.clientHeight);
+        if(place){
+            positionText(fraction);
+            storage.setItem('pi-reader-font',String(font));
+        }
         controls.reset.textContent=font+' px';
         controls.minus.disabled=font<=14;controls.add.disabled=font>=26;
         if(!dialog.contains(document.activeElement))text.focus({preventScroll:true});
@@ -100,12 +182,15 @@ export function createReader({store,sound}){
         for(const dir of ['back','next'])controls[dir].hidden=count<2;
         controls.back.disabled=index===0;controls.next.disabled=index===count-1;
         controls.download.hidden=!file;controls.rotate.hidden=!photo;
+        controls.expand.hidden=!photo;
         controls.reset.setAttribute('aria-label',photo?'Сбросить масштаб и поворот':'Исходный размер текста');
         hint.textContent=photo?'Двойное касание для масштаба'+(count>1?' · Свайп для смены фото':'')
             :count>1?'Длинный документ разбит на части':'';
     }
-    async function showPage(next){
+    async function showPage(next,fraction=0,resume=false){
+        checkpoint();
         release();
+        slider.disabled=true;
         const token=generation,active=()=>dialog.open&&generation===token;
         index=next;turns=0;
         stage.hidden=!photo;text.hidden=photo;
@@ -133,11 +218,18 @@ export function createReader({store,sound}){
                 if(file&&!blob){
                     const raw=await store.blob(file);
                     if(!active())return;
-                    blob=raw;count=pageCount(blob);showPosition();
+                    blob=raw;count=pageCount(blob);
+                    const previous=resume?trail.get(file.id,count):null;
+                    if(previous){index=previous.page;fraction=previous.fraction;}
+                    showPosition();
                 }
+                if(file)controls.download.disabled=false;
                 const value=blob?await readPage(blob,index):content;
                 if(!active())return;
                 text.textContent=value;text.scrollTop=0;setFont(font);
+                place={page:index,fraction};
+                slider.disabled=false;
+                positionText(fraction);
                 controls.download.disabled=false;
             }
             controls.reset.disabled=false;
@@ -145,23 +237,26 @@ export function createReader({store,sound}){
         }catch{
             if(!active())return;
             release();
-            status.textContent='Не удалось открыть. Проверьте, доступна ли запись на устройстве.';
+            seek.hidden=true;
+            status.textContent=file&&blob?'Не удалось прочитать текст в UTF-8. Оригинал можно скачать.':
+                'Не удалось открыть. Проверьте, доступна ли запись на устройстве.';
         }
     }
     function open(source,at){
         restore=returnPoint(source);
         document.documentElement.classList.add('reading');
         dialog.showModal();
-        void showPage(at);sound('open');
+        void showPage(at,0,true);sound('open');
     }
     function step(delta){
         const next=index+delta;
         if(next<0||next>=count)return;
         // Don't lose keyboard navigation when the current control becomes disabled.
         (photo?stage:text).focus({preventScroll:true});
-        void showPage(next);
+        void showPage(next);sound('turn');
     }
     controls.close.onclick=()=>dialog.close();
+    controls.expand.onclick=()=>setImmersive(!dialog.classList.contains('reader-immersive'));
     controls.add.onclick=()=>zoomBy(1.5);
     controls.minus.onclick=()=>zoomBy(1/1.5);
     controls.reset.onclick=()=>{if(photo){turns=0;fit();}else setFont(17);};
@@ -170,9 +265,9 @@ export function createReader({store,sound}){
     controls.rotate.onclick=()=>{turns=(turns+1)%4;fit();};
     controls.download.onclick=()=>{if(blob&&file)downloadDocument(file,blob);};
     dialog.addEventListener('keydown',e=>{
-        if(e.altKey||e.ctrlKey||e.metaKey)return;
+        if(e.altKey||e.ctrlKey||e.metaKey||e.target===slider)return;
         const op={ArrowLeft:'back',ArrowRight:'next','+':'add','=':'add','-':'minus','0':'reset'}[e.key];
-        if(op){e.preventDefault();controls[op].click();}
+        if(op){e.preventDefault();if(op==='back'||op==='next')step(op==='next'?1:-1);else controls[op].click();}
     });
 
     // Contain touch handling to the image. At fit, swipe between images.

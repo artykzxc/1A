@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {soundNotes,sonicProfile,soundAllowed} from '../src/core/sonic-profile.js';
 import {createAudioEngine} from '../src/engines/audio.js';
-const events=['capture','room-change','route','day','group','filter','open','close','touch','accent','theme','save','done','undo','clear','notification','lesson-start','lesson-end','day-end','win','on','soft'];
+const events=['turn','attach','capture','room-change','route','day','group','filter','open','close','touch','accent','theme','save','done','undo','clear','notification','lesson-start','lesson-end','day-end','win','on','soft'];
 for(const theme of ['almighty','requiem','transcendence','__proto__','unknown'])for(const event of events){
     const notes=soundNotes(event,theme);
     assert.ok(notes.length>=1&&notes.length<=3);

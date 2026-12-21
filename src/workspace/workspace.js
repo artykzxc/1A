@@ -386,6 +386,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
                     else draftDocuments=[...draftDocuments,file];
                 }
                 paintLinks();paintDraftPhotos();paintDraftDocuments();autosave();
+                if(selected.length)sound('attach');
                 picker.scrollIntoView({block:'nearest'});
             }
         });

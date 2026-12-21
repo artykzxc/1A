@@ -80,3 +80,37 @@ html.reading {overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:no-preference){
     html:not([data-lite],[data-paused],[data-fx-quality=lite]) .return-focus {animation:focus-return .9s ease-out}
 }
+
+/* Keep the navigation strip out of the way for short documents and photos. */
+.reader .aw-viewer-header:has([data-op=expand]:not([hidden])) {grid-template-columns:minmax(0,1fr) 44px 44px;gap:7px}
+.reader[open]:has(.reader-seek:not([hidden])) {grid-template-rows:auto auto minmax(0,1fr) auto}
+.reader .reader-seek:not([hidden]) {
+    display:flex;gap:9px;align-items:center;
+    background:var(--surface-solid);color:var(--accent-text);
+    padding-inline:max(15px,env(safe-area-inset-left,0px)) max(13px,env(safe-area-inset-right,0px));
+}
+.reader-seek input {flex:1;min-width:0;min-height:44px;accent-color:var(--acc);margin:0;padding:0;cursor:pointer}
+.reader-seek output {min-width:40px;text-align:right;font-size:13px;font-weight:680;font-variant-numeric:tabular-nums}
+.reader[open].reader-immersive {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.reader-immersive .aw-viewer-header {
+    position:absolute;z-index:1;inset:0 0 auto auto;background:none;border:0;
+    pointer-events:none;display:flex;gap:7px;
+}
+.reader[open].reader-immersive .aw-viewer-header {display:flex;padding:calc(8px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 0 0}
+.reader-immersive .aw-viewer-header>div {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
+}
+.reader-immersive .aw-viewer-header button {
+    pointer-events:auto;background:#101a2bbe;color:#f4f8ff;border:1px solid #ffffff36;
+}
+.reader-immersive .reader-surface {margin:0}
+.reader-immersive .reader-stage {cursor:zoom-in}
+@media(orientation:landscape) and (max-height:500px) and (min-width:540px){
+    .reader[open]:has(.reader-seek:not([hidden])) {grid-template-rows:auto auto minmax(0,1fr)}
+    .reader:has(.reader-seek:not([hidden])) footer {grid-row:1/4}
+    .reader-immersive .aw-viewer-header {padding-right:max(8px,env(safe-area-inset-right,0px))}
+}
+@media(prefers-reduced-motion:no-preference){
+    html:not([data-lite],[data-paused],[data-fx-quality=lite]) .reader-stage img {animation:reader-in .14s ease-out}
+}
+@keyframes reader-in {from{opacity:.55}to{opacity:1}}
