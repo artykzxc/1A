@@ -70,6 +70,25 @@ test('day agenda, date-only draft and saved lesson survive filters, midnight and
     expect(extra.dueLesson??null).toBeNull();
 });
 
+test('a minute tick retains the focused photo and a real deadline still changes the task',async({page})=>{
+    await start(page);
+    await route(page,'tasks');
+    const task=page.locator('[data-task-id=tree]');
+    await task.locator('[data-task-action=photos]').tap();
+    const photo=task.locator('.aw-photo-preview').first();
+    await expect.poll(()=>photo.locator('img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+    await photo.focus();
+    const original=await photo.elementHandle();
+    await at(page,'21T13:48:01');
+    await page.waitForTimeout(1300);
+    expect(await original.evaluate(button=>button.isConnected)).toBe(true);
+    await expect(photo).toBeFocused();
+    await expect(task).toHaveAttribute('data-overdue','false');
+    await at(page,'21T16:00:00');
+    await expect(task).toHaveAttribute('data-overdue','true');
+    await expect(task.locator('.ad-due')).toContainText('Просрочено');
+});
+
 test('calendar focus and the winter rail stay put across automatic ticks',async({page})=>{
     await start(page);
     const card=page.locator('#list .card').first();

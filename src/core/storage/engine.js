@@ -17,7 +17,11 @@ const currentMeta=async(s,term)=>{
 /** One database connection per app. The synchronous UI cache never contains file bytes. */
 export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
     const codec=personalCodec(semester,subjects),data=table(),listeners=new Set();
-    const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('1a:storage:'+semester):null;
+    const signal='1a:storage:'+semester;
+    let channel;
+    try{
+        if(typeof BroadcastChannel==='function')channel=new BroadcastChannel(signal);
+    }catch{/* Some embedded browsers expose the constructor but restrict it. */}
     let db,meta,status='loading',problem='',ready;
     function emit(draftsChanged=false){
         for(const fn of listeners)try{fn(status,draftsChanged);}catch(error){console.error(error);}
@@ -40,6 +44,7 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         }
     }
     window.addEventListener('storage',event=>{
+        if(event.key===signal){refresh().catch(block);return;}
         if(status==='indexeddb'&&(!event.key||event.key==='1a:personal:'+semester)){
             try{checkWriter();}catch{}
         }
@@ -73,6 +78,20 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
     }
     if(channel)channel.onmessage=()=>refresh().catch(block);
     window.addEventListener('pageshow',e=>{if(e.persisted)refresh().catch(block);});
+    document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden&&status==='indexeddb')refresh().catch(block);
+    });
+
+    // A missing or closed channel must never turn a committed write into a
+    // failed save. A storage event carries only a nonce, never user content.
+    function notifyTabs(revision){
+        if(channel){
+            try{channel.postMessage(revision);return;}
+            catch{/* Use the same fallback as browsers without BroadcastChannel. */}
+        }
+        try{localStorage.setItem(signal,uuid());}
+        catch{/* Catch up from IndexedDB when the other page becomes visible. */}
+    }
 
     // Only publish after IDBTransaction.complete. An intervening write from another
     // tab is caught up via the changes index, including deletion markers.
@@ -90,7 +109,7 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         const {next,base,value}=result;
         const draftsChanged=meta.draftCount!==next.draftCount||meta.draftEdges!==next.draftEdges;
         const changed=next.revision!==base||draftsChanged||meta.fileCount!==next.fileCount;
-        if(changed)channel?.postMessage(next.revision);
+        if(changed)notifyTabs(next.revision);
         if(meta.revision===base){
             apply(next,value.rows);
             if(changed)emit(draftsChanged);

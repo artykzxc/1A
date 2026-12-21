@@ -173,9 +173,13 @@ for(const [width,theme] of [[320,'requiem'],[360,'transcendence'],[430,'almighty
         await button(page,'Файлы').click();
         await expect(page.locator('.cw-option')).toHaveCount(1);
         await choose(page,'Задачи.txt');
+        await expect(button(page,'Файлы')).toHaveAccessibleDescription('Выбрано 1');
+        await expect(button(page,'Записи')).toHaveAccessibleDescription('Выбрано 1');
         await button(page,'Записи').click();await page.selectOption('.cw-subject','G');
         await page.fill('.cw-search','кыргыз');
         await choose(page,'Реки Кыргызстана');
+        await expect(button(page,'Записи')).toHaveAccessibleDescription('Выбрано 2');
+        await expect(button(page,'Файлы')).toHaveAccessibleDescription('Выбрано 1');
         await page.click('.cw-apply');await stored(page);
         const calls=await page.evaluate(()=>io);
         for(const index of ['subject','uses','files'])expect(calls).toContain(index);

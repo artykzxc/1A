@@ -62,10 +62,10 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
                     <div class="ad-inputs">
                         <label>Дисциплина<select class="ad-subject" aria-label="Фильтр по дисциплине"></select></label>
                         <label>Поиск<input type="search" class="ad-search" placeholder="Текст задания" autocomplete="off"></label>
-                            <label>Дата сдачи<input type="date" class="ad-date" max="9999-12-31"></label>
+                        <label>Дата сдачи<input type="date" class="ad-date" max="9999-12-31"></label>
                     </div>
                 </div>
-                    <button type="button" class="ad-reset" hidden></button>
+                <button type="button" class="ad-reset" hidden></button>
             </div>
             <div class="ad-list-head">
                 <h2 id="ad-title"></h2>
@@ -83,7 +83,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
     const $=s=>dialog.querySelector(s), list=$('.ad-list'), selector=$('.ad-subject'), search=$('.ad-search');
     const addLabel=document.querySelector('#task-create span');
     let loaded=false,pending=false,status='open',expanded=null,lastMinute='',homeSignature='';
-    let viewedDate='',home=null,byDate=new Map();
+    let viewedDate='',home=null,byDate=new Map(),taskClock='';
     const nearest=el('div','ad-nearest');
     host.append(nearest);
     const refine=$('.ad-refine'),controls=$('#task-controls'),date=$('.ad-date'),reset=$('.ad-reset');
@@ -158,8 +158,14 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         if(warning)nearest.append(el('p','ad-danger','Проверь хранилище в настройках и сделай резервную копию.'));
         if(wasNearest)(wasDay&&dayButton?dayButton:link).focus({preventScroll:true});
     }
-    function render(m=model()){
+    function render(m=model(),clockOnly=false){
         if(dialog.closest('[hidden]'))return;
+        // Minute ticks must not replace focused cards or reload their visible
+        // photos. Relative labels change on date rollovers or a deadline.
+        const now=new Date();
+        const clock=[localDate(now),sessionDate(now),m.summary.overdue].join('|');
+        if(clockOnly&&clock===taskClock)return;
+        taskClock=clock;
         const active=document.activeElement, focusId=active?.dataset?.taskAction, focusItem=active?.closest('[data-task-id]')?.dataset.taskId;
         const counts=$('.ad-metrics');counts.replaceChildren();
         for(const [n,label,cls] of [[m.summary.open,'активных',''],[m.summary.today,'сегодня',''],[m.summary.overdue,'просрочено','ad-danger']]){const tile=el('div','aw-metric '+cls);tile.append(el('strong','',String(n)),el('small','',label));counts.append(tile);}
@@ -229,7 +235,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
             const open=btn('','aw-description ad-open',()=>openSubject(item.subject,open,item.id));
             open.dataset.taskAction='open';
             open.dataset.returnKey='open';
-            const due=el('small','ad-due',taskDeadline(item));
+            const due=el('small','ad-due',taskDeadline(item,now));
             due.title=dateLabel(item);
             if(item.dueDate)due.prepend(icon('time'));
             const course=el('small','ad-subject-name',subjects[item.subject]??item.subject);
@@ -262,14 +268,14 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         }
         if(focusItem&&focusId){const row=[...list.children].find(n=>n.dataset.taskId===focusItem);const target=[...(row?.querySelectorAll('[data-task-action]')??[])].find(n=>n.dataset.taskAction===focusId);if(target&&!target.disabled)target.focus({preventScroll:true});else if(!row)($('.ad-toolbar [aria-pressed=true]')??refine).focus({preventScroll:true});}
     }
-    function refresh(){
+    function refresh(clockOnly=false){
         if(document.hidden)return;
         const homeVisible=!host.closest('.app-screen').hidden,tasksVisible=!dialog.closest('[hidden]');
         if(!homeVisible&&!tasksVisible)return;
         if(homeVisible){
             home=model(true);byDate=deadlinesByDay(home.rows);paintHome();
         }
-        if(tasksVisible)render();
+        if(tasksVisible)render(model(),clockOnly);
     }
     async function complete(item,reversing=false){
         if(!writable())return;
@@ -298,6 +304,6 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         get isOpen(){return false;},
         get plannedDate(){return date.value||null;},
         viewDate(value){viewedDate=value;paintHome();},
-        refreshMinute(now=new Date()){const minute=Math.floor(now.getTime()/60000);if(minute!==lastMinute){lastMinute=minute;refresh();}}
+        refreshMinute(now=new Date()){const minute=Math.floor(now.getTime()/60000);if(minute!==lastMinute){lastMinute=minute;refresh(true);}}
     };
 }

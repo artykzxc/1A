@@ -297,8 +297,17 @@ export function createConnections({store,previousLesson,getPair,semester,subject
             for(const [value,label,shape] of [['records','Записи','materials'],['files','Файлы','file']]){
                 const b=action('',label,shape,()=>{mode=value;query='';void paint();});
                 const badge=node('span','cw-tally');
-                tallies.set(value,badge);
-                b.append(badge);
+                // Counts describe the current selection without changing the control's name.
+                const description=node('span');
+                description.id='cw-selected-'+value;
+                description.hidden=true;
+                badge.setAttribute('aria-hidden','true');
+                b.setAttribute('aria-describedby',description.id);
+                tallies.set(value,n=>{
+                    badge.textContent=n>99?'99+':n||'';
+                    description.textContent='Выбрано '+n;
+                });
+                b.append(badge,description);
                 b.setAttribute('aria-pressed',String(value===mode));toggle.append(b);
             }
             const apply=action('aw-primary cw-apply','Прикрепить',null,()=>{
@@ -318,8 +327,8 @@ export function createConnections({store,previousLesson,getPair,semester,subject
             const count=()=>{
                 let files=0;
                 for(const choice of selected.values())if(choice.file)files++;
-                tallies.get('files').textContent=files||'';
-                tallies.get('records').textContent=(selected.size-files)||'';
+                tallies.get('files')(files);
+                tallies.get('records')(selected.size-files);
                 apply.disabled=!selected.size;
                 apply.textContent='Прикрепить · '+selected.size;
             };

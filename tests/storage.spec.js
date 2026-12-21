@@ -199,6 +199,37 @@ test('abort at draft deletion, retry and replay the same operation in two tabs',
     expect(final.records.filter(x=>x.body==='Запись с пары')).toHaveLength(1);
 });
 
+test('blocked and closed broadcast channels still publish committed changes to other tabs',async({page,context})=>{
+    await page.addInitScript(()=>{
+        window.BroadcastChannel=class {
+            constructor(){throw new DOMException('Blocked','NotAllowedError');}
+        };
+    });
+    await start(page);
+    const second=await context.newPage();
+    await second.addInitScript(()=>{
+        BroadcastChannel.prototype.postMessage=()=>{throw new DOMException('Closed','InvalidStateError');};
+    });
+    await second.goto('./');await ready(second);
+    await Promise.all([tasks(page),tasks(second)]);
+    for(const [writer,reader,value] of [[page,second,'Первое окно'],[second,page,'Второе окно']]){
+        await writer.locator('[data-record-id=one]').getByText('Изменить').click();
+        await writer.fill(text,value);await saved(writer);
+        await writer.click(save);
+        await expect(writer.locator(text)).toBeHidden();
+        for(const tab of [writer,reader]){
+            await expect(tab.locator('[data-record-id=one]')).toContainText(value);
+            await expect(tab.locator('#personal-storage-status')).toContainText('IndexedDB');
+        }
+        const signal=await writer.evaluate(s=>localStorage.getItem('1a:storage:'+s),semester);
+        expect(signal).toBeTruthy();
+        expect(signal).not.toContain(value);
+    }
+    const {records,drafts}=await state(page);
+    expect(records.filter(row=>row.id==='one')).toMatchObject([{title:'Второе окно'}]);
+    expect(drafts.map(d=>d.id)).toEqual(['draft']);
+});
+
 test('independent edits, stale editor and remote deletion',async({page,context})=>{
     await start(page);
     const second=await context.newPage();
