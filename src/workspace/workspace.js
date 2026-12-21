@@ -248,10 +248,20 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         const upcoming=getUpcoming(subject);
         const savedTarget=item?.dueLesson;
         const exactMatch=savedTarget&&upcoming.some(t=>lessonTargetId(t)===lessonTargetId(savedTarget)&&t.end===savedTarget.end);
-        const current=savedTarget?(exactMatch?lessonTargetId(savedTarget):'saved-lesson'):item?.dueDate?'legacy-date':'none';
+        const current=savedTarget?(exactMatch?lessonTargetId(savedTarget):'saved-lesson'):item?.dueDate?'date':'none';
         const rows=[];
+        const daily=el('label','aw-any-day'),calendar=el('input');
+        calendar.type='date';calendar.max='9999-12-31';
+        calendar.setAttribute('aria-label','Сдать до конца дня, без привязки к паре');
+        daily.append(icon('calendar'),el('span','','До конца дня'),calendar);
+        if(current==='date'){
+            calendar.value=item.dueDate;
+            deadlineChoices.set('date',{dueDate:item.dueDate,dueLesson:null});
+        }
         const selectKey=key=>{
             due.value=key;
+            daily.dataset.selected=String(key==='date');
+            if(key!=='date')calendar.value='';
             writing.deadline(deadlineChoices.get(key));
             for(const row of rows){
                 const active=row.keys.includes(key);
@@ -277,7 +287,15 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             label.append(radio,text);options.append(label);rows.push({radio,label,keys:[key]});
         };
         if(savedTarget&&!exactMatch)addOption(current,item.dueLesson,item.dueDate,lessonLabel(item.dueLesson),`${isSessionEvent(savedTarget)?'Сохранённый срок':'Сохранённая пара'} · группа ${item.dueLesson.group} · вне списка ближайших`,item.dueLesson.kind);
-        if(item?.dueDate&&!item.dueLesson)addOption('legacy-date',null,item.dueDate,dateLabel(item.dueDate),'Старый срок без привязки к паре');
+        // Date-only work uses the same contract as imported personal tasks.
+        // Choosing a date never manufactures an event or changes its source.
+        calendar.onchange=()=>{
+            if(calendar.value&&calendar.validity.valid){
+                deadlineChoices.set('date',{dueDate:calendar.value,dueLesson:null});
+                selectKey('date');
+            }else if(!calendar.value&&!calendar.validity.badInput&&due.value==='date')selectKey('none');
+        };
+        if(current==='date')options.append(daily);
         for(const [i,day] of groupLessonDays(upcoming).entries()){
             const keys=day.lessons.map(t=>lessonTargetId(t));
             day.lessons.forEach((t,j)=>deadlineChoices.set(keys[j],{dueDate:t.date,dueLesson:t}));
@@ -296,12 +314,13 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             radio.addEventListener('change',()=>selectKey(row.select?.value??keys[0]));
             rows.push(row);options.append(group);
         }
+        if(current!=='date')options.append(daily);
         addOption('none',null,null,'Без срока','Можно выполнить в любое время');
         selectKey(item?current:!info.pair&&upcoming.length?lessonTargetId(upcoming[0]):'none');
-        $('.aw-date legend').textContent=info.pair?'К какому событию?':'К какому занятию?';
+        $('.aw-date legend').textContent='Когда сдать?';
         $('.aw-deadline-help').textContent=info.pair?
             (upcoming.length?'Выберите срок до начала события по Бишкеку.':'Новых событий по дисциплине в графике нет.'):
-            upcoming.length?'Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
+            upcoming.length?'До начала пары или до конца выбранного дня.':'Ближайших занятий нет. Выберите дату или оставьте без срока.';
     }
     const subjectSelect=$('.aw-subject'),kindButtons=[...form.querySelectorAll('[data-capture]')];
     const draftStatus=$('.aw-draft-status'),drafts=store.drafts;
@@ -408,6 +427,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         body.placeholder=prompts[tab];
         $('.aw-jump-due').hidden=tab!=='homework';
         $('.aw-date').hidden=tab!=='homework';
+        $('.aw-any-day input').disabled=tab!=='homework';
         const origins=$('.aw-origins');
         origins.replaceChildren();
         if(!fixed)for(const {label,ref} of choices){
@@ -434,7 +454,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             subjectSelect.value=subject;
             $('#aw-title').textContent=info.name;
             $('.aw-teacher').textContent=info.teachers;
-            paintDeadlineChoices();
+            paintDeadlineChoices(due.value==='date'?deadlineChoices.get('date'):null);
         }
         sourceLesson=ref;
         paintTypes();autosave();
@@ -461,7 +481,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         sourceLesson=draft?draft.sourceLesson:item?item.sourceLesson:capture.manual?null:choices.find(c=>c.ref.subject===subject)?.ref;
         sourceLesson??=null;
         subjectSelect.value=subject;
-        paintDeadlineChoices(draft??item);
+        paintDeadlineChoices(draft??item??(options.plannedDate?{dueDate:options.plannedDate}:null));
         materialTitle.value=draft?.materialTitle??(tab==='materials'?item?.title??'':'');
         materialUrl.value=draft?.materialUrl??item?.url??'';
         body.value=draft?.body??(tab==='homework'?item?.title:item?.body)??'';
@@ -719,9 +739,9 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         if(recordId)reveal(recordId,options.focus);
         sound('open');
     }
-    function capture(source,tab='homework',photo=false){
+    function capture(source,tab='homework',photo=false,plannedDate=null){
         const context=getCapture();
-        open(context.suggested??subjectSelect.options[0].value,source,null,{tab,compose:true,photo,context});
+        open(context.suggested??subjectSelect.options[0].value,source,null,{tab,compose:true,photo,context,plannedDate});
     }
     return {get isOpen(){return dialog.open;},open,capture,close,photoGrid};
 }

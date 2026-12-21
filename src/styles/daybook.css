@@ -1,0 +1,73 @@
+/* The selected date, its first deadline and the day list share one line. */
+.ad-deadlines {display:flex;align-items:stretch;gap:5px;min-width:0}
+#academic-dashboard-summary .ad-nearest-link {flex:1;gap:6px;padding-inline:9px}
+#academic-dashboard-summary .ad-day,.ad-controls button.ad-reset {
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    min-height:44px;border:1px solid var(--flow-line);border-radius:14px;
+    background:var(--surface-solid);color:var(--accent-text);
+    font-size:14px;font-weight:680;cursor:pointer;
+}
+#academic-dashboard-summary .ad-day {min-width:52px;padding:0 10px;font-variant-numeric:tabular-nums}
+#academic-dashboard-summary .ad-nearest-link.is-late {--due-ink:var(--danger);--due-fill:color-mix(in srgb,var(--danger) 10%,var(--card))}
+#academic-dashboard-summary .ad-nearest-link.is-late small::before {content:"! "}
+.ad-day .flow-icon,.ad-reset .flow-icon {width:18px}
+#task-controls .ad-inputs {grid-template-columns:minmax(0,1fr) minmax(146px,1fr)}
+#task-controls .ad-inputs label:first-child {grid-column:1/-1}
+.ad-controls button.ad-reset {width:100%;min-width:0;gap:8px;padding:4px 10px;background:var(--flow-wash);text-align:left}
+.ad-controls button.ad-reset[hidden] {display:none}
+.ad-reset span {flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#days button[data-deadlines],#winter-dates button[data-deadlines] {position:relative}
+:is(#days,#winter-dates) button[data-deadlines]::before {
+    content:"";position:absolute;top:4px;right:6px;width:6px;height:9px;
+    background:var(--due-ink);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);
+}
+:is(#days,#winter-dates) [data-deadlines][aria-pressed=true]::before {background:var(--accink)}
+@media(max-width:360px){
+    #academic-dashboard-summary .ad-nearest-link {gap:5px;padding-inline:8px}
+    #academic-dashboard-summary .ad-day {gap:4px;min-width:46px;padding-inline:6px}
+    .ad-nearest-link .flow-icon:first-child {display:none}
+    :is(#days,#winter-dates) button[data-deadlines]::before {right:4px}
+}
+
+#academic-workspace .aw-any-day {
+    display:grid;grid-template-columns:auto 1fr minmax(145px,52%);gap:7px;align-items:center;
+    padding:5px 8px 5px 10px;min-width:0;border:1px solid var(--line);border-radius:12px;
+    background:var(--card);font-size:13px;font-weight:620;color:var(--ink);
+}
+#academic-workspace .aw-any-day input {min-width:0;width:100%;padding:4px;min-height:44px;background:var(--bg);color:var(--ink)}
+#academic-workspace .aw-any-day[data-selected=true] {
+    background:var(--flow-wash);border-color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent-text);color:var(--accent-text)
+}
+.aw-any-day .flow-icon {width:18px}
+
+
+/* The same course links work in the room index and the pinned shelf. */
+#st-pins {
+    background:linear-gradient(120deg,var(--flow-wash),var(--card));border:1px solid var(--flow-line);
+    border-radius:15px;padding:2px 12px;margin:2px 0 10px;
+}
+#st-pins summary,.st-lookup summary,.st-slot {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;
+    list-style:none;cursor:pointer;text-align:left;min-height:44px;overflow-wrap:anywhere;
+}
+#st-pins summary,.st-lookup summary .flow-icon,.st-slot .flow-icon {color:var(--accent-text)}
+#st-pins summary {font-size:14px;font-weight:650}
+:is(#st-pins,.st-lookup) summary::-webkit-details-marker {display:none}
+#student-tools :is(#st-pins,.st-lookup)>summary::after {content:none}
+.st-lookup summary small:first-of-type {
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.st-lookup[open] summary small:first-of-type {display:none}
+:is(#st-pins,.st-lookup) summary>.flow-icon:last-child {width:17px;transform:rotate(90deg)}
+:is(#st-pins,.st-lookup)[open] summary>.flow-icon:last-child {transform:rotate(-90deg)}
+.st-lookup summary span,.st-slot span {display:grid;gap:4px;min-width:0}
+.st-lookup .st-meta,.st-slot small {font-size:13px;line-height:1.4;color:var(--mute);font-weight:500}
+#student-tools .st-slot {
+    font:inherit;font-size:14px;line-height:1.32;letter-spacing:normal;
+    background:transparent;width:100%;border:0;border-top:1px solid var(--flow-line);
+    border-radius:0;color:var(--ink);padding:10px 1px;
+}
+#student-tools .st-slot:active {background:var(--flow-wash)}
+.st-slot .st-when {width:56px;color:var(--accent-text);font-weight:680;font-variant-numeric:tabular-nums}
+.st-slot .flow-icon:last-child {width:16px;color:var(--mute)}
+.st-slot strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}

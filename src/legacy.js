@@ -12,7 +12,7 @@ import {blockRoomLabel} from './core/chronos.js';
 import {createAcademicContext} from './core/academic-context.js';
 import {createSmartPanel} from './ui/smart-panel.js';
 import {createAcademicDashboard} from './dashboard/academic-dashboard.js';
-import {lessonTargetId,lessonTarget} from './core/lesson-deadlines.js';
+import {lessonTargetId,lessonTarget,localDate} from './core/lesson-deadlines.js';
 import { createWorkspace, homeworkSummary } from "./workspace/workspace.js";
 import { initSoundStudio } from "./engines/sound-studio.js";
 import './engines/atmosphere.js';
@@ -236,8 +236,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             previousLesson:context.previousLesson,getPair:ref=>winter.forGroup(ref.group)?.pair(ref.subject),
             onChange:paintHomeworkBadges,sound:recordFeedback
         });
-        const dashboard=createAcademicDashboard({store:personal,photoGrid:workspace.photoGrid,ready:personalReady,subjects:S,navigate:route=>navigation.go(route),openSubject:workspace.open,sound:recordFeedback});
-        const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo)});
+        const dashboard=createAcademicDashboard({store:personal,photoGrid:workspace.photoGrid,ready:personalReady,subjects:S,
+            navigate:route=>{navigation.resetScroll(route);navigation.go(route);},openSubject:workspace.open,sound:recordFeedback});
+        const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,
+            openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo,source.id==='task-create'?dashboard.plannedDate:null)});
         const scheduleShare=createScheduleShare({getSnapshot:period=>inWinter?
             sessionSnapshot(session(),period==='session'?null:winterView.date,themeMode):
             scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
@@ -305,10 +307,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
             daysEl.querySelectorAll("button").forEach((btn) => {
                 const idx = +btn.dataset.d;
-                btn.innerHTML = `${DS[idx]}<small>${dateOfDay(idx).getDate()}</small>`;
+                const date = dateOfDay(idx);
+                const iso=localDate(date);
+                if(btn.dataset.date!==iso){
+                    btn.dataset.date=iso;
+                    btn.innerHTML = `${DS[idx]}<small>${date.getDate()}</small>`;
+                }
                 btn.setAttribute("aria-pressed", String(idx === day));
                 btn.classList.toggle("today", idx === activeToday);
-                const date = dateOfDay(idx);
                 btn.setAttribute("aria-label", `${DN[idx]}, ${date.getDate()} ${MONTHS[date.getMonth()]}${idx === activeToday ? ", сегодня" : ""}`);
                 if (idx === activeToday) btn.setAttribute("aria-current", "date");
                 else btn.removeAttribute("aria-current");
@@ -333,7 +339,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 btn.setAttribute("aria-pressed", String(+btn.dataset.g === g));
             });
             if(inWinter){
-                winterView.paint();paintHomeworkBadges();playCards();
+                winterView.paint();
+                dashboard.viewDate(winterView.whole?'':winterView.date);
+                paintHomeworkBadges();playCards();
                 return;
             }
 
@@ -342,6 +350,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             });
 
             updateDayButtons(activeToday);
+            dashboard.viewDate(localDate(dateOfDay(day)));
             document.getElementById('smart-panel').classList.toggle('is-compact',day !== (activeToday || 1));
             filterToggle.classList.toggle('filtered',kindFilter !== 'all' || !!query.trim());
 
@@ -444,7 +453,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     <span>Обновлено: ${activeSemester.updated}</span>
                 </footer>
             `;
+            const focused=container.contains(document.activeElement)?document.activeElement?.dataset.returnKey:null;
             container.innerHTML = html;
+            if(focused)[...container.querySelectorAll('[data-return-key]')].find(el=>el.dataset.returnKey===focused)?.focus({preventScroll:true});
             paintHomeworkBadges();
             playCards();
 
@@ -591,10 +602,6 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         document.addEventListener("click", (event) => {
             const el = event.target.closest ? event.target.closest("button") : null;
             if (!el || el.id === "sound-btn") return;
-            const rc = el.getBoundingClientRect();
-            const cx = rc.left + rc.width / 2;
-            const cy = rc.top + rc.height / 2;
-
             if (el.id === "theme-btn") {
                 queueMicrotask(() => sfx("theme"));
             } else if (el.closest("#days")) {

@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="/src/styles/connections.css">
     <link rel="stylesheet" href="/src/styles/reader.css">
     <link rel="stylesheet" href="/src/styles/winter.css">
+    <link rel="stylesheet" href="/src/styles/daybook.css">
 </head>
 <body>
     <div class="wrap app-shell" id="app-shell">
@@ -153,7 +154,7 @@
         </section>
         </section>
         <section id="screen-tasks" class="app-screen" data-screen="tasks" aria-label="Задания" hidden>
-            <button type="button" id="task-create" disabled>Добавить задание</button>
+            <button type="button" id="task-create" disabled><span>Добавить задание</span></button>
             <section id="academic-dashboard-page" aria-label="Мои задания"></section>
             <section id="smart-widgets" aria-label="Быстрый доступ и виджеты"></section>
         </section>
@@ -163,6 +164,7 @@
             <div class="st-toolbar"><p class="st-meta" id="st-group"></p><button type="button" id="st-personal" aria-pressed="false" hidden>С записями</button></div>
             <div class="directory-tools">
             <select class="st-select" id="st-mode" aria-label="Раздел справочника"><option value="subjects">Дисциплины</option><option value="teachers">Преподаватели</option><option value="rooms">Аудитории</option></select><input class="st-select" id="st-search" type="search" placeholder="Поиск" aria-label="Поиск в справочнике" autocomplete="off"></div>
+            <details id="st-pins" hidden><summary aria-controls="st-pin-list"></summary><div id="st-pin-list"></div></details>
             <div id="st-directory"></div>
             <details class="app-subpanel"><summary>Учебная нагрузка</summary><div class="st-metrics" id="st-metrics"></div><p class="st-meta">Плановая нагрузка типовой недели, без учёта отмен. Один учебный слот — 50 минут. Это не статистика посещаемости.</p><h3 class="st-heading">Нагрузка по дням</h3><div id="st-days"></div></details>
         </div>

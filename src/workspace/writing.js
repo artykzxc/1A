@@ -22,7 +22,7 @@ export function initWriting(dialog,form){
     expand.onclick=()=>setExpanded(!expanded());
     due.onclick=()=>{
         setExpanded(false,false);
-        const selected=form.querySelector('.aw-date input:checked');
+        const selected=form.querySelector('.aw-date input:checked,.aw-any-day[data-selected=true] input');
         if(!selected)return;
         selected.focus({preventScroll:true});
         selected.closest('label').scrollIntoView({block:'center'});

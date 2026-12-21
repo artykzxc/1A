@@ -1,0 +1,136 @@
+import {test,expect} from '@playwright/test';
+import {at,route,start,shot} from './support/student.js';
+import {readFile} from 'node:fs/promises';
+
+const save='.aw-form-actions [type=submit]',close='#academic-workspace .aw-close';
+const calendar='.aw-any-day input';
+const saved=page=>expect(page.locator('.aw-draft-status')).toHaveAttribute('data-state','saved');
+const winter=async page=>{
+    await page.clock.setFixedTime(new Date('2027-01-12T12:52:00+06:00'));
+    await route(page,'settings');
+    await page.tap('#period [data-period=winter]');
+    await route(page,'schedule');
+};
+
+test('day agenda, date-only draft and saved lesson survive filters, midnight and mode changes',async({page},info)=>{
+    await page.setViewportSize({width:320,height:568});
+    await start(page,'requiem');
+    await expect(page.locator('#days [data-deadlines]')).toHaveCount(2);
+    await page.tap('#days [data-d="2"]');
+    await expect(page.locator('.ad-nearest-link')).toContainText('модель угроз');
+    await shot(page,info,'tomorrow');
+    await page.tap('.ad-day');
+    await expect(page.locator('.ad-item')).toHaveCount(1);
+    await expect(page.locator('.ad-reset')).toContainText('22 дек');
+    await expect(page.locator('#task-create')).toContainText('Добавить на 22 дек');
+    await page.tap('#task-create');
+    await expect(page.locator(calendar)).toHaveValue('2026-12-22');
+    await page.selectOption('.aw-subject','G');
+    await expect(page.locator(calendar)).toHaveValue('2026-12-22');
+    await page.fill('#aw-body','Послать схему преподавателю');
+    await page.fill(calendar,'2026-12-23');
+    await expect(page.locator('.aw-jump-due')).toContainText('23 дек');
+    await saved(page);
+    await page.tap('.aw-jump-due');
+    await shot(page,info,'any-day');
+    await page.reload();
+    await page.tap('.aw-recovery summary');
+    await page.locator('.aw-recovery button').first().tap();
+    await expect(page.locator(calendar)).toHaveValue('2026-12-23');
+    await page.tap(save);
+    await expect(page.locator('#academic-workspace .aw-content')).toContainText('23 декабря');
+    await page.tap(close);
+    await page.tap('.ad-refine');
+    await page.fill('.ad-date','2026-12-23');
+    await expect(page.locator('.ad-item')).toHaveCount(1);
+    await page.tap('.ad-refine');
+    await expect(page.locator('.ad-reset')).toContainText('23 дек');
+    await page.tap('.ad-reset');
+    await expect(page.locator('.ad-item')).toHaveCount(4);
+    await route(page,'schedule');
+    await at(page,'24T00:01:00');
+    await expect(page.locator('#days [aria-current]')).toHaveAttribute('data-d','4');
+    await page.tap('#days [data-d="3"]');
+    await expect(page.locator('.ad-nearest-link')).toHaveClass(/is-late/);
+    await page.tap('.ad-day');
+    await expect(page.locator('.ad-item')).toContainText('Послать схему');
+    await page.tap('[data-task-action=toggle]');
+    await expect(page.locator('.ad-list')).toContainText('Ничего не найдено');
+    await page.tap('[data-status=done]');
+    await expect(page.locator('.ad-item')).toContainText('Послать схему');
+    await winter(page);
+    await route(page,'settings');await page.tap('[data-icon=backup]');
+    const download=page.waitForEvent('download');
+    await page.tap('#premium-export');
+    const copy=JSON.parse(await readFile(await (await download).path(),'utf8'));
+    const tasks=copy.personal.homework;
+    expect(tasks.find(x=>x.id==='tree').dueLesson).toMatchObject({date:'2026-12-21',start:16,end:17,group:1});
+    const extra=tasks.find(x=>x.title.startsWith('Послать'));
+    expect(extra).toMatchObject({subject:'G',dueDate:'2026-12-23',done:true});
+    expect(extra.dueLesson??null).toBeNull();
+});
+
+test('calendar focus and the winter rail stay put across automatic ticks',async({page})=>{
+    await start(page);
+    const card=page.locator('#list .card').first();
+    await card.focus();
+    await at(page,'21T13:48:01');
+    await expect(card.locator('.tag-live')).toContainText('62 мин');
+    await expect(card).toBeFocused();
+    await winter(page);
+    const rail=page.locator('#winter-dates');
+    const offset=await rail.evaluate(n=>n.scrollLeft=n.scrollWidth-n.clientWidth);
+    expect(offset).toBeGreaterThan(50);
+    await page.clock.setFixedTime(new Date('2027-01-12T12:53:01+06:00'));
+    await expect(page.locator('#smart-time')).toContainText('06:59');
+    await expect.poll(()=>rail.evaluate(n=>n.scrollLeft)).toBeGreaterThanOrEqual(offset-1);
+});
+
+for(const [theme,label] of [['almighty','eclipse'],['requiem','requiem'],['transcendence','transcendence']]){
+    test('acceptance gallery '+label,async({page},info)=>{
+        const errors=[];
+        page.on('pageerror',e=>errors.push(e.message));
+        const image=scene=>shot(page,info,label+'-'+scene);
+        await start(page,theme);
+        await image('schedule');
+        await route(page,'tasks');await image('tasks');
+        await route(page,'subjects');await image('subjects');
+        await route(page,'settings');await image('settings');
+        await page.tap('[data-icon=theme]');await image('themes');
+        await page.tap('[data-icon=theme]');
+        await winter(page);
+        await image('winter');
+        expect(errors).toEqual([]);
+    });
+}
+
+test('room switch, exam directory and shared pins lead back to the right material',async({page},info)=>{
+    await page.setViewportSize({width:360,height:740});
+    await start(page,'transcendence');
+    await route(page,'subjects');
+    await page.selectOption('#st-mode','rooms');
+    await page.fill('#st-search','303');
+    await page.tap('[data-lookup="r:303"] summary');
+    const room=page.locator('[data-lookup="r:303"]');
+    await expect(room.locator('.st-slot').first()).toContainText('Пн 14:00');
+    await expect(room.locator('.st-slot').filter({hasText:'Пн 13:00'})).toHaveCount(0);
+    await shot(page,info,'lookup');
+    await room.locator('.st-slot').first().tap();
+    await page.tap('[data-tab=materials]');
+    await page.tap('.ac-pin');
+    await expect(page.locator('.ac-pin')).toHaveAttribute('aria-pressed','true');
+    await page.tap(close);
+    await page.selectOption('#st-mode','subjects');await page.fill('#st-search','');
+    await page.tap('#st-pins summary');
+    await shot(page,info,'pins');
+    await page.tap('#st-pin-list button');
+    await expect(page.locator('[data-record-id=guide]')).toBeFocused();
+    await page.tap(close);
+    await expect(page.locator('#st-pin-list button')).toBeFocused();
+    await winter(page);await route(page,'subjects');
+    await page.selectOption('#st-mode','rooms');
+    await page.tap('.st-lookup summary');
+    await expect(page.locator('.st-slot:visible')).toHaveCount(10);
+    await page.locator('.st-slot:visible').first().tap();
+    await expect(page.locator('.ws-workspace .exam')).toHaveAttribute('data-selected','true');
+});

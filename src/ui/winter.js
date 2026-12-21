@@ -17,19 +17,19 @@ const weekday=date=>new Date(date+'T12:00:00').toLocaleDateString('ru-RU',{weekd
 // weekly repetitions and the day without published events stays reachable.
 export function createWinterView({winter,session,context,render,sound}){
     const dates=winter.dates,rail=el('winter-dates'),toggle=el('winter-whole'),heading=el('winter-date');
-    let date,whole=false,stamp='',signature='';
+    let date,whole=false,stamp='',signature='',centred='';
     const clamp=iso=>iso<dates[0]?dates[0]:iso>dates.at(-1)?dates.at(-1):iso;
     const toToday=()=>select(clamp(sessionDate()));
     function sync(now=new Date(),reset=false){
         const today=sessionDate(now);
         if(!reset&&stamp===today)return;
-        stamp=today;date=clamp(stamp);whole=false;signature='';
+        stamp=today;date=clamp(stamp);whole=false;signature='';centred='';
     }
     sync();
     function select(iso,fromList=false){
         if(!iso)return;
         slideCards('day',iso<date?'prev':'next');
-        date=iso;whole=false;sound('day',new Date(date+'T12:00:00').getDay()||1);
+        date=iso;whole=false;centred='';sound('day',new Date(date+'T12:00:00').getDay()||1);
         render();
         if(fromList){
             heading.focus({preventScroll:true});
@@ -51,9 +51,11 @@ export function createWinterView({winter,session,context,render,sound}){
         rail.append(b);
     }
     function showDate(){
-        if(whole||!rail.clientWidth)return;
+        if(whole||centred===date||!rail.clientWidth)return;
         const active=rail.querySelector('[aria-pressed=true]');
-        if(active)rail.scrollLeft+=active.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-active.offsetWidth)/2;
+        if(!active)return;
+        rail.scrollLeft+=active.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-active.offsetWidth)/2;
+        centred=date;
     }
     function openEvent(event){
         const b=button('ws-primary');
@@ -108,6 +110,8 @@ export function createWinterView({winter,session,context,render,sound}){
     function paint(now=new Date()){
         const period=session(),live=context.live(now);
         const key=[date,whole,live.group,live.date,live.starting?.id,live.next?.id].join('|');
+        // A clock tick must not drag the rail back while the student is
+        // exploring later dates. Only centre after an explicit selection.
         if(key===signature){showDate();return;}
         signature=key;
         const same=date===live.date;
@@ -139,7 +143,9 @@ export function createWinterView({winter,session,context,render,sound}){
         }
         const share=button('share-btn');share.id='share-btn';share.textContent='Поделиться расписанием';
         fragment.append(share);
+        const focused=list.contains(document.activeElement)?document.activeElement?.dataset.returnKey:null;
         list.replaceChildren(fragment);
+        if(focused)[...list.querySelectorAll('[data-return-key]')].find(el=>el.dataset.returnKey===focused)?.focus({preventScroll:true});
         showDate();
     }
     return {sync,paint,advance,toToday,get date(){return date;},get whole(){return whole;}};

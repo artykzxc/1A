@@ -4,7 +4,7 @@ import {icon} from '../ui/icons.js';
 import {localDate, lessonLabel, isHomeworkOverdue} from '../core/lesson-deadlines.js';
 
 // Derived view of the existing semester store. No second source of truth.
-export function dashboardModel(items, {now=new Date(), subject='', status='open', query='', subjects={}}={}) {
+export function dashboardModel(items, {now=new Date(), subject='', status='open', query='', date='', subjects={}}={}) {
     const today=localDate(now);
     const q=query.trim().toLocaleLowerCase('ru');
     let inBishkek;
@@ -13,9 +13,23 @@ export function dashboardModel(items, {now=new Date(), subject='', status='open'
     rows.sort(compare);
     const open=rows.filter(x=>!x.done), done=rows.length-open.length;
     const summary={total:rows.length,open:open.length,done,overdue:open.filter(x=>x.overdue).length,today:open.filter(x=>x.today).length,percent:rows.length?Math.round(done/rows.length*100):0};
-    const filtered=rows.filter(x=>(!subject||x.subject===subject)&&(!q||`${x.title} ${subjects[x.subject]??x.subject}`.toLocaleLowerCase('ru').includes(q))&&({all:true,open:!x.done,done:x.done,overdue:x.overdue,today:x.today}[status]??true));
+    const filtered=rows.filter(x=>(!date||x.dueDate===date)&&(!subject||x.subject===subject)&&(!q||`${x.title} ${subjects[x.subject]??x.subject}`.toLocaleLowerCase('ru').includes(q))&&({all:true,open:!x.done,done:x.done,overdue:x.overdue,today:x.today}[status]??true));
     return {summary,rows:filtered,nearest:open.find(x=>x.dueDate&&!x.overdue)??null};
 }
+// Group open work by its saved calendar date. Browsing another group or
+// switching to the exam timetable must never remap a personal deadline.
+export function deadlinesByDay(rows){
+    const days=new Map();
+    for(const item of rows){
+        if(item.done||item.deleted||!item.dueDate)continue;
+        const day=days.get(item.dueDate)??{count:0,first:item};
+        if(day.first.overdue&&!item.overdue)day.first=item;
+        day.count++;
+        days.set(item.dueDate,day);
+    }
+    return days;
+}
+const dayLabel=date=>new Date(date+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const btn=(text,cls,fn)=>{const n=el('button',cls,text);n.type='button';n.addEventListener('click',fn);return n;};
 const dateLabel=item=>item.dueLesson?`${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:item.dueDate?new Date(item.dueDate+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'Без срока';
@@ -47,8 +61,10 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
                     <div class="ad-inputs">
                         <label>Дисциплина<select class="ad-subject" aria-label="Фильтр по дисциплине"></select></label>
                         <label>Поиск<input type="search" class="ad-search" placeholder="Текст задания" autocomplete="off"></label>
+                            <label>Дата сдачи<input type="date" class="ad-date" max="9999-12-31"></label>
                     </div>
                 </div>
+                    <button type="button" class="ad-reset" hidden></button>
             </div>
             <h2 id="ad-title"></h2>
             <div class="aw-scroll ad-scroll"><div class="aw-content ad-list"></div></div>
@@ -61,10 +77,12 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         </div>`;
     document.getElementById('academic-dashboard-page').append(dialog);
     const $=s=>dialog.querySelector(s), list=$('.ad-list'), selector=$('.ad-subject'), search=$('.ad-search');
+    const addLabel=document.querySelector('#task-create span');
     let loaded=false,pending=false,status='open',expanded=null,lastMinute='',homeSignature='';
+    let viewedDate='',home=null,byDate=new Map();
     const nearest=el('div','ad-nearest');
     host.append(nearest);
-    const refine=$('.ad-refine'), controls=$('#task-controls');
+    const refine=$('.ad-refine'),controls=$('#task-controls'),date=$('.ad-date'),reset=$('.ad-reset');
     refine.append(icon('filters'));
     refine.addEventListener('click',()=>{
         controls.hidden=!controls.hidden;
@@ -73,32 +91,68 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
     const option=(value,text)=>{const n=el('option','',text);n.value=value;return n;};
     selector.append(option('','Все дисциплины'));for(const [code,name] of Object.entries(subjects))selector.append(option(code,name));
     const filters=[['open','Активные'],['today','Сегодня'],['done','Готово'],['overdue','Просрочено'],['all','Все']];
-    for(const [key,label] of filters){const b=btn(label,'',()=>{status=key;expanded=null;render();});b.dataset.status=key;$(key==='overdue'||key==='all'?'.ad-more-filters':'.ad-filters').append(b);}
+    for(const [key,label] of filters){const b=btn(label,'',()=>{status=key;if(key==='today')date.value='';expanded=null;render();});b.dataset.status=key;$(key==='overdue'||key==='all'?'.ad-more-filters':'.ad-filters').append(b);}
+    function clearFilters(){
+        selector.value=search.value=date.value='';status='open';expanded=null;
+        controls.hidden=true;refine.setAttribute('aria-expanded','false');
+    }
+    reset.onclick=()=>{clearFilters();render();refine.focus({preventScroll:true});};
+    function openTasks(due=''){
+        clearFilters();
+        date.value=due;
+        navigate('tasks');
+    }
     const receipt=taskReceipt();
     const writable=()=>loaded&&!pending&&store.status!=='recovery';
-    const model=()=>dashboardModel(store.list(undefined,{includePhotos:false,includePhotoCount:true,only:"homework"}).homework,{subjects,status,subject:selector.value,query:search.value});
-    function paintHome(m){
-        const signature=JSON.stringify([loaded,store.status,m.summary,m.nearest]);
+    const model=(schedule=false)=>dashboardModel(store.list(undefined,{includePhotos:false,includePhotoCount:true,only:"homework"}).homework,
+        schedule?{}:{subjects,status,subject:selector.value,query:search.value,date:date.value});
+    function paintHome(){
+        if(!home)return;
+        for(const b of document.querySelectorAll('#days [data-date],#winter-dates [data-date]')){
+            const count=byDate.get(b.dataset.date)?.count;
+            if(count){
+                b.dataset.deadlines=String(count);
+                b.setAttribute('aria-description','Заданий со сроком в этот день · '+count);
+            }else{
+                delete b.dataset.deadlines;b.removeAttribute('aria-description');
+            }
+        }
+        const m=home,day=byDate.get(viewedDate);
+        const item=day?.first??m.nearest;
+        const signature=JSON.stringify([loaded,store.status,m.summary,item,day?.count]);
         if(signature===homeSignature)return;homeSignature=signature;
         const wasNearest=nearest.contains(document.activeElement);
+        const wasDay=document.activeElement?.classList.contains('ad-day');
         nearest.replaceChildren();
         const warning=['memory','recovery'].includes(store.status);
         host.hidden=!loaded||(!m.summary.open&&!warning);
         if(host.hidden)return;
-        const item=m.nearest;
-        const link=btn('','ad-nearest-link',()=>item?openSubject(item.subject,link,item.id):navigate('tasks'));
+        const link=btn('','ad-nearest-link',()=>item?openSubject(item.subject,link,item.id):openTasks());
         link.dataset.returnKey='nearest';
         if(item){
             const time=item.dueLesson?startLabel(item.dueLesson):'';
-            const date=item.today?'Сегодня':new Date(item.dueDate+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
-            link.append(icon('time'),el('small','',date+' '+time),el('strong','',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),icon('next'));
-            link.setAttribute('aria-label','Ближайший срок · '+subjects[item.subject]+' · '+link.querySelector('strong').textContent+' · '+dateLabel(item));
+            const when=item.today?'Сегодня':dayLabel(item.dueDate);
+            link.append(icon('time'),el('small','',when+' '+time),el('strong','',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),icon('next'));
+            link.classList.toggle('is-late',item.overdue);
+            link.setAttribute('aria-label',(item.overdue?'Просрочено':day?'Срок на выбранную дату':'Ближайший срок')+' · '+subjects[item.subject]+' · '+link.querySelector('strong').textContent+' · '+dateLabel(item));
         }else{
             link.append(icon('tasks'),el('strong','',m.summary.overdue?'Просрочено: '+m.summary.overdue:'Активные задания: '+m.summary.open),icon('next'));
         }
-        if(m.summary.open)nearest.append(link);
+        let dayButton;
+        if(m.summary.open){
+            const strip=el('div','ad-deadlines');
+            strip.append(link);
+            if(day){
+                dayButton=btn('','ad-day',()=>openTasks(item.dueDate));
+                dayButton.title='Все активные задания на '+dayLabel(item.dueDate)+' · '+day.count;
+                dayButton.setAttribute('aria-label',dayButton.title);
+                dayButton.append(icon('tasks'),day.count>99?'99+':String(day.count));
+                strip.append(dayButton);
+            }
+            nearest.append(strip);
+        }
         if(warning)nearest.append(el('p','ad-danger','Проверь хранилище в настройках и сделай резервную копию.'));
-        if(wasNearest)link.focus({preventScroll:true});
+        if(wasNearest)(wasDay&&dayButton?dayButton:link).focus({preventScroll:true});
     }
     function render(m=model()){
         if(dialog.closest('[hidden]'))return;
@@ -114,8 +168,17 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         $('.ad-filters [data-status=open]').textContent='Активные'+countLabel;
         list.replaceChildren();
         if(!loaded){list.append(el('p','aw-muted','Загрузка заданий…'));return;}
-        const narrowed=!!(selector.value||search.value.trim());
+        const narrowed=!!(selector.value||search.value.trim()||date.value);
+        const addText=date.value?'Добавить на '+dayLabel(date.value):'Добавить задание';
+        if(addLabel.textContent!==addText)addLabel.textContent=addText;
         refine.classList.toggle('filtered',narrowed||['overdue','all'].includes(status));
+        reset.hidden=!narrowed;
+        if(narrowed){
+            const parts=[date.value&&'Сдать · '+dayLabel(date.value),subjects[selector.value],search.value.trim()&&'«'+search.value.trim()+'»'].filter(Boolean);
+            const label=parts.join(' · ');
+            reset.setAttribute('aria-label','Сбросить фильтры · '+label);
+            reset.replaceChildren(icon(date.value?'calendar':'filters'),el('span','',label),icon('close'));
+        }
         const rows=[...m.rows];
         // Promote just the nearest matching deadline. Preserve the order of all other tasks.
         const firstDue=rows.findIndex(x=>!x.done&&!x.overdue&&x.dueDate);
@@ -133,7 +196,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
                 else if(status==='done'){title='Здесь появятся выполненные задания';hint='Отметь готовое задание в списке активных.';}
             }
             empty.append(icon(narrowed?'search':'tasks'),el('h3','',title),el('p','',hint));
-            if(narrowed)empty.append(btn('Сбросить фильтры','',()=>{selector.value='';search.value='';status='open';render();}));
+            if(narrowed)empty.append(btn('Сбросить фильтры','',()=>reset.click()));
             list.append(empty);
         }
         for(const [index,item] of rows.entries()){
@@ -189,7 +252,10 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         if(document.hidden)return;
         const homeVisible=!host.closest('.app-screen').hidden,tasksVisible=!dialog.closest('[hidden]');
         if(!homeVisible&&!tasksVisible)return;
-        const m=model();if(homeVisible)paintHome(m);if(tasksVisible)render(m);
+        if(homeVisible){
+            home=model(true);byDate=deadlinesByDay(home.rows);paintHome();
+        }
+        if(tasksVisible)render();
     }
     async function complete(item,reversing=false){
         if(!writable())return;
@@ -212,6 +278,12 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
     document.addEventListener('1a:screenchange',event=>{if(['tasks','schedule'].includes(event.detail.route))refresh();});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
     selector.addEventListener('change',()=>{expanded=null;render();});search.addEventListener('input',()=>{expanded=null;render();});
+    date.addEventListener('change',()=>{if(status==='today')status='open';expanded=null;render();});
     store.subscribe(()=>{if(!pending)refresh();});Promise.resolve(ready).then(()=>{loaded=true;refresh();},()=>{loaded=true;refresh();});refresh();
-    return {get isOpen(){return false;},refreshMinute(now=new Date()){const minute=Math.floor(now.getTime()/60000);if(minute!==lastMinute){lastMinute=minute;refresh();}}};
+    return {
+        get isOpen(){return false;},
+        get plannedDate(){return date.value||null;},
+        viewDate(value){viewedDate=value;paintHome();},
+        refreshMinute(now=new Date()){const minute=Math.floor(now.getTime()/60000);if(minute!==lastMinute){lastMinute=minute;refresh();}}
+    };
 }

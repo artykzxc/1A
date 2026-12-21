@@ -1,6 +1,7 @@
 import {icon} from './icons.js';
 import {sessionLabel} from '../core/session-events.js';
-import {E,S,T,DN,DS,academic} from '../data/schedule.js';
+import {E,S,T,K,DN,DS,academic} from '../data/schedule.js';
+import {returnPoint} from './return-point.js';
 
 const el=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{
@@ -103,13 +104,69 @@ function subjectRow({code,rows,name,teachers,rooms,days,pair},counts,total,works
     return card;
 }
 
+// The directory shows individual periods. A two-hour lecture can change
+// rooms halfway through, so a room lookup must retain the actual hour.
+function directoryEntry(item,key,period,expanded){
+    const {name,subjects,teachers,days,rows}=item;
+    const card=node('details','st-row st-lookup');
+    const summary=node('summary',''),text=node('span','');
+    const heading=key==='r'?'Ауд. '+name:name;
+    text.append(node('strong','',heading),node('small','st-meta',key==='t'?subjects:subjects+' · '+teachers),
+        node('small','st-meta',period?'Экзамены · '+days:rows.length+' слотов в неделю · '+days));
+    summary.append(icon(key==='r'?'room':'people'),text,icon('next'));
+    card.append(summary);
+    card.dataset.lookup=key+':'+item.code;
+    summary.dataset.returnKey=card.dataset.lookup;
+    const fill=()=>{
+        if(!card.open||card.childElementCount>1)return;
+        card.append(node('p','st-meta',period?'Время Бишкека':'Типовая неделя · без учёта отмен'));
+        const sorted=period?rows:rows.slice().sort((a,b)=>a.d-b.d||a.h-b.h);
+        for(const row of sorted){
+            const link=node('button','st-slot');
+            link.type='button';
+            link.dataset.workspaceSubject=row.s;
+            link.dataset.returnKey=[card.dataset.lookup,row.d,row.h,row.s].join(':');
+            const label=node('span','');
+            if(period)link.dataset.lesson=JSON.stringify(period.pair(row.s).exam.reference);
+            const line=[period?'Экзамен':K[row.k],key==='r'?period?row.t:T[row.t]:'ауд. '+row.r];
+            label.append(node('strong','',S[row.s]),node('small','',line.join(' · ')));
+            const when=period?row.d.replace(' · ',' '):DS[row.d]+' '+row.h+':00';
+            link.append(node('small','st-when',when),label,icon('next'));
+            card.append(link);
+        }
+    };
+    card.ontoggle=fill;
+    if(expanded.has(card.dataset.lookup)){card.open=true;fill();}
+    return card;
+}
+
 export function initDirectory({store,workspace,group,session=()=>null}){
     const list=el('st-directory'),mode=el('st-mode'),search=el('st-search'),mine=el('st-personal');
-    let rows=[],counts=new Map(),signature='',filtered=false;
+    const pins=el('st-pins'),pinList=el('st-pin-list');
+    let rows=[],counts=new Map(),signature='',filtered=false,pinned=[];
+    function showPins(){
+        pinList.replaceChildren();
+        if(pins.hidden||!pins.open)return;
+        for(const item of pinned){
+            const link=node('button','st-slot');
+            link.type='button';link.dataset.returnKey='pin:'+item.id;
+            const title=node('span','');
+            const detail=[S[item.subject],item.photos?.length&&'Фото · '+item.photos.length,item.documents?.length&&'Файлы · '+item.documents.length].filter(Boolean);
+            title.append(node('strong','',item.title),node('small','',detail.join(' · ')));
+            link.append(icon('materials'),title,icon('next'));
+            link.onclick=()=>workspace.open(item.subject,link,item.id,{tab:'materials'});
+            pinList.append(link);
+        }
+    }
+    pins.ontoggle=showPins;
     function render(){
         const openIds=new Set([...list.querySelectorAll('[aria-expanded=true]')].map(n=>n.getAttribute('aria-controls')));
+        const expanded=new Set([...list.querySelectorAll('[data-lookup][open]')].map(n=>n.dataset.lookup));
         const key=mode.value==='subjects'?'s':mode.value==='teachers'?'t':'r';
         const query=search.value.trim().toLocaleLowerCase('ru');
+        pins.hidden=key!=='s'||!pinned.length||!!query;
+        pins.querySelector('summary').replaceChildren(icon('pin'),node('span','','Закреплено · '+pinned.length),icon('next'));
+        showPins();
         mine.hidden=key!=='s'||(!filtered&&!counts.size);
         mine.setAttribute('aria-pressed',String(filtered));
         mine.textContent='С записями · '+counts.size;
@@ -135,10 +192,7 @@ export function initDirectory({store,workspace,group,session=()=>null}){
             if(key==='s'){
                 result.append(subjectRow(item,counts.get(code),rows.length,workspace,openIds.has('st-info-'+code)));
             }else{
-                const row=node('div','st-row');
-                row.append(node('strong','',name),node('div','st-meta',key==='t'?subjects:subjects+' · '+teachers),
-                    node('div','st-meta',period?'Экзамены · '+days:item.rows.length+' слотов в неделю · '+days));
-                result.append(row);
+                result.append(directoryEntry(item,key,period,expanded));
             }
         }
         if(!result.childElementCount)result.append(node('p','st-empty',query?'Ничего не найдено':'Здесь появятся дисциплины с вашими записями.'));
@@ -147,10 +201,12 @@ export function initDirectory({store,workspace,group,session=()=>null}){
     function refresh(){
         if(el('screen-subjects').hidden)return;
         // list() contains metadata only. No IDB scan, photo decode or Blob reads.
-        const next=libraryCounts(store.list());
-        const key=JSON.stringify([group(),!!session(),...next]);
+        const records=store.list(),next=libraryCounts(records);
+        const saved=records.materials.filter(item=>item.pinned&&!item.deleted).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+        const key=JSON.stringify([group(),!!session(),...next,saved.map(x=>[x.id,x.updatedAt])]);
         if(key===signature)return;
-        counts=next;signature=key;paint();
+        const focus=list.contains(document.activeElement)||pinList.contains(document.activeElement)?returnPoint(document.activeElement):null;
+        counts=next;pinned=saved;signature=key;paint();focus?.();
     }
     function paint(){
         const period=session();

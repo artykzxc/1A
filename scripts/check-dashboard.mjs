@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {dashboardModel} from '../src/dashboard/academic-dashboard.js';
+import {dashboardModel,deadlinesByDay} from '../src/dashboard/academic-dashboard.js';
 import {createPersonalStore} from '../src/core/personal.js';
 const now=new Date(2026,11,18,13,30), subjects={A:'Алгоритмы',IB:'Безопасность'};
 const make=(id,subject,dueDate,done=false,start)=>({id,subject,title:`Задание ${id}`,dueDate,done,updatedAt:now.toISOString(),...(start===undefined?{}:{dueLesson:{subject,date:dueDate,group:1,start,end:start,kind:'л'}})});
@@ -15,6 +15,13 @@ assert.deepEqual(view({query:'АЛГОРИТМЫ'}).rows.map(x=>x.id),['old','pa
 assert.deepEqual(view({query:'   Задание future '}).rows.map(x=>x.id),['future']);
 assert.equal(dashboardModel([],{now}).summary.percent,0);assert.equal(dashboardModel([data[3]],{now}).nearest,null);
 assert.equal(dashboardModel([data[0]],{now:new Date(2026,11,18,15)}).nearest,null);
+const calendar=deadlinesByDay(view({status:'all'}).rows);
+assert.equal(calendar.size,2);
+assert.equal(calendar.get('2026-12-18').count,2);
+assert.equal(calendar.get('2026-12-18').first.id,'future');
+assert.equal(calendar.get('2026-12-17').first.id,'old');
+assert.deepEqual(view({date:'2026-12-18',subject:'A'}).rows.map(x=>x.id),['past']);
+assert.deepEqual(view({date:'2026-12-16',status:'done'}).rows.map(x=>x.id),['done']);
 const store=createPersonalStore({semester:'test',subjects:Object.keys(subjects),primary:{read:()=>null,write:()=>{}},id:()=> 'saved',now:()=>now});await store.ready;
 const item=await store.saveHomework('A',{title:'Тест',dueDate:'2026-12-18'});assert.equal(dashboardModel(store.list().homework,{now}).summary.open,1);
 await store.saveHomework('A',{done:true},item.id);assert.equal(dashboardModel(store.list().homework,{now}).summary.percent,100);assert.equal(store.list('A').homework[0].dueDate,'2026-12-18');
