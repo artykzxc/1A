@@ -1,4 +1,5 @@
 import {icon} from '../ui/icons.js';
+import {startLabel} from '../core/session-events.js';
 
 // Both layouts use the same textarea, selection, draft session and form.
 export function initWriting(dialog,form){
@@ -37,7 +38,7 @@ export function initWriting(dialog,form){
         expanded,collapse:(focus=false)=>setExpanded(false,focus),
         deadline({dueDate,dueLesson}){
             const date=dueDate&&new Date(dueDate+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
-            const label=date?date+(dueLesson?' · '+dueLesson.start+':00':''):'Без срока';
+            const label=date?date+(dueLesson?' · '+startLabel(dueLesson):''):'Без срока';
             due.replaceChildren(clock,label);
             due.setAttribute('aria-label','Изменить срок · '+label);
         }

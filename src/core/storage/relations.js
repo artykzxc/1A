@@ -2,6 +2,8 @@
 // retain their own identities and lifetimes. No recursive traversal is needed.
 import {read,request} from './db.js';
 import {attachments,contentId} from './vault.js';
+import {isSessionEvent} from '../session-events.js';
+import {lessonTargetId} from '../academic-day.js';
 
 export const recordTypes=['homework','notes','materials'];
 export const keyOf=({semester,type,id})=>[semester,type,id];
@@ -43,6 +45,9 @@ export async function relationManifest(doc){
     const rows=[];
     for(const type of recordTypes)for(const item of doc[type]){
         if(item.links?.length)rows.push(JSON.stringify([doc.semester,type,item.id,item.links.map(keyOf)]));
+        for(const field of ['sourceLesson','dueLesson']){
+            if(isSessionEvent(item[field]))rows.push(JSON.stringify([doc.semester,type,item.id,field,lessonTargetId(item[field])]));
+        }
     }
     if(rows.length)return contentId(new TextEncoder().encode(JSON.stringify(rows.sort())),'relations');
 }
@@ -90,6 +95,16 @@ export function relations(database,semester){
         },
         async lesson(ref){
             const key=[semester,ref.date,ref.group,ref.subject,ref.kind];
+            if(isSessionEvent(ref)){
+                // Existing indexes cover the start hour. Refine by minute so
+                // two published starts within an hour cannot share records.
+                const point=IDBKeyRange.only([...key,ref.start]);
+                const [received,deadlines]=await query(['records'],s=>Promise.all([
+                    indexRows(s.records,'received',point),indexRows(s.records,'due',point)
+                ]));
+                return {received:received.filter(r=>r.sourceLesson.minute===ref.minute),
+                    deadlines:deadlines.filter(r=>r.dueLesson.minute===ref.minute)};
+            }
             const range=IDBKeyRange.bound([...key,ref.start],[...key,ref.end]);
             const [received,deadlines]=await query(['records'],s=>Promise.all([
                 indexRows(s.records,'received',range),indexRows(s.records,'due',IDBKeyRange.bound([...key,0],[...key,ref.end]))

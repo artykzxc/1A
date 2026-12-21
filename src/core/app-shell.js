@@ -50,5 +50,5 @@ export function createAppShell({win=window,doc=document}={}){
     win.addEventListener('popstate',fromHistory);
     win.addEventListener('hashchange',fromHistory);
     paint(routeFromHash(win.location.hash),{restore:false});
-    return {get route(){return route;},go};
+    return {get route(){return route;},go,resetScroll:screen=>offsets.delete(screen)};
 }

@@ -1,9 +1,10 @@
 import {createElement, Network, Globe, ChartNoAxesCombined, ShieldCheck, Users, Binary, Cpu, CodeXml, Sparkles, Languages,
     Maximize2, Minimize2, MapPin, X, Minus, RotateCw, Download, FileText, Volume1, Volume2, VolumeX, Palette, SlidersHorizontal,
     Link2, Unlink, Pin, ChevronLeft, Plus, NotebookPen, Camera, Paperclip, Images, ChevronRight, BookOpen,
-    Layers, DatabaseBackup, Clock3, Circle, CircleCheck, ListChecks, Search} from 'lucide';
+    Snowflake, CalendarDays, GraduationCap, MessagesSquare, Info, Layers, DatabaseBackup, Clock3, Circle, CircleCheck, ListChecks, Search} from 'lucide';
 
 const shapes = {
+    winter:Snowflake, calendar:CalendarDays, exam:GraduationCap, consultation:MessagesSquare, info:Info,
     network:Network, globe:Globe, chart:ChartNoAxesCombined, shield:ShieldCheck, people:Users,
     binary:Binary, chip:Cpu, code:CodeXml, spark:Sparkles, languages:Languages,
     expand:Maximize2, collapse:Minimize2, room:MapPin, close:X, minus:Minus, rotate:RotateCw, download:Download, text:FileText,

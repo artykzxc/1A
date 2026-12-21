@@ -1,3 +1,4 @@
+import {isSessionEvent,sessionDate,sessionKinds,startLabel,startMinutes} from '../core/session-events.js';
 import {taskReceipt} from '../ui/task-receipt.js';
 import {icon} from '../ui/icons.js';
 import {localDate, lessonLabel, isHomeworkOverdue} from '../core/lesson-deadlines.js';
@@ -6,8 +7,9 @@ import {localDate, lessonLabel, isHomeworkOverdue} from '../core/lesson-deadline
 export function dashboardModel(items, {now=new Date(), subject='', status='open', query='', subjects={}}={}) {
     const today=localDate(now);
     const q=query.trim().toLocaleLowerCase('ru');
-    const rows=items.filter(x=>!x.deleted).map(x=>({...x, overdue:isHomeworkOverdue(x,now,today), today:!x.done&&x.dueDate===today}));
-    const compare=(a,b)=>Number(a.done)-Number(b.done)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||(a.dueLesson?.start??24)-(b.dueLesson?.start??24)||String(b.updatedAt??'').localeCompare(String(a.updatedAt??''))||String(a.id).localeCompare(String(b.id));
+    let inBishkek;
+    const rows=items.filter(x=>!x.deleted).map(x=>({...x, overdue:isHomeworkOverdue(x,now,today), today:!x.done&&x.dueDate===(isSessionEvent(x.dueLesson)?inBishkek??=sessionDate(now):today)}));
+    const compare=(a,b)=>Number(a.done)-Number(b.done)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||startMinutes(a.dueLesson)-startMinutes(b.dueLesson)||String(b.updatedAt??'').localeCompare(String(a.updatedAt??''))||String(a.id).localeCompare(String(b.id));
     rows.sort(compare);
     const open=rows.filter(x=>!x.done), done=rows.length-open.length;
     const summary={total:rows.length,open:open.length,done,overdue:open.filter(x=>x.overdue).length,today:open.filter(x=>x.today).length,percent:rows.length?Math.round(done/rows.length*100):0};
@@ -20,12 +22,14 @@ const dateLabel=item=>item.dueLesson?`${lessonLabel(item.dueLesson)} · груп
 
 export function taskDeadline(item,now=new Date()){
     if(!item.dueDate)return 'Без срока';
+    const point=isSessionEvent(item.dueLesson);
+    if(point)now=new Date(sessionDate(now)+'T12:00:00');
     const tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);
     const date=new Date(item.dueDate+'T12:00:00');
     const day=item.dueDate===localDate(now)?'Сегодня':item.dueDate===localDate(tomorrow)?'Завтра':
         date.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:now.getFullYear()!==date.getFullYear()?'numeric':undefined});
-    const time=item.dueLesson?' к '+String(item.dueLesson.start).padStart(2,'0')+':00':'';
-    return (item.overdue?'Просрочено · ':'')+day+time;
+    const time=item.dueLesson?' к '+startLabel(item.dueLesson):'';
+    return (item.overdue?'Просрочено · ':'')+day+time+(point?' · '+sessionKinds[item.dueLesson.kind]+' · Бишкек':'');
 }
 
 export function createAcademicDashboard({store,ready=store.ready,subjects,openSubject,photoGrid,navigate,sound=()=>{}}){
@@ -85,7 +89,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         const link=btn('','ad-nearest-link',()=>item?openSubject(item.subject,link,item.id):navigate('tasks'));
         link.dataset.returnKey='nearest';
         if(item){
-            const time=item.dueLesson?String(item.dueLesson.start).padStart(2,'0')+':00':'';
+            const time=item.dueLesson?startLabel(item.dueLesson):'';
             const date=item.today?'Сегодня':new Date(item.dueDate+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
             link.append(icon('time'),el('small','',date+' '+time),el('strong','',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),icon('next'));
             link.setAttribute('aria-label','Ближайший срок · '+subjects[item.subject]+' · '+link.querySelector('strong').textContent+' · '+dateLabel(item));

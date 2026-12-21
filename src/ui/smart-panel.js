@@ -1,4 +1,5 @@
 import {formatCountdown} from '../core/chronos.js';
+import {formatSessionCountdown,sessionKinds,sessionLabel,shortDate} from '../core/session-events.js';
 import {icon} from './icons.js';
 
 const states={live:'Сейчас',break:'Перемена',window:'Свободное окно',before:'До занятий',finished:'День завершён',weekend:'Выходной',rest:'Свободный день',empty:'Нет занятий'};
@@ -34,7 +35,29 @@ export function createSmartPanel({subjects,kinds,workspace,personal,ready}){
     const enabled=()=>{capture.disabled=personal.status==='recovery';};
     ready.then(()=>{enabled();personal.subscribe(enabled);});
 
+    function paintSession({mode,focus,starting,previous,seconds,date}){
+        panel.dataset.state=mode;
+        const event=focus??previous;
+        panel.dataset.kind=event.kind;
+        put(get('state'),starting?'Начало по графику':focus?'Далее':'Новых дат нет');
+        put(get('kind'),sessionKinds[event.kind]);
+        put(get('time'),starting?event.time:focus?formatSessionCountdown(seconds):shortDate(event.date));
+        put(get('label'),starting?'Бишкек':focus?'до начала':'последняя дата');
+        get('track').hidden=true;
+        get('day-count').closest('.smart-day').hidden=true;
+        following.hidden=true;
+        delete following.dataset.lesson;delete following.dataset.workspaceSubject;
+        open.hidden=false;
+        bind(open,{block:event.reference,item:{s:event.subject}});
+        put(get('name'),event.name);
+        put(get('sub'),(event.date===date?'Сегодня · ':'')+sessionLabel(event));
+        get('room').classList.remove('room-change');
+        const room=event.room?'ауд. '+event.room:'Ауд. уточнить';
+        put(get('room'),room);
+        describe(open,[event.name,sessionKinds[event.kind],sessionLabel(event),'Бишкек',room,'открыть дисциплину'].join(' · '));
+    }
     function paint(ctx){
+        if(ctx.session){paintSession(ctx);return;}
         const {mode,current,focus,next,transition:move,gap,total,done}=ctx;
         if(panel.dataset.state!==mode)panel.dataset.state=mode;
         const transfer=move?.change?move.from+' → '+move.to:null;

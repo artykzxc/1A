@@ -1,7 +1,8 @@
 import {localDate,dayTimeline,calendarDays} from './academic-day.js';
+import {isSessionEvent,sessionKinds,startLabel,startMinutes,startsAt} from './session-events.js';
 export {localDate,lessonTargetId,lessonTarget} from './academic-day.js';
-export const lessonKinds = Object.freeze({'л':'лекция','с':'семинар','я':'занятие'});
-export const lessonTime = target => `${String(target.start).padStart(2,'0')}:00–${String(target.end).padStart(2,'0')}:50`;
+export const lessonKinds = Object.freeze({'л':'лекция','с':'семинар','я':'занятие',...sessionKinds});
+export const lessonTime = target => isSessionEvent(target)?startLabel(target)+' (Бишкек)':`${startLabel(target)}–${String(target.end).padStart(2,'0')}:50`;
 export const lessonLabel = target => `${new Date(target.date+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})} · ${lessonTime(target)} · ${lessonKinds[target.kind]}`;
 // A deadline snapshots the full lesson. A continuation of a block already underway
 // is not a second due date. Capture uses the individual slot reference instead.
@@ -26,10 +27,11 @@ export function groupLessonDays(lessons){
         if(!days.has(lesson.date))days.set(lesson.date,[]);
         days.get(lesson.date).push(lesson);
     }
-    return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,items])=>({date,lessons:items.sort((a,b)=>a.start-b.start)}));
+    return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,items])=>({date,lessons:items.sort((a,b)=>startMinutes(a)-startMinutes(b))}));
 }
 export function isHomeworkOverdue(item,now=new Date(),today=localDate(now)){
     if(item.done||!item.dueDate)return false;
+    if(isSessionEvent(item.dueLesson))return +now>=startsAt(item.dueLesson);
     if(item.dueDate!==today)return item.dueDate<today;
     return !!item.dueLesson&&localDate(now)===today&&now.getHours()>=item.dueLesson.start;
 }

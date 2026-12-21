@@ -2,9 +2,11 @@ import {initPreferenceSummaries} from './ui/preferences.js';
 import {initDirectory} from './ui/directory.js';
 import {icon} from './ui/icons.js';
 import {createAppShell} from './core/app-shell.js';
-import {BACKUP_VERSION,MAX_BACKUP_BYTES,parseBackup,summarizePersonal,backupFilename,formatBackupBytes} from './core/backup.js';
+import {backupVersion,MAX_BACKUP_BYTES,parseBackup,summarizePersonal,backupFilename,formatBackupBytes} from './core/backup.js';
 import {createScheduleShare} from './sharing/schedule-share.js';
-import {scheduleSnapshot} from './core/schedule-sharing.js';
+import {scheduleSnapshot,sessionSnapshot} from './core/schedule-sharing.js';
+import {winter} from './data/winter-session.js';
+import {createWinterView} from './ui/winter.js';
 import {createSmartWidgets} from './widgets/smart-widgets.js';
 import {blockRoomLabel} from './core/chronos.js';
 import {createAcademicContext} from './core/academic-context.js';
@@ -31,9 +33,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 
 
+        const periodKey=semesterKey('pi-schedule-period');
+        let inWinter=storage.getItem(periodKey)===winter.id;
+        const periodValue=()=>inWinter?winter.id:'regular';
+        const session=()=>inWinter?winter.forGroup(g):null;
         const semesterInfo = document.getElementById('semester-info');
         function paintSemesterInfo(){
-            semesterInfo.textContent = `${activeSemester.number} семестр · ${activeSemester.year} · данные от ${activeSemester.updated}${navigator.onLine ? '' : ' · Без сети: сохранённая версия'}`;
+            const source=inWinter?'Зимняя сессия · МУКР · график на стр. 4–5':`${activeSemester.number} семестр · ${activeSemester.year} · данные от ${activeSemester.updated}`;
+            semesterInfo.textContent=source+(navigator.onLine?'':' · Без сети: сохранённая версия');
         }
         paintSemesterInfo();
         window.addEventListener('online',paintSemesterInfo);
@@ -44,6 +51,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         let subjectStatsSignature = '';
         function paintSubjectStats(){
+            if(inWinter)return;
             const out=document.getElementById('ss-rows'); if(!out)return;
             const now=new Date(), counts=new Map(); let total=0,done=0,cancelled=0;
             for(let d=1;d<=6;d++){
@@ -192,11 +200,13 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         const context=createAcademicContext({
             // Old backups can supply homework, never timetable exceptions.
-            rows:E,calendar:activeSemester.calendar,group:()=>g
+            rows:E,calendar:activeSemester.calendar,group:()=>g,session
         });
 
         function subjectInfo(code) {
             if (!Object.hasOwn(S,code)) return null;
+            const pair=session()?.pair(code);
+            if(pair)return {name:S[code],teachers:'Экзаменатор · '+pair.exam.examiner,pair,knowledge:academic[code]};
             const lessons=[]; let slots=0; const teachers=new Set();
             for(let d=1;d<=6;d++) for(const item of context.blocks(g,d)) if(item.s===code){
                 slots+=item.e-item.b+1; teachers.add(T[item.t]);
@@ -207,13 +217,13 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         function paintHomeworkBadges(){
             if(navigation.route!=='schedule')return;
             const bySubject=new Map();
-            for(const card of document.querySelectorAll('#list [data-workspace-subject]')){
+            for(const card of document.querySelectorAll('#list [data-deadline-target]')){
                 const badge=card.querySelector('.aw-badge');
                 const subject=card.dataset.workspaceSubject;
                 if(!bySubject.has(subject)){const records=personal.list(subject,{includePhotos:false,only:"homework"}).homework;bySubject.set(subject,{records,counts:homeworkSummary(records)});}
                 const {records,counts}=bySubject.get(subject);
                 const dueCount=records.filter(x=>!x.done&&x.dueLesson&&lessonTargetId(x.dueLesson)===card.dataset.deadlineTarget).length;
-                const dueBadge=card.querySelector('.aw-due-badge');dueBadge.hidden=!dueCount;dueBadge.textContent=`К этой паре: ${dueCount} ДЗ`;
+                const dueBadge=card.querySelector('.aw-due-badge');dueBadge.hidden=!dueCount;dueBadge.textContent=(inWinter?'К началу':'К этой паре')+': '+dueCount+' ДЗ';
                 badge.hidden=!counts.open; badge.textContent=counts.overdue?`ДЗ: ${counts.open} · просрочено ${counts.overdue}`:`ДЗ: ${counts.open}`;badge.dataset.overdue=String(counts.overdue>0);
             }
         }
@@ -224,12 +234,14 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const workspace=createWorkspace({
             store:personal,ready:personalReady,semester:activeSemester.id,subjects:S,getSubject:subjectInfo,
             getUpcoming:code=>context.subject(code).upcoming,getCapture:()=>context.capture(),
-            previousLesson:context.previousLesson,
+            previousLesson:context.previousLesson,getPair:ref=>winter.forGroup(ref.group)?.pair(ref.subject),
             onChange:paintHomeworkBadges,sound:recordFeedback
         });
         const dashboard=createAcademicDashboard({store:personal,photoGrid:workspace.photoGrid,ready:personalReady,subjects:S,navigate:route=>navigation.go(route),openSubject:workspace.open,sound:recordFeedback});
         const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo)});
-        const scheduleShare=createScheduleShare({getSnapshot:period=>scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
+        const scheduleShare=createScheduleShare({getSnapshot:period=>inWinter?
+            sessionSnapshot(session(),period==='session'?null:winterView.date,themeMode):
+            scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
         const personalPanelOpen=()=>workspace.isOpen||dashboard.isOpen||scheduleShare.isOpen;
         function openWorkspace(trigger){
             const lesson=trigger.dataset.lesson?JSON.parse(trigger.dataset.lesson):null;
@@ -321,6 +333,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             document.querySelectorAll("#seg button").forEach((btn) => {
                 btn.setAttribute("aria-pressed", String(+btn.dataset.g === g));
             });
+            if(inWinter){
+                winterView.paint();paintHomeworkBadges();playCards();
+                return;
+            }
 
             document.querySelectorAll("#filters button").forEach((btn) => {
                 btn.setAttribute("aria-pressed", String(btn.dataset.k === kindFilter));
@@ -474,6 +490,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
                 return;
             }
+            if(inWinter){
+                if(event.key==='ArrowLeft'||event.key==='ArrowRight')winterView.advance(event.key==='ArrowLeft'?-1:1);
+                return;
+            }
             if (event.key === "ArrowLeft") {
                 day = day > 1 ? day - 1 : 6;
                 render();
@@ -489,6 +509,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const feedback = createFeedback({visual: contextualFeedback, light: lightTarget, audio: audio.contextualAudio, haptic: audio.buzz, hidden: () => document.hidden});
         const { SND_KEY, SND_MODES, sfx, buzz, stopAudio,
             updateAudioGain, unlockAudio } = audio;
+        const winterView=createWinterView({winter,session,context,render,sound:sfx});
 
         const soundBtn = document.getElementById("sound-btn");
 
@@ -595,6 +616,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             if (navigation.route !== "schedule" || personalPanelOpen() || event.defaultPrevented || event.target.closest?.("#app-shell .app-nav, button, summary")) return;
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+            if(inWinter)return;
             if (event.key === "ArrowLeft") {
                 sfx("day", day > 1 ? day - 1 : 6);
                 slideCards("day", "prev");
@@ -619,7 +641,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
             document.addEventListener("touchstart", (e) => {
                 if (navigation.route !== "schedule" || personalPanelOpen() || e.touches.length !== 1) return;
-                if (e.target.closest && e.target.closest("textarea, input, select, button, summary, #student-tools, #subject-stats")) return;
+                if (e.target.closest?.("textarea, input, select, button:not(.ws-primary), summary, #winter-controls, #student-tools, #subject-stats")) return;
                 cancelCardMotion();clearTimeout(swipeTimer);listEl.style.transition="none";listEl.style.transform="";listEl.style.opacity="";
                 sx = e.touches[0].clientX;
                 sy = e.touches[0].clientY;
@@ -663,6 +685,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 listEl.style.opacity="";
                 swipeTimer=setTimeout(()=>{listEl.style.transition="";},200);
                 if(navigate){
+                    if(inWinter){winterView.advance(moved<0?1:-1);return;}
                     const nd=moved<0?(day<6?day+1:1):(day>1?day-1:6);
                     document.querySelector('#days button[data-d="'+nd+'"]')?.click();
                 }
@@ -697,11 +720,12 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         document.addEventListener("click", (event) => {
             const b = event.target.closest?.("#share-btn");
-            if (b) scheduleShare.open(b);
+            if (b) scheduleShare.open(b,inWinter,inWinter&&winterView.whole);
         });
 
         let stampDay = new Date().toDateString();
         function syncDay(now){
+            if(inWinter)winterView.sync(now);
             if(now.toDateString()===stampDay)return;
             stampDay=now.toDateString();
             day=now.getDay()||1;
@@ -746,6 +770,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             const tag = document.activeElement ? document.activeElement.tagName : "";
             if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
             const k = event.key;
+            if(inWinter){
+                if(['t','T','е','Е'].includes(k))winterView.toToday();
+                return;
+            }
             if (k >= "1" && k <= "6") {
                 const btn = document.querySelector('#days button[data-d="' + k + '"]');
                 if (btn) btn.click();
@@ -760,6 +788,32 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 
 
+        const periodButtons=[...document.querySelectorAll('#period button')];
+        for(const b of periodButtons)b.prepend(icon(b.dataset.period==='winter'?'winter':'calendar'));
+        function periodTitle(){
+            if(navigation.route==='schedule')document.getElementById('app-title').textContent=inWinter?'Зимняя сессия':'Расписание';
+        }
+        function applyPeriod(){
+            document.documentElement.dataset.period=inWinter?'winter':'regular';
+            for(const b of periodButtons)b.setAttribute('aria-pressed',String((b.dataset.period==='winter')===inWinter));
+            document.getElementById('winter-controls').hidden=!inWinter;
+            document.getElementById('period-note').textContent=inWinter?
+                '11–23 января 2027 · Общий график ПИ, Бишкек. Записи и сроки сохраняются.':
+                'Обычное расписание занятий и модулей';
+            document.getElementById('smart-panel').classList.remove('is-compact');
+            winterView.sync(new Date(),true);
+            showFilters(false);resetContext();paintSemesterInfo();periodTitle();
+            navigation.resetScroll('schedule');
+            widgets.period(inWinter);
+        }
+        for(const button of periodButtons)button.onclick=()=>{
+            const next=button.dataset.period==='winter';
+            if(next===inWinter)return;
+            inWinter=next;storage.setItem(periodKey,periodValue());
+            applyPeriod();render();sfx('filter');
+        };
+        document.addEventListener('1a:screenchange',periodTitle);
+        applyPeriod();
         render();
 
 /* Premium foundation: independent enhancement layer */
@@ -826,7 +880,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(backupBusy)return;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.refresh();
    if(personal.status==='recovery'&&!confirm('Хранилище требует восстановления. Экспорт содержит только доступные записи. Продолжить?'))return;
-   const date=new Date(),snapshot=await personal.snapshot(),data={version:snapshot.relationManifest?BACKUP_VERSION:7,semester:activeSemester.id,createdAt:date.toISOString(),settings:{fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:snapshot};
+   const date=new Date(),snapshot=await personal.snapshot(),data={version:backupVersion(snapshot),semester:activeSemester.id,createdAt:date.toISOString(),settings:{period:periodValue(),fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:snapshot};
    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});if(blob.size>MAX_BACKUP_BYTES)throw Error('Копия превышает допустимый размер импорта');
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=backupFilename(date);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    write('pi-backup-request',date.toISOString());paintBackup();bc.result.textContent='Запрошено скачивание ('+formatBackupBytes(blob.size)+'). Проверьте файл в загрузках и храните его отдельно.';
@@ -859,7 +913,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(!pendingBackup||backupBusy)return;const v=pendingBackup,restoreSettings=bc.settings.checked;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.restoreBackup(v.plan);
    lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();
-   if(restoreSettings&&v.settings){const p=v.settings;setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;contextSound.checked=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}
+   if(restoreSettings&&v.settings){const p=v.settings;if([winter.id,"regular"].includes(p.period)){inWinter=p.period===winter.id;write(periodKey,p.period);applyPeriod();}setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;contextSound.checked=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}
    render();resetContext();smart();feedback('restore',bc.choose);document.dispatchEvent(new Event('student-settings-restored'));clearBackup();paintBackup();
    bc.result.textContent=storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные объединены.':'Данные объединены, но часть изменений может быть доступна только в текущем сеансе. Сделайте экспорт.';
    bc.choose.focus({preventScroll:true});
@@ -868,7 +922,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  let cardStateSignature = "", statsMinute = "", timerId = 0, suspended=false;
  function refreshSchedule(now){
   if(navigation.route!=='schedule')return;
-  const sig=[weekId(),g,day,Math.floor(now.getTime()/60000)].join("|");
+  const sig=[periodValue(),weekId(),g,day,Math.floor(now.getTime()/60000)].join("|");
   if(!personalPanelOpen() && sig!==cardStateSignature && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){
    cardStateSignature=sig;render();
   }
@@ -888,7 +942,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  document.addEventListener('1a:screenchange',event=>{
   if(event.detail.route==='subjects')paintSubjectStats();
   if(event.detail.route==='settings')paintBackup();
-  if(event.detail.route==='schedule')paintHomeworkBadges();
+  if(event.detail.route==='schedule'){
+    if(inWinter)winterView.paint();
+    paintHomeworkBadges();
+  }
   if(!document.hidden&&!suspended)tick();
  });
  document.addEventListener('student-settings-restored',()=>{if(navigation.route==='subjects')paintSubjectStats();});
@@ -899,4 +956,4 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 })();
 
 
-initDirectory({store:personal,workspace,group:()=>g});
+initDirectory({store:personal,workspace,group:()=>g,session});

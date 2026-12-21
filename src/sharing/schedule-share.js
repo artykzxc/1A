@@ -13,5 +13,13 @@ export function createScheduleShare({getSnapshot}){
  actions.append(save,share,copy);body.append(hint,label,preview,actions,status);dialog.append(head,body);document.body.append(dialog);
  async function refresh(){const token=++revision;release();snapshot=null;save.disabled=true;copy.disabled=true;share.hidden=true;status.textContent='Подготовка изображения…';try{snapshot=getSnapshot(select.value);copy.disabled=false;const canvas=el('canvas');drawSchedule(canvas,snapshot);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(token!==revision||!dialog.open)return;if(!blob)throw Error('PNG недоступен');file=new File([blob],scheduleFilename(snapshot),{type:'image/png'});url=URL.createObjectURL(blob);preview.src=url;save.disabled=false;try{share.hidden=!(typeof navigator.share==='function'&&navigator.canShare?.({files:[file]}));}catch{share.hidden=true;}status.textContent='Изображение готово.';}catch{if(token===revision)status.textContent='Не удалось создать PNG. Попробуй копирование текста.';}}
  select.addEventListener('change',refresh);dialog.addEventListener('close',()=>{revision++;release();snapshot=null;source?.focus({preventScroll:true});source=null;});
- return {get isOpen(){return dialog.open;},open(trigger){if(dialog.open)return;source=trigger;select.value='day';dialog.showModal();refresh();}};
+ return {get isOpen(){return dialog.open;},open(trigger,winter=false,whole=false){
+    if(dialog.open)return;
+    source=trigger;
+    select.options[1].value=winter?'session':'week';
+    select.options[1].textContent=winter?'Вся сессия':'Учебная неделя';
+    select.value=whole?'session':'day';
+    hint.textContent=winter?'Общий график ПИ по времени Бишкека. Сверьте даты своей группы. Личные записи не передаются.':'В изображении только расписание выбранной группы. Личные записи не передаются.';
+    dialog.showModal();refresh();
+ }};
 }

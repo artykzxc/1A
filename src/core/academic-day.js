@@ -7,7 +7,7 @@ export function lessonDateKey(group,date,item){
     monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
     return `${monday.getFullYear()}-${monday.getMonth()+1}-${monday.getDate()}|${group}-${date.getDay()}-${item.b}-${item.s}`;
 }
-export const lessonTargetId=t=>[t.date,t.group,t.subject,t.start,t.kind].join('|');
+export const lessonTargetId=t=>[t.date,t.group,t.subject,t.minute==null?t.start:t.start+':'+String(t.minute).padStart(2,'0'),t.kind].join('|');
 export function lessonTarget(date,group,item){
     return {date:localDate(date),group,subject:item.s,start:item.b,end:item.e,kind:item.k};
 }

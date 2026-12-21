@@ -1,4 +1,5 @@
 import {icon} from '../ui/icons.js';
+import {sessionLabel} from '../core/session-events.js';
 import {normalizeLayout,changeLayout,completion} from '../core/widget-model.js';
 const KEY='pi-widget-layout-v1';
 const names={quick:'Быстрые действия',window:'Свободное окно',progress:'Выполнение ДЗ'};
@@ -26,9 +27,14 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
     const progress=el('section','sw-tile sw-progress'),progressValue=el('strong','sw-value'),progressDetail=el('p','sw-detail'),bar=el('progress','sw-progress-bar');bar.max=100;bar.setAttribute('aria-label','Выполнение домашних заданий');progress.append(el('h3','','Выполнение ДЗ'),progressValue,bar,progressDetail);tiles.set('progress',progress);
     function paint(){
         for(const b of [create,...actionButtons])b.disabled=!loaded||store.status==='recovery';
-        const window=context?.window;
-        put(gapValue,!context?'—':window?`${window.minutes} мин`:'Нет окон');
-        put(gapDetail,!context?'Загрузка расписания…':window?`${window.active?'Сейчас · до '+clock(window.end):clock(window.start)+'–'+clock(window.end)}`:'Между оставшимися занятиями сегодня');
+        const window=context?.window,exam=context?.nextExam;
+        if(context?.session){
+            put(gapValue,exam?sessionLabel(exam):'Новых дат нет');
+            put(gapDetail,exam?exam.name+' · ауд. '+exam.room+' · Бишкек':'В графике нет следующих экзаменов');
+        }else{
+            put(gapValue,!context?'—':window?`${window.minutes} мин`:'Нет окон');
+            put(gapDetail,!context?'Загрузка расписания…':window?`${window.active?'Сейчас · до '+clock(window.end):clock(window.start)+'–'+clock(window.end)}`:'Между оставшимися занятиями сегодня');
+        }
         put(progressValue,loaded?`${counts.done}/${counts.total}`:'—');put(progressDetail,loaded?counts.total?`${counts.percent}% выполнено · весь семестр`:'Пока нет заданий':'Загрузка…');
         if(bar.value!==counts.percent)bar.value=counts.percent;
     }
@@ -50,5 +56,9 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
     function refreshRecords(){counts=completion(store.list(undefined,{includePhotos:false,only:"homework"}).homework);paint();}
     store.subscribe(refreshRecords);Promise.resolve(ready).then(()=>{loaded=true;refreshRecords();},()=>{loaded=true;refreshRecords();});
     paintLayout();
-    return {refresh(ctx){context=ctx;paint();}};
+    return {refresh(ctx){context=ctx;paint();},period(winter){
+        names.window=winter?'Ближайший экзамен':'Свободное окно';
+        put(gap.firstElementChild,names.window);
+        paintLayout();
+    }};
 }

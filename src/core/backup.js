@@ -1,7 +1,12 @@
 // Backup Center: parse and validate without changing stored data.
-export const BACKUP_VERSION=8;
+import {isSessionEvent} from './session-events.js';
+export const BACKUP_VERSION=9;
 export const MAX_BACKUP_BYTES=36_000_000;
 const types=['homework','notes','materials'];
+const hasSession=doc=>types.some(type=>doc?.[type].some(row=>isSessionEvent(row.sourceLesson)||isSessionEvent(row.dueLesson)));
+// Preserve the previous wire format unless an actual start-only reference
+// requires v9. A period preference on its own never upgrades an export.
+export const backupVersion=doc=>hasSession(doc)?BACKUP_VERSION:doc.relationManifest?8:7;
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const validKey=k=>/^\d{4}-\d{1,2}-\d{1,2}\|[12]-[1-6]-\d{1,2}-[A-Z]+$/.test(k);
 export function summarizePersonal(doc){
@@ -16,7 +21,7 @@ export function summarizePersonal(doc){
 export function parseBackup(text,{semester,validatePersonal}){
     if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_BACKUP_BYTES)throw Error('Файл резервной копии слишком большой');
     let v;try{v=JSON.parse(text);}catch{throw Error('Файл не является корректным JSON');}
-    if(!record(v)||![1,2,3,4,5,6,7,BACKUP_VERSION].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version>=2&&!record(v.settings)))throw Error('Неподдерживаемый формат резервной копии');
+    if(!record(v)||![1,2,3,4,5,6,7,8,BACKUP_VERSION].includes(v.version)||!record(v.notes)||!record(v.attendance)||(v.version>=2&&!record(v.settings)))throw Error('Неподдерживаемый формат резервной копии');
     if((v.semester??'2026-2027-03')!==semester)throw Error('Резервная копия другого семестра');
     const notes=Object.create(null),attendance=Object.create(null);let ignored=0;
     for(const [k,n] of Object.entries(v.notes)){
@@ -25,8 +30,10 @@ export function parseBackup(text,{semester,validatePersonal}){
     for(const [k,a] of Object.entries(v.attendance)){if(validKey(k)&&a===true)attendance[k]=true;else ignored++;}
     const personal=v.version>=3?validatePersonal(v.personal):null;
     const connected=types.some(type=>personal?.[type].some(item=>item.links?.length));
-    if(v.version===8){
-        if(!connected||typeof v.personal.relationManifest!=='string'||typeof v.personal.fileManifest!=='string')
+    const session=hasSession(personal);
+    if(session!==(v.version===9))throw Error('Версия копии не соответствует ссылкам на сессию');
+    if(v.version>=8){
+        if((!connected&&!session)||typeof v.personal.relationManifest!=='string'||typeof v.personal.fileManifest!=='string')
             throw Error('Неполный формат копии со связями');
     }else if(connected||v.personal?.relationManifest!==undefined)throw Error('Этот формат не поддерживает связи');
     const createdAt=typeof v.createdAt==='string'&&Number.isFinite(Date.parse(v.createdAt))?new Date(v.createdAt).toISOString():null;

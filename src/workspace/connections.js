@@ -1,6 +1,7 @@
 import {returnPoint} from '../ui/return-point.js';
 import {icon} from '../ui/icons.js';
 import {lessonLabel} from '../core/lesson-deadlines.js';
+import {isSessionEvent,startLabel,startMinutes} from '../core/session-events.js';
 import {keyOf,referenceOf,sameRecord} from '../core/storage/relations.js';
 import {MAX_DOCUMENTS,documentSize} from '../core/documents.js';
 import {MAX_PHOTOS} from '../core/photos.js';
@@ -29,14 +30,14 @@ const heading=text=>node('h3','cw-heading',text);
 function shortDeadline({dueDate,dueLesson}){
     if(!dueDate)return 'Без срока';
     const date=new Date(dueDate+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
-    return dueLesson?date+' · '+dueLesson.start+':00 · группа '+dueLesson.group:date;
+    return dueLesson?date+' · '+startLabel(dueLesson)+(isSessionEvent(dueLesson)?' · Бишкек':'')+' · группа '+dueLesson.group:date;
 }
 const subtitle=item=>[types[item.type],item.photos?.length&&'Фото · '+item.photos.length,
     item.documents?.length&&'Файлы · '+item.documents.length].filter(Boolean).join(' · ');
 
 // Read-only views and the picker share one sheet. All mutations go through
 // the existing workspace form, including creation from another record.
-export function createConnections({store,previousLesson,semester,subjects,sound,photoGrid,documentList,paragraph,compose,isEditing}){
+export function createConnections({store,previousLesson,getPair,semester,subjects,sound,photoGrid,documentList,paragraph,compose,isEditing}){
     const sheet=node('dialog','aw-dialog cw-sheet');
     sheet.setAttribute('aria-labelledby','cw-title');
     sheet.innerHTML=`<div class="aw-shell">
@@ -185,11 +186,13 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
         return {related:[...related.values()],photos:files('photos'),docs:files('documents')};
     }
     function resumeButton(ref){
-        return action('ac-continue','С прошлого занятия','back',()=>continuation(ref));
+        return isSessionEvent(ref)?action('ac-continue','Подготовка к экзамену','materials',()=>continuation(ref)):
+            action('ac-continue','С прошлого занятия','back',()=>continuation(ref));
     }
     function continuation(ref){
-        const previous=previousLesson(ref);
-        push('Продолжить работу',async active=>{
+        const preparing=isSessionEvent(ref);
+        const previous=preparing?getPair(ref)?.consultation.reference:previousLesson(ref);
+        push(preparing?'Подготовка к экзамену':'Продолжить работу',async active=>{
             const [lessonData,catalog]=await Promise.all([
                 previous?store.connections.lesson(previous):{received:[]},
                 store.connections.catalog(ref.subject)
@@ -197,14 +200,20 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
             if(!active())return;
             const {received}=lessonData;
             const tasks=catalog.filter(r=>r.type==='homework'&&!r.done).sort((a,b)=>
-                (a.dueDate||'9999').localeCompare(b.dueDate||'9999')||(a.dueLesson?.start??24)-(b.dueLesson?.start??24));
+                (a.dueDate||'9999').localeCompare(b.dueDate||'9999')||startMinutes(a.dueLesson)-startMinutes(b.dueLesson));
             const pins=catalog.filter(r=>r.type==='materials'&&r.pinned);
             const {related,photos,docs}=resources(received,[...pins,...tasks]);
             const head=node('section','cw-hero');
             head.append(node('small','','Группа '+ref.group+' · по расписанию'),node('h3','',subjects[ref.subject]));
             if(previous)head.append(action('aw-source cw-source',lessonLabel(previous),'time',()=>lesson(previous)));
             body.append(head);
-            if(!previous)body.append(hint('За последние шесть недель нет предыдущего завершённого занятия.'));
+            if(preparing){
+                if(!received.length)body.append(hint('Записей с консультации пока нет.'));
+                const seen=new Set(received.filter(r=>r.type==='notes').map(r=>r.id));
+                const recent=catalog.filter(r=>r.type==='notes'&&!seen.has(r.id)).slice(0,3);
+                if(recent.length)body.append(heading('Последние конспекты'),linked(recent));
+                if(received.length)body.append(heading('С консультации'));
+            }else if(!previous)body.append(hint('За последние шесть недель нет предыдущего завершённого занятия.'));
             else if(!received.length)body.append(hint('С прошлого занятия пока нет записей. Можно закрепить полезный материал в дисциплине.'));
             for(const row of received){
                 if(!row.pinned&&(row.type!=='homework'||row.done))body.append(card(row,()=>inspect(row)));
@@ -220,9 +229,15 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
     }
     function lesson(ref){
         let focus=ref;
-        push('Занятие',async active=>{
+        const event=isSessionEvent(ref);
+        push(event?ref.kind==='exam'?'Экзамен':'Консультация':'Занятие',async active=>{
             const head=node('section','cw-hero');
             head.append(node('small','',lessonLabel(ref)+' · группа '+ref.group),node('h3','',subjects[ref.subject]));
+            if(event){
+                const info=getPair(ref)?.[ref.kind];
+                if(info&&info.date===ref.date&&info.time===startLabel(ref))head.append(hint(info.room?
+                    'Ауд. '+info.room+' · '+info.examiner+' · ассистент '+info.assistant:'Аудиторию консультации уточните у преподавателя.'));
+            }
             controls.append(head);
             if(ref.end>ref.start){
                 const hours=node('div','cw-switch');
@@ -242,7 +257,7 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
                 body.append(heading(label+' · '+rows.length));
                 for(const row of rows)body.append(card(row,()=>inspect(row),subtitle(row),label));
             };
-            body.append(resumeButton(focus));
+            if(!event||ref.kind==='exam')body.append(resumeButton(focus));
             group('Конспекты',received.filter(i=>i.type==='notes'));
             group('Полученные задания',received.filter(i=>i.type==='homework'));
             group('Учебные материалы',received.filter(i=>i.type==='materials'));
@@ -253,7 +268,7 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
             if(!received.length)body.append(hint('Здесь появятся записи с этого занятия.'));
             group('Сдать к занятию',deadlines);
             if(!isEditing()){
-                if(focus.start!==focus.end)footer.append(hint('Выберите час для новой записи.'));
+                if(!event&&focus.start!==focus.end)footer.append(hint('Выберите час для новой записи.'));
                 else{
                     const start=(kind,photo=false)=>{dismiss();compose(kind,focus.subject,focus,[],photo);};
                     const buttons=node('div','cw-switch');

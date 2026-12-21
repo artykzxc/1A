@@ -1,17 +1,26 @@
 import {localDate,weeklySchedule,lessonDateKey,lessonTarget,lessonTargetId} from './academic-day.js';
 import {createTimelineCache,chronosContext,blockCardState} from './chronos.js';
 import {upcomingLessons} from './lesson-deadlines.js';
+import {isSessionEvent,sessionCapture,sessionClock,sessionDate} from './session-events.js';
 
-export function createAcademicContext({rows,calendar={},group,exception=()=>null}){
+export function createAcademicContext({rows,calendar={},group,exception=()=>null,session=()=>null}){
     const blocks=weeklySchedule(rows);
     const isCancelled=(gr,date,item)=>exception(lessonDateKey(gr,date,item))?.status==='cancelled';
     const timeline=createTimelineCache({blocks,calendar,isCancelled});
 
     function live(now=new Date()){
         const gr=group();
+        const period=session();
+        if(period)return sessionClock(period.events,now,gr);
         return chronosContext({now,group:gr,calendar,getTimeline:timeline.get,dayGaps:timeline.day(now,gr).gaps});
     }
     function view(date,now=new Date()){
+        const period=session();
+        if(period){
+            const iso=typeof date==='string'?date:sessionDate(date);
+            const events=period.on(iso);
+            return {date:iso,group:group(),events,total:events.length,session:true};
+        }
         const gr=group(),day=timeline.day(date,gr);
         const cards=day.planned.map(item=>({
             item,key:lessonDateKey(gr,date,item),target:lessonTargetId(lessonTarget(date,gr,item)),
@@ -22,13 +31,20 @@ export function createAcademicContext({rows,calendar={},group,exception=()=>null
     }
     function subject(code,now=new Date()){
         const ctx=live(now);
+        if(ctx.session){
+            const events=session().events.filter(event=>event.subject===code);
+            return {code,current:null,upcoming:events.filter(e=>e.at>now).map(e=>e.reference),
+                today:events.filter(event=>event.date===ctx.date),events};
+        }
         const upcoming=upcomingLessons({subject:code,group:ctx.group,calendar,now,getTimeline:timeline.get,limit:Infinity,maxDays:4});
         return {code,upcoming,current:ctx.current?.item.s===code?ctx.current:null,
             today:ctx.today.filter(s=>s.item.s===code)};
     }
     // Freeze suggestions at editor opening, even if the clock crosses a slot boundary.
     function capture(now=new Date()){
-        const {current,gap,focus}=live(now);
+        const ctx=live(now);
+        if(ctx.session)return sessionCapture(ctx);
+        const {current,gap,focus}=ctx;
         const choices=current?[{label:'Сейчас',ref:current.reference}]:gap?[
             {label:gap.kind==='break'?'Было':'До окна',ref:gap.previous.reference},{label:'Далее',ref:gap.next.reference}
         ]:[];
@@ -37,6 +53,7 @@ export function createAcademicContext({rows,calendar={},group,exception=()=>null
     // Read the same completed blocks as Chronos. Never treat the first hour
     // of a merged lesson as its own predecessor, even from its second hour.
     function previousLesson(ref,now=new Date()){
+        if(isSessionEvent(ref))return null;
         const start=new Date(ref.date+'T00:00:00');
         start.setHours(ref.start);
         const cutoff=Math.min(+start,+now);

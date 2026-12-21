@@ -1,0 +1,210 @@
+{
+  "id": "winter-session-2026-2027-pi-year2",
+  "title": "Зимняя экзаменационная сессия 2026–2027",
+  "institution": "МУКР",
+  "program": "Программная инженерия",
+  "year": 2,
+  "timezone": "Asia/Bishkek",
+  "source": {
+    "filename": "График зимней сессии 26-27уч.г. 2 курс.pdf",
+    "pages": [
+      4,
+      5
+    ],
+    "groupLabels": [
+      "ПИоч1-25",
+      "ПИоч2-25"
+    ],
+    "groupScope": "unconfirmed-shared-block",
+    "notes": [
+      "Обе группы указаны в начале общего блока; применимость всего блока к обеим группам требует подтверждения.",
+      "В источнике одна колонка «Аудитория» на дисциплину, без отдельного кабинета консультации.",
+      "Время окончания и продолжительность событий не указаны.",
+      "Идентификаторы записей ниже технические, не идентификаторы дисциплин существующего проекта; сопоставить с актуальными данными 1A."
+    ]
+  },
+  "firstListedEvent": "2027-01-11",
+  "lastListedEvent": "2027-01-23",
+  "subjects": [
+    {
+      "sourceKey": "information-security",
+      "name": "Информационная безопасность",
+      "consultation": {
+        "date": "2027-01-11",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-12",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Жээналиева Н.М.",
+      "assistant": "Камчыбекова Б.С.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "algorithms-and-data-structures",
+      "name": "Алгоритмы и структуры данных",
+      "consultation": {
+        "date": "2027-01-12",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-13",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Чолпонкулов Э.К.",
+      "assistant": "Баракова Ж.Т.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "english",
+      "name": "Иностранный язык (англ.яз.)",
+      "consultation": {
+        "date": "2027-01-13",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-14",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Исмаилова Г.С.",
+      "assistant": "Сыдыкова Н.",
+      "sourcePage": 5
+    },
+    {
+      "sourceKey": "computer-systems-architecture",
+      "name": "Архитектура вычислительных систем",
+      "consultation": {
+        "date": "2027-01-14",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-15",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Чолпонкулов Э.К.",
+      "assistant": "Баракова Ж.Т.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "sociology",
+      "name": "Социология",
+      "consultation": {
+        "date": "2027-01-15",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-16",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Акчокоев А.А.",
+      "assistant": "Джумадылова Ф.Б.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "information-theory",
+      "name": "Теория информации",
+      "consultation": {
+        "date": "2027-01-16",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-18",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Баракова Ж.Т.",
+      "assistant": "Камчыбекова Б.С.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "stochastic-modeling",
+      "name": "Стохастическое моделирование в системах управления",
+      "consultation": {
+        "date": "2027-01-18",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-19",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Талантбеков А.",
+      "assistant": "Джумадылова Ф.Б.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "geography-kyrgyzstan",
+      "name": "География Кыргызстана",
+      "consultation": {
+        "date": "2027-01-20",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-21",
+        "start": "14:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Кельгенбаева К.А.",
+      "assistant": "Джумадылова Ф.Б.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "algorithmic-languages",
+      "name": "Алгоритмические языки и программирование",
+      "consultation": {
+        "date": "2027-01-21",
+        "start": "16:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-22",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Баракова Ж.Т.",
+      "assistant": "Баракова Ж.Т.",
+      "sourcePage": 4
+    },
+    {
+      "sourceKey": "digital-it",
+      "name": "Digital and IT технологии в профессиональной деятельности",
+      "consultation": {
+        "date": "2027-01-22",
+        "start": "15:00",
+        "end": null
+      },
+      "exam": {
+        "date": "2027-01-23",
+        "start": "13:00",
+        "end": null
+      },
+      "listedRoom": "405",
+      "examiner": "Советбеков А.С.",
+      "assistant": "Камчыбекова Б.С.",
+      "sourcePage": 4
+    }
+  ]
+}

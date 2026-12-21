@@ -1,4 +1,5 @@
 import {icon} from './icons.js';
+import {sessionLabel} from '../core/session-events.js';
 import {E,S,T,DN,DS,academic} from '../data/schedule.js';
 
 const el=id=>document.getElementById(id);
@@ -53,7 +54,7 @@ function infoPanel(code,rows,total,rooms){
     return body;
 }
 
-function subjectRow({code,rows,name,teachers,rooms,days},counts,total,workspace,expanded){
+function subjectRow({code,rows,name,teachers,rooms,days,pair},counts,total,workspace,expanded){
     const card=node('article','st-row st-course');
     const open=node('button','aw-directory-link');
     open.type='button';
@@ -87,7 +88,10 @@ function subjectRow({code,rows,name,teachers,rooms,days},counts,total,workspace,
     toggle.append(node('span','','О дисциплине'),node('small','',days),icon('next'));
     function toggleDetails(){
         if(!panel){
-            panel=infoPanel(code,rows,total,rooms);
+            panel=infoPanel(code,pair?[]:rows,total,rooms);
+            if(pair)panel.prepend(node('p','','Консультация · '+sessionLabel(pair.consultation)+' · кабинет уточните'),
+                node('p','','Экзамен · '+sessionLabel(pair.exam)+' · ауд. '+pair.exam.room),
+                node('p','','Ассистент · '+pair.exam.assistant+' · время Бишкека'));
             card.append(panel);
         }
         panel.hidden=!panel.hidden;
@@ -99,7 +103,7 @@ function subjectRow({code,rows,name,teachers,rooms,days},counts,total,workspace,
     return card;
 }
 
-export function initDirectory({store,workspace,group}){
+export function initDirectory({store,workspace,group,session=()=>null}){
     const list=el('st-directory'),mode=el('st-mode'),search=el('st-search'),mine=el('st-personal');
     let rows=[],counts=new Map(),signature='',filtered=false;
     function render(){
@@ -110,6 +114,7 @@ export function initDirectory({store,workspace,group}){
         mine.setAttribute('aria-pressed',String(filtered));
         mine.textContent='С записями · '+counts.size;
         const groups=new Map();
+        const period=session();
         for(const r of rows){
             if(!groups.has(r[key]))groups.set(r[key],[]);
             groups.get(r[key]).push(r);
@@ -117,21 +122,22 @@ export function initDirectory({store,workspace,group}){
         // Keep existing work reachable even if a future timetable removes all weekly slots.
         if(key==='s')for(const code of counts.keys())if(S[code]&&!groups.has(code))groups.set(code,[]);
         const entries=[...groups].map(([code,items])=>({
-            code,rows:items,name:key==='s'?S[code]:key==='t'?T[code]:code,
-            teachers:unique(items.map(r=>T[r.t])).join(' · '),rooms:unique(items.map(r=>r.r)).join(', '),
-            subjects:unique(items.map(r=>S[r.s])).join(' · '),days:unique(items.map(r=>r.d)).sort().map(d=>DS[d]).join(' · ')
-        })).sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
+            code,rows:items,name:key==='s'?S[code]:key==='t'&&!period?T[code]:code,
+            pair:key==='s'?period?.pair(code):null,
+            teachers:unique(items.map(r=>period?r.t:T[r.t])).join(' · '),rooms:unique(items.map(r=>r.r)).join(', '),
+            subjects:unique(items.map(r=>S[r.s])).join(' · '),days:period?items.map(r=>r.d).join(' · '):unique(items.map(r=>r.d)).sort().map(d=>DS[d]).join(' · ')
+        })).sort((a,b)=>a.pair&&b.pair?a.pair.exam.at-b.pair.exam.at:a.name.localeCompare(b.name,'ru',{numeric:true}));
         const result=document.createDocumentFragment();
         for(const item of entries){
             const {code,name,subjects,teachers,days,rooms}=item;
             if(key==='s'&&filtered&&!counts.has(code))continue;
-            if(query&&![name,subjects,teachers,rooms,days,...(key==='s'?academic[code]??[]:[])].join(' ').toLocaleLowerCase('ru').includes(query))continue;
+            if(query&&![name,subjects,teachers,rooms,days,item.pair?.exam.name,item.pair?.exam.assistant,...(key==='s'?academic[code]??[]:[])].join(' ').toLocaleLowerCase('ru').includes(query))continue;
             if(key==='s'){
                 result.append(subjectRow(item,counts.get(code),rows.length,workspace,openIds.has('st-info-'+code)));
             }else{
                 const row=node('div','st-row');
                 row.append(node('strong','',name),node('div','st-meta',key==='t'?subjects:subjects+' · '+teachers),
-                    node('div','st-meta',item.rows.length+' слотов в неделю · '+days));
+                    node('div','st-meta',period?'Экзамены · '+days:item.rows.length+' слотов в неделю · '+days));
                 result.append(row);
             }
         }
@@ -142,11 +148,18 @@ export function initDirectory({store,workspace,group}){
         if(el('screen-subjects').hidden)return;
         // list() contains metadata only. No IDB scan, photo decode or Blob reads.
         const next=libraryCounts(store.list());
-        const key=JSON.stringify([group(),...next]);
+        const key=JSON.stringify([group(),!!session(),...next]);
         if(key===signature)return;
         counts=next;signature=key;paint();
     }
     function paint(){
+        const period=session();
+        mode.options[1].textContent=period?'Экзаменаторы':'Преподаватели';
+        if(period){
+            rows=period.pairs.map(({subject,exam})=>({s:subject,t:exam.examiner,r:exam.room,d:sessionLabel(exam)}));
+            el('st-group').textContent='Экзамены · Бишкек';
+            render();return;
+        }
         rows=E.filter(r=>!r.g||r.g===group());
         el('st-group').textContent='ПИоч-'+group()+'-25 · 2 курс';
         const metrics=el('st-metrics'),total=rows.length;

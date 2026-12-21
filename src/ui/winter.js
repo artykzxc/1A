@@ -1,0 +1,146 @@
+import {icon} from './icons.js';
+import {sessionDate,sessionLabel,sessionKinds,shortDate} from '../core/session-events.js';
+import {slideCards} from '../engines/motion.js';
+
+const el=id=>document.getElementById(id);
+const node=(tag,cls,text)=>{
+    const n=document.createElement(tag);n.className=cls;
+    if(text)n.textContent=text;
+    return n;
+};
+const button=(cls,fn)=>{
+    const b=node('button',cls);b.type='button';b.onclick=fn;return b;
+};
+const weekday=date=>new Date(date+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short'});
+
+// Date navigation is independent of the live Chronos clock. There are no
+// weekly repetitions and the day without published events stays reachable.
+export function createWinterView({winter,session,context,render,sound}){
+    const dates=winter.dates,rail=el('winter-dates'),toggle=el('winter-whole'),heading=el('winter-date');
+    let date,whole=false,stamp='',signature='';
+    const clamp=iso=>iso<dates[0]?dates[0]:iso>dates.at(-1)?dates.at(-1):iso;
+    const toToday=()=>select(clamp(sessionDate()));
+    function sync(now=new Date(),reset=false){
+        const today=sessionDate(now);
+        if(!reset&&stamp===today)return;
+        stamp=today;date=clamp(stamp);whole=false;signature='';
+    }
+    sync();
+    function select(iso,fromList=false){
+        if(!iso)return;
+        slideCards('day',iso<date?'prev':'next');
+        date=iso;whole=false;sound('day',new Date(date+'T12:00:00').getDay()||1);
+        render();
+        if(fromList){
+            heading.focus({preventScroll:true});
+            window.scrollTo({top:0,behavior:'instant'});
+        }
+    }
+    function advance(delta){if(!whole)select(dates[dates.indexOf(date)+delta]);}
+    heading.onclick=toToday;
+    toggle.onclick=()=>{whole=!whole;sound('filter');slideCards('filter');render();};
+    el('winter-controls').querySelector('summary').prepend(icon('info'));
+    for(const iso of dates){
+        const b=button('',()=>select(iso));
+        b.dataset.date=iso;
+        b.append(node('span','',weekday(iso)),node('strong','',iso.slice(-2)));
+        const marks=node('span','ws-marks'),events=winter.forGroup(1).on(iso);
+        for(const event of events)marks.append(node('i',event.kind));
+        b.append(marks);
+        b.setAttribute('aria-label',Number(iso.slice(-2))+' января · '+(events.map(e=>sessionKinds[e.kind]).join(', ')||'нет событий'));
+        rail.append(b);
+    }
+    function showDate(){
+        if(whole||!rail.clientWidth)return;
+        const active=rail.querySelector('[aria-pressed=true]');
+        if(active)rail.scrollLeft+=active.getBoundingClientRect().left-rail.getBoundingClientRect().left-(rail.clientWidth-active.offsetWidth)/2;
+    }
+    function openEvent(event){
+        const b=button('ws-primary');
+        b.dataset.workspaceSubject=event.subject;
+        b.dataset.returnKey='event:'+event.id;
+        b.dataset.deadlineTarget=event.id;
+        b.dataset.lesson=JSON.stringify(event.reference);
+        const clock=node('span','ws-time',event.time);
+        const caption=node('span','ws-type',sessionKinds[event.kind]);
+        caption.prepend(icon(event.kind));
+        const line=node('span','ws-line');
+        line.append(clock,caption);
+        const room=node('span','ws-room',event.room?'Ауд. '+event.room:'Ауд. уточнить');
+        line.append(room);
+        const name=node('strong','ws-name',event.name);
+        name.append(icon('next'));
+        const meta=node('span','ws-meta');
+        if(event.kind==='exam')meta.append(node('span','','Экзаменатор · '+event.examiner));
+        for(const cls of ['aw-due-badge','aw-badge']){
+            const badge=node('small',cls);badge.hidden=true;meta.append(badge);
+        }
+        b.append(line,name,meta);
+        return b;
+    }
+    function dayCard(event,live){
+        const card=node('article','ws-card '+event.kind);
+        card.dataset.state=live.starting===event?'start':live.next===event?'next':event.at<=(live.previous?.at??0)?'past':'';
+        const pair=session().pair(event.subject);
+        const other=event.kind==='exam'?pair.consultation:pair.exam;
+        const jump=button('ws-jump',()=>select(other.date,true));
+        jump.append(icon(other.kind),node('span','',sessionKinds[other.kind]),node('strong','',sessionLabel(other)),icon('next'));
+        const open=openEvent(event);
+        if(card.dataset.state==='past')open.querySelector('.ws-meta').prepend(node('span','','Время начала прошло'));
+        card.append(open,jump);
+        return card;
+    }
+    function pairCard({exam,consultation}){
+        const card=node('article','ws-card ws-pair');
+        const title=button('ws-name');
+        title.dataset.workspaceSubject=exam.subject;
+        title.dataset.returnKey='pair:'+exam.subject;
+        title.append(exam.name,icon('next'));
+        card.append(title);
+        for(const event of [consultation,exam]){
+            const b=button('ws-point '+event.kind,()=>select(event.date,true));
+            b.dataset.date=event.date;
+            b.append(node('span','',sessionKinds[event.kind]),node('strong','',sessionLabel(event)));
+            card.append(b);
+        }
+        return card;
+    }
+    function paint(now=new Date()){
+        const period=session(),live=context.live(now);
+        const key=[date,whole,live.group,live.date,live.starting?.id,live.next?.id].join('|');
+        if(key===signature){showDate();return;}
+        signature=key;
+        const same=date===live.date;
+        rail.hidden=whole;
+        for(const b of rail.children){
+            b.setAttribute('aria-pressed',String(b.dataset.date===date));
+            if(b.dataset.date===live.date)b.setAttribute('aria-current','date');
+            else b.removeAttribute('aria-current');
+        }
+        heading.textContent=whole?'11–23 января 2027':Number(date.slice(-2))+' января · '+(same?'сегодня':weekday(date));
+        heading.title='Вернуться к текущей или ближайшей дате графика';
+        toggle.setAttribute('aria-pressed',String(whole));
+        toggle.replaceChildren(icon(whole?'calendar':'widgets'),whole?'По дням':'Вся сессия');
+        const list=el('list'),fragment=document.createDocumentFragment();
+        if(whole){
+            for(const pair of period.pairs)fragment.append(pairCard(pair));
+        }else{
+            const {events}=context.view(date,now);
+            for(const event of events)fragment.append(dayCard(event,live));
+            if(!events.length){
+                const empty=node('div','ws-empty','На эту дату в графике ПИ событий нет.');
+                const next=period.events.find(e=>e.date>date);
+                if(next){
+                    const b=button('ws-jump',()=>select(next.date));
+                    b.append('Далее · '+shortDate(next.date)+' · '+next.name,icon('next'));empty.append(b);
+                }
+                fragment.append(empty);
+            }
+        }
+        const share=button('share-btn');share.id='share-btn';share.textContent='Поделиться расписанием';
+        fragment.append(share);
+        list.replaceChildren(fragment);
+        showDate();
+    }
+    return {sync,paint,advance,toToday,get date(){return date;},get whole(){return whole;}};
+}

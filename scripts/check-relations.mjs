@@ -3,7 +3,7 @@ import {recordRow,draftRow,publicDraft,tombstone} from '../src/core/storage/reco
 import {keyOf,checkIndex,checkedLinks,checkAdded,relationManifest,checkTargets} from '../src/core/storage/relations.js';
 import {bare,fileManifest} from '../src/core/storage/vault.js';
 import {personalCodec} from '../src/core/personal.js';
-import {parseBackup,BACKUP_VERSION} from '../src/core/backup.js';
+import {parseBackup,backupVersion} from '../src/core/backup.js';
 
 const semester='2026-2027-03', stamp='2026-12-21T05:00:00.000Z';
 const codec=personalCodec(semester,['A','G']);
@@ -41,7 +41,7 @@ assert.notEqual(manifest,await relationManifest({...doc,homework:[{...task,id:'n
 const parse=(version,personal)=>parseBackup(JSON.stringify({version,semester,notes:{},attendance:{},settings:{},personal}),
     {semester,validatePersonal:codec.validate});
 const payload={...doc,relationManifest:manifest,fileManifest:await fileManifest([])};
-assert.equal(BACKUP_VERSION,8);
+assert.equal(backupVersion(payload),8);
 assert.deepEqual(parse(8,payload).personal,doc);
 assert.throws(()=>parse(7,payload));
 assert.throws(()=>parse(8,{...payload,relationManifest:undefined}));

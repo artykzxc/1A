@@ -1,0 +1,117 @@
+/* The period changes the timetable, never the personal workspace or theme. */
+html[data-period=winter] :is(#days,.day-head,#day-controls,#summary,.smart-day,#screen-subjects .app-subpanel),
+#winter-controls[hidden],#winter-dates[hidden],.ws-meta [hidden] {display:none}
+html[data-theme] .app-settings .sub {margin-bottom:6px}
+.period-settings {margin:0 0 9px}
+#period {
+    display:grid;grid-template-columns:1fr 1.22fr;gap:3px;padding:3px;
+    border-radius:16px;background:var(--surface-solid);border:1px solid var(--flow-line);
+}
+#period button,#winter-controls button,#list .ws-card button,.ws-empty button,.ws-workspace .ws-point {
+    min-width:0;min-height:44px;appearance:none;background:none;box-shadow:none;padding:0;
+    font:inherit;letter-spacing:normal;color:var(--ink);border:0;cursor:pointer;text-align:left;
+    overflow-wrap:anywhere;white-space:normal;touch-action:manipulation;
+}
+#period button,#winter-whole,.ws-type,.ws-source summary,.ws-line,.ws-jump,.ws-meta,.ws-name {
+    display:flex;align-items:center;gap:7px;
+}
+#period button {font-size:14px;font-weight:680;justify-content:center;border-radius:12px;color:var(--mute)}
+#period button[aria-pressed=true] {background:var(--flow-wash);color:var(--accent-text);box-shadow:0 1px 4px var(--shadow-color)}
+#period-note,.ws-source p {color:var(--mute);font-size:13px;line-height:1.5;margin:5px 3px}
+html[data-period=winter] #smart-panel {--sky-glow:color-mix(in srgb,var(--kind-marker) 17%,var(--sky-base))}
+html[data-theme] :is(.exam,[data-kind=exam]){
+    --kind-marker:var(--seminar-marker);--kind-fill:var(--seminar-fill);--kind-base:var(--seminar-base);
+    --kind-on:var(--seminar-on);--smart-kind-marker:var(--seminar-marker);
+}
+html[data-theme] :is(.consultation,[data-kind=consultation]){
+    --kind-marker:var(--lecture-marker);--kind-fill:var(--lecture-fill);--kind-base:var(--lecture-base);
+    --kind-on:var(--lecture-on);--smart-kind-marker:var(--lecture-marker);
+}
+html[data-period=winter] #smart-room {font-size:14px}
+.ws-source {padding:0;margin:0}
+.ws-source summary {
+    list-style:none;font-weight:540;color:var(--mute);cursor:pointer;min-height:42px;font-size:13px;
+}
+.ws-source summary::-webkit-details-marker {display:none}
+.ws-source summary .flow-icon {width:16px;color:var(--accent-text)}
+.ws-source p {margin:0 0 10px}
+#winter-dates {
+    display:flex;overflow-x:auto;overscroll-behavior-inline:contain;gap:4px;scrollbar-width:none;
+    padding:2px 0 3px;touch-action:pan-x pan-y;
+}
+#winter-dates::-webkit-scrollbar {display:none}
+@media (hover:hover) and (pointer:fine) {
+    #winter-dates {scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+    #winter-dates::-webkit-scrollbar {display:block;height:6px}
+    #winter-dates::-webkit-scrollbar-thumb {background:var(--line);border-radius:4px}
+}
+#winter-dates button {
+    flex:1 0 max(44px,12.75%);display:grid;justify-items:center;text-align:center;border-radius:14px;
+    font:600 12px/1.3 system-ui;padding:3px 0 6px;color:var(--mute);font-variant-numeric:tabular-nums;
+}
+#winter-dates button:focus-visible {outline-offset:-2px}
+#winter-dates strong {font-size:18px;color:var(--ink)}
+#winter-dates [aria-current] {box-shadow:inset 0 0 0 1px var(--accent-text)}
+#winter-dates [aria-pressed=true] {background:var(--acc);color:var(--accink)}
+#winter-dates [aria-pressed=true] strong {color:inherit}
+.ws-marks {display:flex;gap:4px;height:5px;margin-top:2px}
+.ws-marks i {width:5px;height:5px;background:var(--kind-marker);border-radius:50%}
+[aria-pressed=true] .ws-marks i {background:currentColor}
+.ws-toolbar {display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px}
+#winter-controls #winter-date {font-size:17px;font-weight:740;letter-spacing:-.03em}
+#winter-controls #winter-whole {flex:none;color:var(--accent-text);font-size:14px;font-weight:650;gap:5px}
+#winter-whole .flow-icon {width:17px}
+.ws-card,.ws-empty {
+    min-width:0;border-radius:20px;overflow:hidden;
+    background:linear-gradient(128deg,var(--kind-fill,var(--card)),var(--card) 78%);
+    border:1px solid color-mix(in srgb,var(--kind-marker,var(--line)) 38%,var(--line));
+    color:var(--ink);margin-bottom:10px;
+}
+.ws-card:focus-within {outline:2px solid var(--accent-text)}
+.ws-card[data-state=past] {background:var(--card);border-color:var(--flow-line)}
+.ws-card[data-state=start] {border-color:var(--live)}
+#list .ws-card .ws-primary {display:block;width:100%;padding:13px 14px 11px}
+.ws-line {gap:10px;flex-wrap:wrap}
+.ws-time {font-size:21px;font-weight:760;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ws-type,.ws-room {font-size:13px;font-weight:660}
+.ws-type {color:var(--kind-marker);gap:4px}
+.ws-type .flow-icon {width:18px}
+.ws-room {margin-left:auto}
+.ws-name {margin:7px 0 0;font-size:18px;line-height:1.3;letter-spacing:-.025em}
+.ws-name .flow-icon,.ws-jump .flow-icon:last-child {margin-left:auto;width:16px;color:var(--mute)}
+.ws-meta {flex-wrap:wrap;color:var(--mute);font-size:13px}
+.ws-meta:has(>span,small:not([hidden])) {margin-top:6px}
+.ws-meta small {font-size:12px}
+#list .ws-card .ws-jump,.ws-empty .ws-jump {
+    width:100%;padding:0 14px;border-top:1px solid var(--flow-line);
+    font-size:13px;color:var(--mute);border-radius:0;
+}
+.ws-jump strong {color:var(--ink);font-variant-numeric:tabular-nums}
+.ws-jump .flow-icon {width:17px}
+.ws-type::first-letter,.ws-jump span::first-letter,.ws-point span::first-letter {text-transform:uppercase}
+.ws-empty {padding:14px;line-height:1.5}
+.ws-empty .ws-jump {padding:6px 0;margin-top:12px;color:var(--accent-text)}
+.ws-workspace,.ws-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ws-workspace {margin:0 0 8px}
+.ws-pair {padding:10px 12px 12px}
+#list .ws-pair .ws-name {margin:0;font-size:16px;font-weight:700;line-height:1.28}
+.ws-workspace .ac-continue,.ws-pair .ws-name {grid-column:1/-1}
+#list .ws-pair .ws-point,.ws-workspace .ws-point {
+    display:grid;gap:3px;padding:8px 10px;font-size:13px;line-height:1.3;background:var(--kind-fill);border-radius:13px;
+}
+.ws-point span {color:var(--kind-marker);font-weight:600}
+.ws-point strong {font-size:15px;font-variant-numeric:tabular-nums}
+.ws-point[data-selected=true] {outline:1px solid var(--kind-marker)}
+html[data-compact] #list .ws-card .ws-primary {padding-block:7px}
+@media(max-width:365px){
+    html[data-theme][data-period=winter] .app-shell .top h1 {font-size:20px}
+    #period button,#winter-controls #winter-whole,.ws-room,.ws-type,.ws-meta,.ws-source summary {font-size:12px}
+    .ws-line {gap:7px}
+    .ws-type .flow-icon {display:none}
+    .ws-name {font-size:16px}
+    .ws-time {font-size:19px}
+    #winter-controls #winter-date {font-size:15px}
+    #list .ws-card .ws-primary {padding:10px 11px}
+    .ws-point strong {font-size:14px}
+    .ws-toolbar {margin:0}
+}

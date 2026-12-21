@@ -2,6 +2,7 @@
 import {checkedLinks,checkTargets,recordTypes} from './storage/relations.js';
 import {validatePhotos} from './photos.js';
 import {validateDocuments} from './documents.js';
+import {isSessionEvent} from './session-events.js';
 export const PERSONAL_VERSION = 5;
 export const MAX_BYTES = 24_000_000;
 export const TYPES = recordTypes;
@@ -31,13 +32,18 @@ const text = (value, max, required = false) => {
 export function personalCodec(semester,subjects){
     const known=new Set(subjects);
     const empty=()=>({version:PERSONAL_VERSION,semester,homework:[],notes:[],materials:[]});
-    // Source is always a single teaching slot. The independent due reference may
-    // span the entire merged lesson. Neither depends on today's timetable.
+    // A reference is a snapshot. A regular source is one teaching slot, its
+    // deadline can span a block. A session start has minutes and no end.
     function reference(t,raw,source=false) {
         if (!record(t) || t.subject !== raw.subject || !validDate(t.date) || ![1,2].includes(t.group) ||
-            !['л','с','я'].includes(t.kind) || !Number.isInteger(t.start) || !Number.isInteger(t.end) ||
-            t.start < 0 || t.end > 23 || t.end < t.start || raw.deleted ||
-            (source ? t.start !== t.end : t.date !== raw.dueDate)) fail('Некорректная привязка к занятию');
+            !Number.isInteger(t.start) || t.start < 0 || t.start > 23 || raw.deleted ||
+            (!source && t.date !== raw.dueDate)) fail('Некорректная привязка к занятию');
+        if(isSessionEvent(t)){
+            if(t.end!==null||!Number.isInteger(t.minute)||t.minute<0||t.minute>59)fail('Некорректная привязка к сессии');
+            return {date:t.date,group:t.group,subject:t.subject,start:t.start,minute:t.minute,end:null,kind:t.kind};
+        }
+        if(!['л','с','я'].includes(t.kind)||!Number.isInteger(t.end)||t.end>23||t.end<t.start||
+            (source&&t.start!==t.end))fail('Некорректная привязка к занятию');
         return {date:t.date,group:t.group,subject:t.subject,start:t.start,end:t.end,kind:t.kind};
     }
     const validateItem = (type, raw, descriptors=false) => {

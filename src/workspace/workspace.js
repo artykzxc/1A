@@ -1,5 +1,6 @@
 import {taskReceipt} from '../ui/task-receipt.js';
 import {initWriting} from './writing.js';
+import {isSessionEvent,sessionLabel,startLabel,startMinutes} from '../core/session-events.js';
 import {returnPoint,focusHere} from '../ui/return-point.js';
 import {createReader} from '../ui/reader.js';
 import {canReadText} from '../core/reading.js';
@@ -22,7 +23,7 @@ const dateLabel = value => value ? new Date(value+'T12:00:00').toLocaleDateStrin
 const statusText = {loading:'Загрузка…',empty:'Локальное хранилище готово',saved:'Сохранено на устройстве',indexeddb:'На устройстве',localstorage:'На устройстве',memory:'Только текущий сеанс! Сделайте экспорт в настройках.',recovery:'Хранилище требует восстановления. Запись заблокирована.'};
 const el = (tag, cls, text) => { const node=document.createElement(tag); if(cls)node.className=cls; if(text!==undefined)node.textContent=text; return node; };
 const button = (text, cls, action) => {const node=el('button',cls,text);node.type='button';node.addEventListener('click',action);return node;};
-export function createWorkspace({store, previousLesson, ready=store.ready, semester, subjects, getCapture, getSubject, getUpcoming=()=>[], onChange=()=>{}, sound=()=>{}}) {
+export function createWorkspace({store, previousLesson, getPair, ready=store.ready, semester, subjects, getCapture, getSubject, getUpcoming=()=>[], onChange=()=>{}, sound=()=>{}}) {
     const dialog=el('dialog','aw-dialog');dialog.id='academic-workspace';dialog.setAttribute('aria-labelledby','aw-title');
     dialog.innerHTML=`
         <div class="aw-shell">
@@ -262,7 +263,7 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
                 const target=deadlineChoices.get(active?key:row.select?.value??row.keys[0])?.dueLesson;
                 if(row.day&&target){
                     row.label.dataset.kind=target.kind;
-                    row.detail.textContent=`${lessonTime(target)} · ${lessonKinds[target.kind]}${row.keys.length>1&&!active?` · ещё ${row.keys.length-1}`:''} · ауд. ${target.rooms}`;
+                    row.detail.textContent=`${lessonTime(target)} · ${lessonKinds[target.kind]}${row.keys.length>1&&!active?` · ещё ${row.keys.length-1}`:''}`+(target.rooms?' · ауд. '+target.rooms:'');
                 }
             }
         };
@@ -275,7 +276,7 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
             const text=el('span','aw-deadline-copy');text.append(el('strong','',title));if(detail)text.append(el('small','',detail));
             label.append(radio,text);options.append(label);rows.push({radio,label,keys:[key]});
         };
-        if(savedTarget&&!exactMatch)addOption(current,item.dueLesson,item.dueDate,lessonLabel(item.dueLesson),`Сохранённая пара · группа ${item.dueLesson.group} · вне списка ближайших`,item.dueLesson.kind);
+        if(savedTarget&&!exactMatch)addOption(current,item.dueLesson,item.dueDate,lessonLabel(item.dueLesson),`${isSessionEvent(savedTarget)?'Сохранённый срок':'Сохранённая пара'} · группа ${item.dueLesson.group} · вне списка ближайших`,item.dueLesson.kind);
         if(item?.dueDate&&!item.dueLesson)addOption('legacy-date',null,item.dueDate,dateLabel(item.dueDate),'Старый срок без привязки к паре');
         for(const [i,day] of groupLessonDays(upcoming).entries()){
             const keys=day.lessons.map(t=>lessonTargetId(t));
@@ -296,8 +297,11 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
             rows.push(row);options.append(group);
         }
         addOption('none',null,null,'Без срока','Можно выполнить в любое время');
-        selectKey(item?current:upcoming.length?lessonTargetId(upcoming[0]):'none');
-        $('.aw-deadline-help').textContent=upcoming.length?'Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
+        selectKey(item?current:!info.pair&&upcoming.length?lessonTargetId(upcoming[0]):'none');
+        $('.aw-date legend').textContent=info.pair?'К какому событию?':'К какому занятию?';
+        $('.aw-deadline-help').textContent=info.pair?
+            (upcoming.length?'Выберите срок до начала события по Бишкеку.':'Новых событий по дисциплине в графике нет.'):
+            upcoming.length?'Срок — до начала выбранной пары.':'Ближайших плановых занятий нет. Можно сохранить задание без срока.';
     }
     const subjectSelect=$('.aw-subject'),kindButtons=[...form.querySelectorAll('[data-capture]')];
     const draftStatus=$('.aw-draft-status'),drafts=store.drafts;
@@ -326,7 +330,7 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
 
     let draftLinks=[],lessonContext=null;
     const connections=createConnections({
-        store,previousLesson,semester,subjects,sound,photoGrid,documentList,paragraph:reader.paragraph,isEditing:()=>!!editing,
+        store,previousLesson,getPair,semester,subjects,sound,photoGrid,documentList,paragraph:reader.paragraph,isEditing:()=>!!editing,
         compose(kind,code,ref,links,photo){
             if(!writable()||editing)return;
             subject=code;info=getSubject(code);tab=kind;
@@ -410,7 +414,9 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
             const selected=sourceLesson&&lessonTargetId(ref)===lessonTargetId(sourceLesson);
             const choice=button('','aw-origin',()=>selectSubject(ref.subject,selected?null:ref));
             const date=ref.date.slice(5).split('-').reverse().join('.');
-            if(choices.length===1&&subject===ref.subject){
+            if(isSessionEvent(ref)){
+                choice.append(el('strong','',lessonKinds[ref.kind]+' · '+startLabel(ref)),el('span','',selected?'Источник ×':date+' · '+subjects[ref.subject]));
+            }else if(choices.length===1&&subject===ref.subject){
                 choice.append(el('strong','',date+' · '+lessonTime(ref)),el('span','',selected?'Источник ×':'Привязать'));
             }else{
                 choice.append(el('strong','',(editing.restored?date:label)+' · '+ref.start+':00'),el('span','',subjects[ref.subject]));
@@ -434,7 +440,7 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
         paintTypes();autosave();
     }
     subjectSelect.addEventListener('change',()=>{
-        const ref=choices.find(c=>c.ref.subject===subjectSelect.value)?.ref;
+        const ref=choices.find(c=>c.ref.subject===subjectSelect.value&&!isSessionEvent(c.ref))?.ref;
         selectSubject(subjectSelect.value,ref??null);
     });
     for(const control of kindButtons)control.addEventListener('click',()=>{
@@ -449,9 +455,10 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
         offsets.set(viewKey(),scroll.scrollTop);
         editorReturn=returnPoint(options.trigger??add);
         const draft=options.draft;
-        const capture=options.context??getCapture();
+        const capture=options.context??(info.pair?{manual:true,choices:[info.pair.consultation,info.pair.exam]
+            .map(e=>({ref:e.reference,label:lessonKinds[e.kind]}))}:getCapture());
         choices=draft?.choices??capture.choices;
-        sourceLesson=draft?draft.sourceLesson:item?item.sourceLesson:choices.find(c=>c.ref.subject===subject)?.ref;
+        sourceLesson=draft?draft.sourceLesson:item?item.sourceLesson:capture.manual?null:choices.find(c=>c.ref.subject===subject)?.ref;
         sourceLesson??=null;
         subjectSelect.value=subject;
         paintDeadlineChoices(draft??item);
@@ -590,17 +597,35 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
         if(!dialog.open)return;
         if(!form.hidden){updateStatus();return;}
         const records=store.list(subject), today=localDate(), summary=homeworkSummary(records.homework,today);$('.aw-tab-count').textContent=summary.open?String(summary.open):'';dialog.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.disabled=pending;});content.replaceChildren();add.hidden=tab==='overview'||!form.hidden;add.textContent=tab==='notes'?'+ Добавить заметку':tab==='materials'?'+ Добавить материал':'+ Добавить задание';
-        if(lessonContext&&lessonContext.subject===subject){
+        if(info.pair){
+            const pair=el('div','ws-workspace');
+            for(const event of [info.pair.consultation,info.pair.exam]){
+                const b=button('','ws-point '+event.kind,()=>{b.focus({preventScroll:true});connections.lesson(event.reference);});
+                b.dataset.returnKey=event.id;
+                if(lessonContext&&lessonTargetId(lessonContext)===event.id)b.dataset.selected='true';
+                b.append(el('span','',lessonKinds[event.kind]),el('strong','',sessionLabel(event)));
+                pair.append(b);
+            }
+            pair.append(connections.resumeButton(info.pair.exam.reference));
+            content.append(pair);
+        }else if(lessonContext&&lessonContext.subject===subject){
             const b=button('Занятие · '+lessonLabel(lessonContext),'cw-lesson',()=>{b.focus({preventScroll:true});connections.lesson(lessonContext);});
             b.dataset.returnKey='lesson';b.prepend(icon('time'));b.append(icon('next'));
             const shortcuts=el('div','cw-lesson-actions');
             shortcuts.append(b,connections.resumeButton(lessonContext));content.append(shortcuts);
         }
         if(tab==='overview'){
+            if(info.pair){
+                const {exam}=info.pair;
+                content.append(el('h3','',exam.name),el('p','aw-muted','Экзамен · ауд. '+exam.room+' · ассистент '+exam.assistant),
+                    el('p','aw-muted','Время Бишкека. Место консультации уточните у преподавателя.'));
+            }else{
             const grid=el('div','aw-metrics');for(const [n,label] of [[info.slots,'слотов в неделю'],[summary.open,'активных ДЗ'],[summary.done,'выполнено']]){const box=el('div','aw-metric');box.append(el('strong','',String(n)),el('small','',label));grid.append(box);}content.append(grid,el('h3','','Типовое расписание'));
-            for(const lesson of info.lessons){const row=el('div','aw-lesson');row.append(el('strong','',lesson.day),el('span','',lesson.time),el('small','',`${lesson.kind} · ауд. ${lesson.rooms}`));content.append(row);}content.append(el('p','aw-muted','Плановая неделя выбранной группы, без учёта отмен. Один слот — 50 минут.'));if(info.knowledge?.length){content.append(el('h3','','О дисциплине'));for(const [i,text] of info.knowledge.entries()){const section=el('section','aw-item');section.append(el('strong','',['Что изучает','Цель','Основные понятия','Применение'][i]??'Справка'),el('p','aw-text',text));content.append(section);}content.append(el('p','aw-muted','Общеобразовательная справка, не официальная программа курса.'));}
+            for(const lesson of info.lessons){const row=el('div','aw-lesson');row.append(el('strong','',lesson.day),el('span','',lesson.time),el('small','',`${lesson.kind} · ауд. ${lesson.rooms}`));content.append(row);}content.append(el('p','aw-muted','Плановая неделя выбранной группы, без учёта отмен. Один слот — 50 минут.'));
+            }
+            if(info.knowledge?.length){content.append(el('h3','','О дисциплине'));for(const [i,text] of info.knowledge.entries()){const section=el('section','aw-item');section.append(el('strong','',['Что изучает','Цель','Основные понятия','Применение'][i]??'Справка'),el('p','aw-text',text));content.append(section);}content.append(el('p','aw-muted','Общеобразовательная справка, не официальная программа курса.'));}
         }else{
-            const items=tab==='homework'?records.homework.sort((a,b)=>Number(a.done)-Number(b.done)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||(a.dueLesson?.start??24)-(b.dueLesson?.start??24)||b.updatedAt.localeCompare(a.updatedAt)):records[tab].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+            const items=tab==='homework'?records.homework.sort((a,b)=>Number(a.done)-Number(b.done)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||startMinutes(a.dueLesson)-startMinutes(b.dueLesson)||b.updatedAt.localeCompare(a.updatedAt)):records[tab].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
             if(tab==='homework'){const summaryRow=el('div','aw-summary');summaryRow.append(el('strong','',`${summary.open} активных · ${summary.done} выполнено`));if(summary.overdue)summaryRow.append(el('span','aw-overdue',`Просрочено: ${summary.overdue}`));content.append(summaryRow);}
             if(!items.length){const empty=el('div','aw-empty');empty.append(el('span','aw-empty-icon',tab==='homework'?'✓':'≡'),el('h3','',tab==='homework'?'Заданий пока нет':tab==='materials'?'Материалов пока нет':'Заметок пока нет'),el('p','',tab==='homework'?'Добавь первое задание по этой дисциплине.':tab==='materials'?'Сохрани полезную ссылку, конспект, фото или документ.':'Запиши важные мысли, темы или вопросы.'));content.append(empty);}
             if(tab==='materials')items.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
@@ -621,7 +646,7 @@ export function createWorkspace({store, previousLesson, ready=store.ready, semes
                 if(tab==='materials')description.append(el('strong','aw-material-title',item.title));
                 const message=isHomework?item.title:item.body;
                 if(message)description.append(reader.paragraph(message,tab==='materials'?item.title:info.name));
-                description.append(el('small','aw-muted',isHomework?(item.dueLesson?`К паре: ${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:dateLabel(item.dueDate)):new Date(item.updatedAt).toLocaleDateString('ru-RU')));if(isHomework&&item.dueLesson){description.lastElementChild.classList.add('aw-linked-deadline');description.lastElementChild.dataset.kind=item.dueLesson.kind;}if(item.sourceLesson){
+                description.append(el('small','aw-muted',isHomework?(item.dueLesson?`${isSessionEvent(item.dueLesson)?"Срок":"К паре"}: ${lessonLabel(item.dueLesson)} · группа ${item.dueLesson.group}`:dateLabel(item.dueDate)):new Date(item.updatedAt).toLocaleDateString('ru-RU')));if(isHomework&&item.dueLesson){description.lastElementChild.classList.add('aw-linked-deadline');description.lastElementChild.dataset.kind=item.dueLesson.kind;}if(item.sourceLesson){
                     const origin=connections.sourceButton(item.sourceLesson);
                     origin.dataset.sourceId=lessonTargetId(item.sourceLesson);
                     description.append(origin);
