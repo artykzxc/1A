@@ -1,4 +1,4 @@
-// Local documents are opaque downloads: never rendered as HTML or executed.
+// Originals remain intact. The reader only displays inert plain text.
 export const MAX_DOCUMENTS=3;
 export const MAX_DOCUMENT_BYTES=5_000_000;
 export const DOCUMENT_FORMATS=Object.freeze({pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',txt:'text/plain',csv:'text/csv',md:'text/markdown'});

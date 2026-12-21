@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1A · Experience 4.0</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#080e1e;color:#edf5ff}
+body{margin:0 auto;max-width:970px;padding:clamp(12px,3vw,36px)}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header b{font-size:1.4rem;color:#a6cfff;letter-spacing:-.06em;background:#173361;border-radius:14px;padding:7px 12px}
+h1{font-size:clamp(24px,5vw,38px);letter-spacing:-.04em;line-height:1.05;margin:0}
+header small{margin-left:auto}
+p,small{color:#b7cbe6}
+nav,#mode{display:flex;gap:6px;flex-wrap:wrap}
+button,a{font:inherit;color:inherit;text-decoration:none}
+a{color:#9fcaff}
+button,.more a{border:1px solid #3b5379;background:#13223d;padding:8px 12px;min-height:44px;border-radius:14px;cursor:pointer}
+button[aria-pressed=true]{background:#245fe1;border-color:#6593ff;color:white}
+:focus-visible{outline:3px solid #74ffde;outline-offset:2px}
+.more{display:flex;gap:8px;flex-wrap:wrap}
+#mode{display:none}
+main{display:flex;gap:18px;justify-content:center;margin:8px auto 32px}
+figure{flex:1;margin:0;min-width:0;text-align:center}
+figcaption{margin:4px 0 12px;color:#bed4f3}
+img{display:block;margin:auto;max-width:100%;height:auto;max-height:90vh;border-radius:16px;outline:1px solid #354564}
+@media(max-width:690px){
+ #mode{display:flex;justify-content:center}
+ figure,figcaption{display:none}
+ main[data-view=after] figure:last-child,main[data-view=before] figure:first-child{display:block}
+ #mode button{flex:1}
+}
+</style>
+<header><b>1A</b><h1>Experience 4.0</h1><small>Academic Flow · dev.6</small></header>
+<p>Две версии одного учебного дня. Выберите сцену или откройте снимок в исходном размере.</p>
+<nav aria-label="Сцена"></nav>
+<p id="note" aria-live="polite"></p>
+<div id="mode" role="group" aria-label="Версия">
+    <button data-view="before" aria-pressed="false">До · dev.5</button>
+    <button data-view="after" aria-pressed="true">После · dev.6</button>
+</div>
+<main data-view="after">
+    <figure><figcaption>До · dev.5</figcaption><a><img alt=""></a></figure>
+    <figure><figcaption>После · dev.6</figcaption><a><img alt=""></a></figure>
+</main>
+<h2>Ещё в dev.6</h2>
+<div class="more">
+    <a href="write.png">Конспект</a>
+    <a href="small-write.png">Малый экран</a>
+    <a href="board.png">Доска при 225%</a>
+    <a href="undo.png">Отмена действия</a>
+    <a href="personal.png">Мои дисциплины</a>
+</div>
+<p><small>Снимки production-сборок в Chromium с тестовыми записями. На физических устройствах шрифты и системные отступы могут отличаться.</small></p>
+<script>
+const scenes=[
+    ['day-390','Лекция','Eclipse · 390 px. В кольце идёт текущий час, на шкале слева виден весь блок. Следующая аудитория выделена отдельно.'],
+    ['break-360','Перемена','Transcendence · 360 px. Переход из 403 в 303 виден и во время перерыва.'],
+    ['tasks-320','Задания','Requiem · 320 px. Над навигацией полностью видны два задания. Из первой карточки можно сразу открыть файлы.'],
+    ['subjects-390','Дисциплины','Eclipse · 390 px. Все дисциплины с записями можно собрать одним фильтром.'],
+    ['capture-320','Запись','Requiem · 320 px. В заголовке поля можно проверить срок, сменить его или развернуть текст.'],
+    ['reader-390','Фотографии','Eclipse · 390 px. У одной доски два снимка. Перелистывание, приближение и поворот работают без сети.'],
+    ['settings-320','Настройки','Requiem · 320 px. Свернутые разделы показывают действующие настройки.']
+];
+const nav=document.querySelector('nav');
+function show(id){
+    const [key,label,note]=scenes.find(row=>row[0]===id)??scenes[0];
+    for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.key===key));
+    document.querySelector('#note').textContent=note;
+    document.querySelectorAll('figure img').forEach((img,i)=>{
+        img.alt=label+(i?' после изменений':' до изменений');
+        img.src=(i?'':'before-')+key+'.png';
+        img.parentNode.href=img.src;
+    });
+}
+for(const [key,label] of scenes){
+    const button=document.createElement('button');
+    button.dataset.key=key;
+    button.textContent=label;
+    button.onclick=()=>{location.hash=key;};
+    nav.append(button);
+}
+for(const b of document.querySelectorAll('#mode button'))b.onclick=()=>{
+    for(const item of b.parentNode.children)item.setAttribute('aria-pressed',String(item===b));
+    document.querySelector('main').dataset.view=b.dataset.view;
+};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+</script>
+</html>

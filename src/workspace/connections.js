@@ -1,3 +1,4 @@
+import {returnPoint} from '../ui/return-point.js';
 import {icon} from '../ui/icons.js';
 import {lessonLabel} from '../core/lesson-deadlines.js';
 import {keyOf,referenceOf,sameRecord} from '../core/storage/relations.js';
@@ -15,7 +16,12 @@ const node=(tag,cls,text)=>{
 function action(cls,label,shape,run){
     const b=node('button',cls,label);b.type='button';
     if(shape)b.prepend(icon(shape));
-    b.onclick=run;
+    b.dataset.returnKey=cls||label;
+    b.onclick=()=>{
+        // Safari may leave focus on the previous control after a touch.
+        b.focus({preventScroll:true});
+        run();
+    };
     return b;
 }
 const hint=text=>node('p','cw-hint',text);
@@ -30,28 +36,39 @@ const subtitle=item=>[types[item.type],item.photos?.length&&'Фото · '+item.
 
 // Read-only views and the picker share one sheet. All mutations go through
 // the existing workspace form, including creation from another record.
-export function createConnections({store,previousLesson,semester,subjects,sound,photoGrid,documentList,compose,isEditing}){
+export function createConnections({store,previousLesson,semester,subjects,sound,photoGrid,documentList,paragraph,compose,isEditing}){
     const sheet=node('dialog','aw-dialog cw-sheet');
     sheet.setAttribute('aria-labelledby','cw-title');
     sheet.innerHTML=`<div class="aw-shell">
         <header class="cw-header"><button class="cw-back" aria-label="Назад"></button>
-        <h2 id="cw-title"></h2><button class="cw-close" aria-label="Закрыть окно">×</button></header>
+        <h2 id="cw-title" tabindex="-1"></h2><button class="cw-close" aria-label="Закрыть окно">×</button></header>
         <div class="cw-controls"></div><div class="aw-scroll cw-scroll"><div class="aw-content cw-body"></div></div>
         <div class="cw-notice" role="status"></div><footer class="aw-footer cw-footer"></footer></div>`;
     document.body.append(sheet);
     const find=s=>sheet.querySelector(s);
     const body=find('.cw-body'),controls=find('.cw-controls'),footer=find('.cw-footer'),notice=find('.cw-notice');
     const stack=[];
-    let generation=0;
-    const dismiss=()=>{generation++;stack.length=0;sheet.close();body.replaceChildren();controls.replaceChildren();footer.replaceChildren();};
+    const scroll=find('.cw-scroll');
+    let generation=0,entry=null;
+    const dismiss=()=>{
+        generation++;stack.length=0;sheet.close();
+        body.replaceChildren();controls.replaceChildren();footer.replaceChildren();
+        entry?.();entry=null;
+    };
+    function remember(view){
+        view.scroll=scroll.scrollTop;
+        view.restore=returnPoint(sheet.contains(document.activeElement)?document.activeElement:null);
+    }
     const back=()=>{if(stack.length<2)return dismiss();stack.pop();paint();};
     find('.cw-close').onclick=dismiss;
     find('.cw-back').append(icon('back'));
     find('.cw-back').onclick=back;
     sheet.addEventListener('cancel',event=>{event.preventDefault();back();});
     function push(name,render,interactive=false){
-        if(!sheet.open){sheet.showModal();sound('open');}
-        else stack.at(-1).scroll=find('.cw-scroll').scrollTop;
+        if(!sheet.open){
+            entry=returnPoint(document.activeElement);
+            sheet.showModal();sound('open');
+        }else remember(stack.at(-1));
         stack.push({name,render,interactive});void paint();
     }
     async function paint(){
@@ -65,16 +82,21 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
         try{
             await view.render(active);
             if(!active())return;
-            find('.cw-scroll').scrollTop=view.scroll??0;
+            scroll.scrollTop=view.scroll??0;
+            const restored=view.restore?.();
+            delete view.scroll;delete view.restore;
+            if(!restored&&!sheet.contains(document.activeElement))find('#cw-title').focus({preventScroll:true});
             body.dataset.motionTab=token%2?'a':'b';
         }catch(error){if(active())notice.textContent=error.message;}
     }
-    const card=(item,run,detail=subtitle(item))=>{
+    const card=(item,run,detail=subtitle(item),section='link')=>{
         const b=action('cw-card','',null,run);
         const mark=node('span','cw-icon');mark.append(icon(icons[item.type]));
         const label=node('span','cw-label');
         label.append(node('small','',detail),node('strong','',title(item).slice(0,180)));
         b.append(mark,label,icon('next'));b.dataset.type=item.type;
+        // A material may occur both as a link and as an owner of the same file.
+        b.dataset.returnKey=JSON.stringify([section,...keyOf(item)]);
         return b;
     };
     function linked(refs,remove){
@@ -108,7 +130,7 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
         for(const {row,direct,files} of owners.values()){
             const details=[direct?'Ссылка на запись':'',files.length?'Общий файл · '+files.join(', '):''].filter(Boolean);
             const group=node('div','cw-owner');
-            if(row.type)group.append(card(row,()=>inspect(row),types[row.type]+' · '+subjects[row.subject]));
+            if(row.type)group.append(card(row,()=>inspect(row),types[row.type]+' · '+subjects[row.subject],'owner'));
             else group.append(hint('Черновик · '+(row.materialTitle||row.body||types[row.tab]).slice(0,80)));
             for(const description of details)group.append(hint(description));
             list.append(group);
@@ -121,10 +143,13 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
             const item=store.resolve(ref);
             if(!item){body.append(hint('Запись удалена. Другие записи сохранены.'));return;}
             const hero=node('section','cw-hero');
-            hero.append(node('small','',subjects[item.subject]),node('h3','',title(item)));
+            const subject=subjects[item.subject];
+            hero.append(node('small','',subject));
+            if(item.type==='materials')hero.append(node('h3','',title(item)));
+            else hero.append(paragraph(title(item),subject));
             body.append(hero);
             if(!usageOnly){
-                if(item.title&&item.body)body.append(node('p','cw-text',item.body));
+                if(item.title&&item.body)body.append(paragraph(item.body,item.title));
                 if(item.url){
                     const a=node('a','aw-material-link','Открыть источник ↗');
                     a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';body.append(a);
@@ -215,7 +240,7 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
             const group=(label,rows)=>{
                 if(!rows.length)return;
                 body.append(heading(label+' · '+rows.length));
-                for(const row of rows)body.append(card(row,()=>inspect(row)));
+                for(const row of rows)body.append(card(row,()=>inspect(row),subtitle(row),label));
             };
             body.append(resumeButton(focus));
             group('Конспекты',received.filter(i=>i.type==='notes'));
@@ -345,6 +370,10 @@ export function createConnections({store,previousLesson,semester,subjects,sound,
         const files=usage.files.length?'Общие файлы останутся ('+shared+'). Остальные вложения этой записи будут удалены.':'';
         return confirm('Удалить запись «'+title({...item,type}).slice(0,60)+'»? '+detail+files)?usage.token:null;
     }
-    store.subscribe(()=>{if(sheet.open&&stack.length&&!stack.at(-1).interactive)void paint();});
+    store.subscribe(()=>{
+        const view=stack.at(-1);
+        if(!sheet.open||!view||view.interactive)return;
+        remember(view);void paint();
+    });
     return {linked,attach,resumeButton,sourceButton,lesson,picker,confirmDelete,inspect};
 }

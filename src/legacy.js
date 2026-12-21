@@ -1,3 +1,5 @@
+import {initPreferenceSummaries} from './ui/preferences.js';
+import {initDirectory} from './ui/directory.js';
 import {icon} from './ui/icons.js';
 import {createAppShell} from './core/app-shell.js';
 import {BACKUP_VERSION,MAX_BACKUP_BYTES,parseBackup,summarizePersonal,backupFilename,formatBackupBytes} from './core/backup.js';
@@ -215,13 +217,17 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 badge.hidden=!counts.open; badge.textContent=counts.overdue?`ДЗ: ${counts.open} · просрочено ${counts.overdue}`:`ДЗ: ${counts.open}`;badge.dataset.overdue=String(counts.overdue>0);
             }
         }
+        function recordFeedback(event){
+            sfx(event);
+            if(['done','undo','save'].includes(event))buzz(event==='done'?12:8);
+        }
         const workspace=createWorkspace({
             store:personal,ready:personalReady,semester:activeSemester.id,subjects:S,getSubject:subjectInfo,
             getUpcoming:code=>context.subject(code).upcoming,getCapture:()=>context.capture(),
             previousLesson:context.previousLesson,
-            onChange:paintHomeworkBadges,sound:name=>sfx(name)
+            onChange:paintHomeworkBadges,sound:recordFeedback
         });
-        const dashboard=createAcademicDashboard({store:personal,ready:personalReady,subjects:S,navigate:route=>navigation.go(route),openSubject:(code,source,id)=>workspace.open(code,source,id),sound:name=>sfx(name)});
+        const dashboard=createAcademicDashboard({store:personal,photoGrid:workspace.photoGrid,ready:personalReady,subjects:S,navigate:route=>navigation.go(route),openSubject:workspace.open,sound:recordFeedback});
         const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo)});
         const scheduleShare=createScheduleShare({getSnapshot:period=>scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
         const personalPanelOpen=()=>workspace.isOpen||dashboard.isOpen||scheduleShare.isOpen;
@@ -308,6 +314,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         filterToggle.addEventListener('click',()=>showFilters(dayControls.hidden));
         document.querySelectorAll('.utility-details > summary[data-icon]').forEach(el=>el.prepend(icon(el.dataset.icon)));
 
+        const locationIcon=icon('room').outerHTML,chevron=icon('next').outerHTML;
         function render() {
             const activeToday = getTodayIndex();
 
@@ -382,7 +389,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                         extraClass += " is-live";
                         badgeHtml += `<span class="tag-live">${item.e>item.b?"Блок":"Идёт"} · ещё ${leftMins} мин</span>`;
                         const pct = Math.round(progress);
-                        progressHtml = `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
+                        progressHtml = `<div class="prog" role="progressbar" aria-label="Прогресс занятия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
                     } else if (state === "past") {
                         extraClass += " is-past";
                     } else if (state === "upcoming" && !nextMarked) {
@@ -391,20 +398,23 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     }
                 }
 
+                const rooms=blockRoomLabel(item);
+                const label=`${S[item.s]} · ${K[item.k]} · ${item.b}:00–${item.e}:50 · ауд. ${rooms} · ${T[item.t]} · открыть дисциплину`;
                 html += `
-                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-lesson="${escapeHtml(JSON.stringify(lessonTarget(dateOfDay(day),g,item)))}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(target)}" role="button" tabindex="0" aria-label="${escapeHtml(S[item.s])} · ${item.b}:00–${item.e}:50 · открыть дисциплину">
-                        <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small></div>
+                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-return-key="lesson:${escapeHtml(target)}" data-lesson="${escapeHtml(JSON.stringify(lessonTarget(dateOfDay(day),g,item)))}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(target)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">
+                        <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small>${progressHtml}</div>
                         <div>
-                            <div class="n">${S[item.s]}</div>
                             <div class="meta">
                                 <span class="b">${K[item.k]}</span>
                                 ${badgeHtml}
-                                <span class="r${getRoomClass(item.r)}">ауд. ${escapeHtml(blockRoomLabel(item))}</span>
-                                <span class="tc">${T[item.t]}</span>
-                                ${isDone ? '<span class="auto-done">✓ Прошёл</span>' : ""}
+                                ${isDone ? '<span class="auto-done">Завершено</span>' : ""}
                             </div>
-                            ${progressHtml}
-                            <div class="aw-card-hint"><span class="aw-due-badge" hidden></span><span class="aw-badge" hidden></span><span class="aw-open-label">Дисциплина</span><span class="aw-arrow" aria-hidden="true">›</span></div>
+                            <div class="n">${S[item.s]}${chevron}</div>
+                            <span class="r${getRoomClass(item.r)}">${locationIcon}${item.r.length===1?'ауд. ':''}${escapeHtml(rooms)}</span>
+                            <div class="aw-card-hint">
+                                <span class="tc">${T[item.t]}</span>
+                                <span class="aw-due-badge" hidden></span><span class="aw-badge" hidden></span>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -787,6 +797,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  }
  document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{smart()}));
  const bc={preview:$('bc-preview'),file:$('bc-file'),counts:$('bc-counts'),warning:$('bc-warning'),settings:$('bc-settings'),error:$('bc-error'),result:$('bc-result'),restore:$('bc-restore'),cancel:$('bc-cancel'),input:$('premium-file'),choose:$('premium-import'),export:$('premium-export')};
+ const showBackupSize=initPreferenceSummaries();
  let pendingBackup=null,backupBusy=false;
  function paintBackup(){
   if(personal.status==='loading'||navigation.route!=='settings'||document.hidden)return;
@@ -796,6 +807,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   for(const k of ['homework','notes','materials','drafts'])$('bc-'+k).textContent=String(summary[k]);
   for(const k of ['photos','documents','bytes'])$('bc-'+k+'-size').textContent=formatBackupBytes(summary[k]);
   for(const k of ['photos','documents'])$('bc-'+k).textContent=summary[k+'Count'];
+  showBackupSize($('bc-bytes-size').textContent,blocked);
   $('bc-usage').value=summary.bytes;
   $('bc-files').textContent='Файлов без повторов · '+summary.files;
   $('bc-state').textContent=personal.status==='indexeddb'?'База готова':'Запись заблокирована';
@@ -887,46 +899,4 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 })();
 
 
-// Student Tools — schedule-derived metrics and general educational reference.
-(() => {
- const el=id=>document.getElementById(id);
- const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- const academicLabels = ["Что изучает", "Цель дисциплины", "Основные понятия", "Применение в IT и на практике"];
- const uniq=a=>[...new Set(a)];
- const groupBy=(rows,key)=>{const m=new Map();for(const r of rows){const k=r[key];if(!m.has(k))m.set(k,[]);m.get(k).push(r);}return [...m.entries()];};
- function paint(){
- const rows=E.filter(r=>r.g===0||r.g===g), total=rows.length;
- el('st-group').textContent=`ПИоч-${g}-25 · типовая учебная неделя`;
- const metrics=el('st-metrics');metrics.replaceChildren();
- for(const [v,l] of [[total,'слотов'],[`${Math.floor(total*50/60)} ч ${total*50%60} м`,'учебного времени'],[uniq(rows.map(r=>r.s)).length,'дисциплин']]){const n=node('div','st-metric');n.append(node('strong','',String(v)),node('small','',l));metrics.append(n);}
- const days=el('st-days');days.replaceChildren();const counts=DN.slice(1).map((_,i)=>rows.filter(r=>r.d===i+1).length), max=Math.max(1,...counts);
- counts.forEach((count,i)=>{const n=node('div','st-row');n.append(node('strong','',DN[i+1]),node('div','st-meta',`${count} слотов · ${count*50} мин`));const bar=node('div','st-bar'),fill=node('span');fill.style.width=`${100*count/max}%`;bar.append(fill);n.append(bar);days.append(n);});
- directory(rows);
- }
- function directory(rows=E.filter(r=>r.g===0||r.g===g)){const mode=el('st-mode').value,q=el('st-search').value.trim().toLocaleLowerCase('ru'),out=el('st-directory');out.replaceChildren();const key=mode==='subjects'?'s':mode==='teachers'?'t':'r';
- const entries=groupBy(rows,key).map(([k,a])=>{const name=key==='s'?S[k]:key==='t'?T[k]:k;const subjects=uniq(a.map(r=>S[r.s])).join(' · '),teachers=uniq(a.map(r=>T[r.t])).join(' · '),rooms=uniq(a.map(r=>r.r)).join(', ');const when=uniq(a.map(r=>DS[r.d])).join(', ');return {code:key==='s'?k:null,name,load:key==='s'?{n:a.length,pct:rows.length?100*a.length/rows.length:0,l:a.filter(r=>r.k==='л').length,s:a.filter(r=>r.k==='с').length,y:a.filter(r=>r.k==='я').length}:null,knowledge:key==='s'?academic[k]:null,meta:key==='s'?`${teachers} · ауд. ${rooms}`:key==='t'?subjects:`${subjects} · ${teachers}`,detail:`${a.length} слотов в неделю · ${when}`};}).sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
- for(const item of entries){if(q&&!`${item.name} ${item.meta} ${item.detail} ${(item.knowledge||[]).join(" ")}`.toLocaleLowerCase('ru').includes(q))continue;const n=node('div','st-row');
- if(item.code){
-    const open=node('button','aw-directory-link',item.name);
-    open.type='button';
-    open.dataset.workspaceSubject=item.code;
-    open.append(icon('next'));
-    n.append(open);
- }else n.append(node('strong','',item.name));
- n.append(node('div','st-meta',item.meta),node('div','st-meta',item.detail));
- if(item.code){
-    const links=node('div','st-links');
-    for(const [tab,label] of [['notes','Заметки'],['materials','Материалы']]){
-        const link=node('button','',label);
-        link.type='button';
-        link.prepend(icon(tab));
-        link.addEventListener('click',()=>workspace.open(item.code,link,null,{tab}));
-        links.append(link);
-    }
-    n.append(links);
- }
- if(item.knowledge){const panel=node('details','st-academic'), summary=node('summary','','О дисциплине'), body=node('div','st-academic-body');if(item.load){const a=item.load,section=node('section','st-load');section.append(node('h4','','Учебная нагрузка'),node('p','',`${a.n} сл. · ${Math.floor(a.n*50/60)} ч ${a.n*50%60} мин · ${a.pct.toFixed(1).replace('.',',')}% недельной нагрузки`),node('p','',`Лекции: ${a.l} · Семинары: ${a.s} · Занятия: ${a.y}`));const bar=node('div','st-bar'),fill=node('span');fill.style.width=a.pct+'%';bar.append(fill);section.append(bar,node('small','st-meta','Типовая неделя, без учёта отмен.'));body.append(section);}item.knowledge.forEach((value,i)=>{const section=node('section','');section.append(node('h4','',academicLabels[i]),node('p','',value));body.append(section);});body.append(node('small','st-meta','Общеобразовательная справка, не официальная программа курса.'));panel.append(summary,body);n.append(panel);}out.append(n);}if(!out.childElementCount)out.append(node('p','st-empty','Ничего не найдено'));
- }
- document.addEventListener('student-settings-restored',paint);el('st-mode').addEventListener('change',()=>directory());el('st-search').addEventListener('input',()=>directory());document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',paint));
- paint();
-})();
+initDirectory({store:personal,workspace,group:()=>g});

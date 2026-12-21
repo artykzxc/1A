@@ -40,7 +40,13 @@ export function createAppShell({win=window,doc=document}={}){
         return paint(next,{focus});
     }
     const fromHistory=()=>paint(routeFromHash(win.location.hash),{focus:!doc.querySelector('dialog[open]')});
-    for(const button of buttons)button.addEventListener('click',()=>go(button.dataset.route,{focus:false}));
+    for(const button of buttons)button.addEventListener('click',()=>{
+        if(button.dataset.route===route){
+            win.scrollTo({top:0,behavior:'instant'});
+            return;
+        }
+        go(button.dataset.route,{focus:false});
+    });
     win.addEventListener('popstate',fromHistory);
     win.addEventListener('hashchange',fromHistory);
     paint(routeFromHash(win.location.hash),{restore:false});

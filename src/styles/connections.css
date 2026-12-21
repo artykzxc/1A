@@ -44,10 +44,9 @@
 .cw-controls input::placeholder {color:var(--mute)}
 .cw-controls option {background:var(--bg);color:var(--ink)}
 .aw-dialog .cw-scroll {padding:14px}
-.cw-heading,.cw-hint,.cw-text,.cw-hero h3 {margin:0;overflow-wrap:anywhere}
+.cw-heading,.cw-hint,.cw-hero h3 {margin:0;overflow-wrap:anywhere}
 .cw-hint,.cw-notice {color:var(--mute);font-size:13px;line-height:1.5}
 .cw-notice {padding:8px 14px;color:var(--danger)}
-.cw-text {white-space:pre-wrap;font-size:15px;line-height:1.55}
 .cw-hero {background:linear-gradient(135deg,var(--flow-wash),var(--flow-highlight));border-radius:16px;padding:13px;border:1px solid var(--line)}
 .cw-hero small {color:var(--accent-text);font-weight:650;font-size:12px}
 .cw-hero h3 {font-size:17px;margin-top:5px;line-height:1.35;white-space:pre-wrap}
@@ -68,9 +67,14 @@
 .aw-dialog :is(.cw-check,.cw-unlink) {width:44px;display:grid;place-items:center;color:var(--accent-text);padding:0}
 .cw-option:has([aria-pressed=true]) .cw-card {border-color:var(--acc);background:var(--flow-wash)}
 .aw-item>.cw-links {margin-top:9px}
+@media(orientation:landscape){
+    .cw-sheet :is(.cw-header,.cw-scroll,.cw-controls,.cw-footer) {
+        padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+    }
+}
 @media(max-height:560px){
     .cw-sheet {height:100dvh}
-    .cw-sheet :is(.cw-header,.cw-controls) {padding:5px 10px;gap:4px}
+    .cw-sheet :is(.cw-header,.cw-controls) {padding-block:5px;gap:4px}
     .cw-sheet .cw-controls {max-height:42dvh;overflow-y:auto}
 }
 

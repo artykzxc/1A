@@ -4,9 +4,9 @@ import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const version=process.argv[2]??'p4', rounds=Number(process.env.ROUNDS||5);
-assert.ok(['p2','p3','p4','p4-linked'].includes(version));
+assert.ok(['p2','p3','p4','p4-linked','p5','p6'].includes(version));
 const linked=version==='p4-linked';
-const outDir=version==='p2'?'.vite/p2-storage':version==='p3'?'.vite/p3-flow':'dist';
+const outDir=({'p2':'.vite/p2-storage','p3':'.vite/p3-flow','p5':'.vite/p5-flow'})[version]??'dist';
 const server=await preview({build:{outDir},preview:{host:'127.0.0.1',port:4189,strictPort:true}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
 const results=[];
