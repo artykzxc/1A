@@ -1,8 +1,8 @@
 
 const CACHE_PREFIX = '1a-v1-';
-const CACHE = CACHE_PREFIX + '4ac78d0775f0b7e9';
+const CACHE = CACHE_PREFIX + 'd5fee0dd7d33b1a4';
 const ROOT = self.registration.scope;
-const ASSETS = {"assets/icons/apple-touch-icon.png":"sha256-gjxB+XkPnqSLY7Yt5FucyVE6Zd+QlpAdFxxMdSxVMBI=","assets/icons/favicon.svg":"sha256-VS5+VV39ZBzVUX5Lcg3Vc/TWJ8adfWaYaAob/pJ5Ues=","assets/icons/icon-192.png":"sha256-sOJwCRCeqZYlKfA+rqtSSm86BEmbXmAS/0s+v1lha80=","assets/icons/icon-512.png":"sha256-VMLPNuzmOYQqBzAZ1530XDs1O+CU1MWDGsCoTwj+61U=","assets/icons/maskable-512.png":"sha256-mrpMhxOxziEQavz8lhf9DT/zDkBYAj1D7IyPG/qZGhY=","assets/index-B3jIhaKT.js":"sha256-GLvUeToVzg7ngBdcNjZP5VkuF5QR+Bjj7axCpQTmiSU=","assets/index-CFKBQyhQ.css":"sha256-a6ow5oSO8dWyepgFbtEPotBDp5WIx86zlMAiDqRnPNM=","index.html":"sha256-5/bs5dRxRJsMsp8HVKPI/QOtvuKxHobHSJiOSc/xngU=","manifest.webmanifest":"sha256-hCMct7viCL0yhzHBiQKvEqky1IT+Xgp/+z2KiImejsQ="};
+const ASSETS = {"assets/icons/apple-touch-icon.png":"sha256-gjxB+XkPnqSLY7Yt5FucyVE6Zd+QlpAdFxxMdSxVMBI=","assets/icons/favicon.svg":"sha256-VS5+VV39ZBzVUX5Lcg3Vc/TWJ8adfWaYaAob/pJ5Ues=","assets/icons/icon-192.png":"sha256-sOJwCRCeqZYlKfA+rqtSSm86BEmbXmAS/0s+v1lha80=","assets/icons/icon-512.png":"sha256-VMLPNuzmOYQqBzAZ1530XDs1O+CU1MWDGsCoTwj+61U=","assets/icons/maskable-512.png":"sha256-mrpMhxOxziEQavz8lhf9DT/zDkBYAj1D7IyPG/qZGhY=","assets/index-DxMfQ-z0.css":"sha256-CYpYGPml5lxnnAR7Q1cSBmSW9q473D8PHFo2fWE/+JU=","assets/index-DyD7e74-.js":"sha256-vjoGh9VKXoAI3i3V6+MszgOnnQWVT1LTfNb/gtvzItw=","index.html":"sha256-x6qSaGduP0cllGayVMFeKPFAgFnANNXH4Ig06fwxqZI=","manifest.webmanifest":"sha256-l5vSDmySx1YtB1PHPKBF/pzcu4mQ3U+Ahjjew5UQ4M4="};
 const FILES = Object.keys(ASSETS);
 
 const ROOT_PATH = new URL(ROOT).pathname;

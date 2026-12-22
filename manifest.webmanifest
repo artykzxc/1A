@@ -7,8 +7,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#091224",
-  "theme_color": "#091224",
+  "background_color": "#070f1c",
+  "theme_color": "#070f1c",
   "shortcuts": [
     { "name": "Задания", "url": "./#tasks" },
     { "name": "Дисциплины и материалы", "short_name": "Дисциплины", "url": "./#subjects" }
