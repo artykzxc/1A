@@ -4,8 +4,8 @@ html[data-theme] {
     --flow-wash:color-mix(in srgb,var(--primary) 16%,var(--card));
     --flow-highlight:color-mix(in srgb,var(--secondary) 12%,var(--card));
 }
-html[data-theme="requiem"] {--flow-wash:#e4f2ef;--flow-highlight:#edf6f2}
-html[data-theme="transcendence"] {--flow-wash:#38235a;--flow-highlight:#201935}
+html[data-theme="requiem"] {--flow-wash:#e1efe5;--flow-highlight:#f8f2e5}
+html[data-theme="transcendence"] {--flow-wash:#432a56;--flow-highlight:#302843}
 .flow-icon {width:20px;height:20px;stroke-width:1.9;flex:none;pointer-events:none}
 html[data-theme] .app-shell {padding-top:max(8px,env(safe-area-inset-top,0px))}
 html[data-theme] .app-shell .top {
@@ -59,13 +59,13 @@ html[data-theme] #smart-panel {
 }
 html[data-theme] #smart-panel::before {content:none}
 html[data-theme=almighty],[data-theme-choice=almighty] {
-    --sky-base:#16284b;--sky-glow:#244f85;--sky-line:#385b87;--sky-ink:#90dcff;--snow:#dcf3ff;
+    --sky-base:#122e52;--sky-glow:#154776;--sky-line:#3a6590;--sky-ink:#81e6ff;--snow:#def6ff;
 }
 html[data-theme=requiem],[data-theme-choice=requiem] {
-    --sky-base:#fffefa;--sky-glow:#b4dfd2;--sky-line:#b3d1c9;--sky-ink:#16776e;--snow:#fff;
+    --sky-base:#fffcf3;--sky-glow:#c5e6d5;--sky-line:#a2bfad;--sky-ink:#257556;--snow:#fff;
 }
 html[data-theme=transcendence],[data-theme-choice=transcendence] {
-    --sky-base:#372452;--sky-glow:#654281;--sky-line:#664f82;--sky-ink:#ebbbff;--snow:#f7e7ff;
+    --sky-base:#3b204f;--sky-glow:#58356e;--sky-line:#80558f;--sky-ink:#f4baff;--snow:#ffeefe;
 }
 .smart-top {
     display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:1px 8px;align-items:center;
@@ -612,7 +612,7 @@ html[data-theme] .app-shell .brand-mark {color:inherit}
 html[data-theme] .app-shell .top-btns::after {content:"";position:absolute;left:50%;width:1px;height:18px;top:calc(50% - 9px);background:var(--flow-line)}
 html[data-theme] #seg,.app-settings #period {background:color-mix(in srgb,var(--mute) 12%,var(--bg))}
 html[data-theme] #seg button[aria-pressed=true],.app-settings #period button[aria-pressed=true] {
-    background:var(--surface-raised);box-shadow:0 2px 6px var(--shadow-color),inset 0 0 0 1px var(--flow-line);
+    background:var(--flow-wash);box-shadow:0 2px 6px var(--shadow-color),inset 0 0 0 1px color-mix(in srgb,var(--accent-text) 74%,var(--card));
 }
 html[data-theme] :is(#smart-time,.t,#smart-room,.ws-time,.ad-nearest-link small,.ad-due) {font-variant-numeric:tabular-nums}
 html[data-theme] #smart-panel .smart-label {font-size:12px;line-height:1.15}

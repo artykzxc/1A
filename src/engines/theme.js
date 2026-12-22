@@ -2,13 +2,13 @@ import {icon} from '../ui/icons.js';
 import { storage } from "../core/storage.js";
 export const THEMES = Object.freeze(["almighty", "requiem", "transcendence"]);
 const THEME_LABELS = {almighty:"Eclipse",transcendence:"Transcendence",requiem:"Requiem"};
-export const THEME_COLORS = Object.freeze({almighty:"#091224",transcendence:"#160f23",requiem:"#f5f4ef"});
-export const DEFAULT_ACCENTS = Object.freeze({almighty:"#355fdb",transcendence:"#cab1ff",requiem:"#006c68"});
-const THEME_SURFACES = Object.freeze({almighty:"#131f36",transcendence:"#251a36",requiem:"#fffefa"});
+export const THEME_COLORS = Object.freeze({almighty:"#070f1c",transcendence:"#150f21",requiem:"#f4f0e7"});
+export const DEFAULT_ACCENTS = Object.freeze({almighty:"#83baff",transcendence:"#e8b4ff",requiem:"#125e49"});
+const THEME_SURFACES = Object.freeze({almighty:"#132337",transcendence:"#2a1d38",requiem:"#fffef9"});
 const LEGACY_THEMES = Object.freeze({cyberpunk:"almighty",aurora:"transcendence",zenith:"requiem",amoled:"requiem"});
 export function normalizeTheme(mode) {return THEMES.includes(mode) ? mode : Object.hasOwn(LEGACY_THEMES,mode) ? LEGACY_THEMES[mode] : "almighty";}
 const ACCENT_LABELS = Object.freeze({default:"Стандарт",indigo:"Индиго",violet:"Фиолетовый",cyan:"Циан",emerald:"Изумруд",rose:"Розовый",amber:"Янтарь",blue:"Синий",teal:"Бирюза",ruby:"Рубин",orange:"Оранжевый",orchid:"Орхидея",lime:"Лайм"});
-const accents = {indigo:["#a5b4fc","#4338ca"],violet:["#c4b5fd","#6d28d9"],cyan:["#67e8f9","#0e7490"],emerald:["#6ee7b7","#047857"],rose:["#fda4af","#be123c"],amber:["#fcd34d","#92400e"],blue:["#93c5fd","#1d4ed8"],teal:["#5eead4","#0f766e"],ruby:["#fda4af","#9f1239"],orange:["#fdba74","#9a3412"],orchid:["#f0abfc","#a21caf"],lime:["#bef264","#3f6212"]};
+const accents = {indigo:["#a5b4fc","#4338ca"],violet:["#c4b5fd","#6d28d9"],cyan:["#67e8f9","#075f78"],emerald:["#6ee7b7","#00633e"],rose:["#fda4af","#be123c"],amber:["#fcd34d","#92400e"],blue:["#93c5fd","#1d4ed8"],teal:["#5eead4","#00635f"],ruby:["#fda4af","#9f1239"],orange:["#fdba74","#9a3412"],orchid:["#f0abfc","#a21caf"],lime:["#bef264","#3f6212"]};
 export function luminance(hex) {
  const rgb=hex.replace(/^#/, "").match(/.{2}/g).map(x=>parseInt(x,16)/255);
  return rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
@@ -35,7 +35,7 @@ function initThemeGallery(select) {
  const gallery=document.createElement("section");gallery.className="theme-gallery";gallery.setAttribute("aria-label","Галерея тем");
  const heading=document.createElement("h3");heading.textContent="Оформление";gallery.append(heading);
  const grid=document.createElement("div");grid.className="theme-gallery-grid";
- const descriptions={almighty:"Сапфир · лёд · янтарь",requiem:"Фарфор · нефрит · коралл",transcendence:"Слива · лаванда · мята"};
+ const descriptions={almighty:"Лазурь · лёд · янтарь",requiem:"Фарфор · хвоя · терракота",transcendence:"Сирень · лёд · золото"};
  for(const mode of THEMES){
   const button=document.createElement("button");button.type="button";button.className="theme-choice";button.dataset.themeChoice=mode;
   const art=document.createElement("span");art.className="theme-art";art.setAttribute("aria-hidden","true");
