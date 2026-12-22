@@ -74,7 +74,7 @@ test('v3.0.1 → RC via the actual PWA update, offline migration and v6 replay',
         await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
         await context.setOffline(true);
         await Promise.all([page.waitForNavigation(),update.tap()]);
-        await expect(pageVersion(page)).toContainText('4.0.0');
+        await expect(pageVersion(page)).toContainText('4.0.1');
         await expect(page.locator('#smart-capture')).toBeEnabled();
         const cache=await page.evaluate(()=>caches.keys());
         expect(cache).toHaveLength(1);expect(cache).not.toEqual(priorCache);
