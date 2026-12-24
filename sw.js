@@ -1,8 +1,8 @@
 
 const CACHE_PREFIX = '1a-v1-';
-const CACHE = CACHE_PREFIX + 'd5fee0dd7d33b1a4';
+const CACHE = CACHE_PREFIX + '2db4b9e486f09a8d';
 const ROOT = self.registration.scope;
-const ASSETS = {"assets/icons/apple-touch-icon.png":"sha256-gjxB+XkPnqSLY7Yt5FucyVE6Zd+QlpAdFxxMdSxVMBI=","assets/icons/favicon.svg":"sha256-VS5+VV39ZBzVUX5Lcg3Vc/TWJ8adfWaYaAob/pJ5Ues=","assets/icons/icon-192.png":"sha256-sOJwCRCeqZYlKfA+rqtSSm86BEmbXmAS/0s+v1lha80=","assets/icons/icon-512.png":"sha256-VMLPNuzmOYQqBzAZ1530XDs1O+CU1MWDGsCoTwj+61U=","assets/icons/maskable-512.png":"sha256-mrpMhxOxziEQavz8lhf9DT/zDkBYAj1D7IyPG/qZGhY=","assets/index-DxMfQ-z0.css":"sha256-CYpYGPml5lxnnAR7Q1cSBmSW9q473D8PHFo2fWE/+JU=","assets/index-DyD7e74-.js":"sha256-vjoGh9VKXoAI3i3V6+MszgOnnQWVT1LTfNb/gtvzItw=","index.html":"sha256-x6qSaGduP0cllGayVMFeKPFAgFnANNXH4Ig06fwxqZI=","manifest.webmanifest":"sha256-l5vSDmySx1YtB1PHPKBF/pzcu4mQ3U+Ahjjew5UQ4M4="};
+const ASSETS = {"assets/icons/apple-touch-icon.png":"sha256-gjxB+XkPnqSLY7Yt5FucyVE6Zd+QlpAdFxxMdSxVMBI=","assets/icons/favicon.svg":"sha256-VS5+VV39ZBzVUX5Lcg3Vc/TWJ8adfWaYaAob/pJ5Ues=","assets/icons/icon-192.png":"sha256-sOJwCRCeqZYlKfA+rqtSSm86BEmbXmAS/0s+v1lha80=","assets/icons/icon-512.png":"sha256-VMLPNuzmOYQqBzAZ1530XDs1O+CU1MWDGsCoTwj+61U=","assets/icons/maskable-512.png":"sha256-mrpMhxOxziEQavz8lhf9DT/zDkBYAj1D7IyPG/qZGhY=","assets/index-DxCnEZIU.js":"sha256-YQ3vrxxIk+StTjFdcnsFjJg1fpqoIfBnNpxNixrXEKY=","assets/index-DxMfQ-z0.css":"sha256-CYpYGPml5lxnnAR7Q1cSBmSW9q473D8PHFo2fWE/+JU=","index.html":"sha256-q0hhMG8XmGa/aSB3jMiAV1hK7tUNOgPDu56s1MvLcdY=","manifest.webmanifest":"sha256-l5vSDmySx1YtB1PHPKBF/pzcu4mQ3U+Ahjjew5UQ4M4=","sonic/eclipse-59cda01d86ce.wav":"sha256-1W1vrjZBW5ny711GVYqZ0wgGVT2PKuzB8P29Xc3uKrY=","sonic/requiem-14844e6233a0.wav":"sha256-32vmFB6g5dyFCVjBF+lCGBrVVwo7y5QrUau7cBL3uvw=","sonic/transcendence-97419ecf0d87.wav":"sha256-K9I9n7KG+JJnLfiLVFH0qgRRFQ30RSnOjnxlcYRhiAk="};
 const FILES = Object.keys(ASSETS);
 
 const ROOT_PATH = new URL(ROOT).pathname;
