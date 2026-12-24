@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.2 — Sonic Identity (2026-12-25)
+
+- Added 33 original interface sounds across three themes.
+- Introduced hybrid sample and synthesis audio engine.
+- Preserved volume controls, mute and lifecycle management.
+- Added offline-ready audio packs.
+- Extended PWA upgrade tests to support audio resources.
+
 ## [4.0.1] — Chromatic Refinement
 
 - Обновлены палитры Eclipse, Requiem и Transcendence.

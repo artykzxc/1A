@@ -1,6 +1,6 @@
 # 1A — Academic Flow
 
-**4.0.1 · Mobile-first · Local-first · Progressive Web App**
+**4.0.2 · Mobile-first · Local-first · Progressive Web App**
 
 [Кандидат на выпуск · экраны, результаты и приёмка на телефонах](docs/academic-flow/rc1/README.md)
 
