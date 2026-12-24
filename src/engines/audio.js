@@ -1,4 +1,5 @@
 import {soundNotes,soundAllowed} from '../core/sonic-profile.js';
+import {createSampleBank} from '../core/sonic-samples.js';
 
 export function createAudioEngine(storage) {
     const SND_KEY='pi-sound', SND_MODES=['on','soft','off'];
@@ -11,7 +12,7 @@ export function createAudioEngine(storage) {
         contextualEnabled=storage.getItem('pi-context-audio')==='1';
     }catch{}
     let actx=null, master=null, analyser=null, idleTimer=0, unlocked=false, generation=0, lastEvent=-Infinity;
-    const voices=new Set();
+    const voices=new Set(), sampleBank=createSampleBank();
     const quietAudio=()=>!soundAllowed({hidden:document.hidden,mode:soundMode,volume:audioVolume});
     const level=()=>quietAudio()?0:audioVolume/100*(soundMode==='soft'?.45:.85);
     function updateAudioGain(){if(master&&actx){master.gain.cancelScheduledValues(actx.currentTime);master.gain.setTargetAtTime(level(),actx.currentTime,.012);}}
@@ -59,7 +60,20 @@ export function createAudioEngine(storage) {
             return ctx.state==='running';
         },()=>false);}catch{return Promise.resolve(false);}
     }
-    function unlockAudio(){const ctx=getCtx();return ctx?resumeContext(ctx):Promise.resolve(false);}
+    function unlockAudio(){const ctx=getCtx();if(ctx)sampleBank.prepare(ctx,document.documentElement.dataset.theme);return ctx?resumeContext(ctx):Promise.resolve(false);}
+    function playSample(ctx,buffer,now){
+        if(quietAudio()||ctx.state!=='running')return false;
+        if(voices.size>=4)stopAudio();else for(const entry of voices)release(entry);
+        const bus=ctx.createGain();bus.gain.value=.5;bus.connect(master);
+        const entry={bus,nodes:[bus],sources:[],releasing:false};voices.add(entry);
+        try{
+            const source=ctx.createBufferSource();entry.sources.push(source);entry.nodes.push(source);
+            source.buffer=buffer;source.connect(bus);
+            source.addEventListener('ended',()=>dispose(entry),{once:true});
+            source.start(ctx.currentTime+.004);
+        }catch{release(entry,true);return false;}
+        lastEvent=now;return true;
+    }
     function playNotes(ctx,notes,now){
         if(quietAudio()||ctx.state!=='running')return false;
         if(voices.size>=4)stopAudio();else for(const entry of voices)release(entry);
@@ -86,20 +100,39 @@ export function createAudioEngine(storage) {
     }
     function requestSound(name,preview=false){
         if(quietAudio())return false;
-        const notes=soundNotes(name,document.documentElement.dataset.theme);
+        const theme=document.documentElement.dataset.theme;
+        const notes=soundNotes(name==='error'?'clear':name,theme);
         if(!notes.length)return false;
         const now=performance.now();
         if(!preview&&now-lastEvent<90)return false;
         const ctx=getCtx();if(!ctx)return false;
         const ticket=++generation;
-        if(ctx.state==='running')return playNotes(ctx,notes,now);
+        const pending=sampleBank.has(theme,name)?sampleBank.prepare(ctx,theme):null;
+        const play=()=>{
+            const buffer=sampleBank.get(ctx,theme,name);
+            return (buffer&&playSample(ctx,buffer,performance.now()))||playNotes(ctx,notes,performance.now());
+        };
+        // Ordinary feedback never waits for a fetch. An explicit preview can wait briefly.
+        if(ctx.state==='running'){
+            if(!preview||!pending)return play();
+            return new Promise(resolve=>{
+                let settled=false;
+                const finish=()=>{
+                    if(settled)return;settled=true;clearTimeout(timer);
+                    if(generation!==ticket||quietAudio()||ctx.state!=='running'||document.documentElement.dataset.theme!==theme){resolve(false);return;}
+                    try{resolve(play());}catch{resolve(false);}
+                };
+                const timer=setTimeout(finish,250);
+                pending.then(finish,finish);
+            });
+        }
         // Keep only the latest requested earcon, and never play it after a long autoplay wait.
         return new Promise(resolve=>{
             const timeout=setTimeout(()=>{if(generation===ticket)generation++;resolve(false);},500);
             resumeContext(ctx).then(ok=>{
                 clearTimeout(timeout);
                 if(!ok||generation!==ticket||performance.now()-now>500||quietAudio()){resolve(false);return;}
-                try{resolve(playNotes(ctx,notes,performance.now()));}catch{resolve(false);}
+                try{resolve(document.documentElement.dataset.theme===theme&&play());}catch{resolve(false);}
             },()=>{clearTimeout(timeout);resolve(false);});
         });
     }

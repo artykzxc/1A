@@ -1,0 +1,200 @@
+[
+  {
+    "theme": "eclipse",
+    "event": "touch",
+    "variant": 1,
+    "path": "sounds/eclipse/touch-1.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "route",
+    "variant": 2,
+    "path": "sounds/eclipse/route-2.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "save",
+    "variant": 1,
+    "path": "sounds/eclipse/save-1.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "done",
+    "variant": 1,
+    "path": "sounds/eclipse/done-1.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "lesson-start",
+    "variant": 2,
+    "path": "sounds/eclipse/lesson-start-2.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "lesson-end",
+    "variant": 1,
+    "path": "sounds/eclipse/lesson-end-1.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "error",
+    "variant": 2,
+    "path": "sounds/eclipse/error-2.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "theme",
+    "variant": 2,
+    "path": "sounds/eclipse/theme-2.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "attach",
+    "variant": 1,
+    "path": "sounds/eclipse/attach-1.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "turn",
+    "variant": 1,
+    "path": "sounds/eclipse/turn-1.wav"
+  },
+  {
+    "theme": "eclipse",
+    "event": "undo",
+    "variant": 2,
+    "path": "sounds/eclipse/undo-2.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "touch",
+    "variant": 2,
+    "path": "sounds/requiem/touch-2.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "route",
+    "variant": 1,
+    "path": "sounds/requiem/route-1.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "save",
+    "variant": 1,
+    "path": "sounds/requiem/save-1.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "done",
+    "variant": 1,
+    "path": "sounds/requiem/done-1.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "lesson-start",
+    "variant": 2,
+    "path": "sounds/requiem/lesson-start-2.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "lesson-end",
+    "variant": 2,
+    "path": "sounds/requiem/lesson-end-2.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "error",
+    "variant": 2,
+    "path": "sounds/requiem/error-2.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "theme",
+    "variant": 2,
+    "path": "sounds/requiem/theme-2.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "attach",
+    "variant": 1,
+    "path": "sounds/requiem/attach-1.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "turn",
+    "variant": 1,
+    "path": "sounds/requiem/turn-1.wav"
+  },
+  {
+    "theme": "requiem",
+    "event": "undo",
+    "variant": 1,
+    "path": "sounds/requiem/undo-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "touch",
+    "variant": 1,
+    "path": "sounds/transcendence/touch-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "route",
+    "variant": 1,
+    "path": "sounds/transcendence/route-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "save",
+    "variant": 1,
+    "path": "sounds/transcendence/save-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "done",
+    "variant": 2,
+    "path": "sounds/transcendence/done-2.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "lesson-start",
+    "variant": 2,
+    "path": "sounds/transcendence/lesson-start-2.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "lesson-end",
+    "variant": 1,
+    "path": "sounds/transcendence/lesson-end-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "error",
+    "variant": 2,
+    "path": "sounds/transcendence/error-2.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "theme",
+    "variant": 1,
+    "path": "sounds/transcendence/theme-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "attach",
+    "variant": 1,
+    "path": "sounds/transcendence/attach-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "turn",
+    "variant": 1,
+    "path": "sounds/transcendence/turn-1.wav"
+  },
+  {
+    "theme": "transcendence",
+    "event": "undo",
+    "variant": 2,
+    "path": "sounds/transcendence/undo-2.wav"
+  }
+]

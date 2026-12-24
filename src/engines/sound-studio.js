@@ -35,7 +35,7 @@ export function initSoundStudio(audio, studio, onMode) {
         if (id !== previewId) return;
         if (!played) { status.textContent = 'Звук недоступен. Проверьте разрешение браузера на воспроизведение звука.'; return; }
         status.textContent = 'Прослушивание: ' + button.textContent;
-        until = performance.now()+650;
+        until = performance.now()+900;
         if (!motionOff()) frame = requestAnimationFrame(draw);
     });
     document.addEventListener('visibilitychange', () => { if(document.hidden) stopMeter(); });
