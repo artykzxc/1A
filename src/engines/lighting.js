@@ -1,4 +1,4 @@
-import { curTheme, fxOff, onMotionChange, lowFX } from './performance.js';
+import { curTheme, fxOff, onEnvironmentChange, lowFX } from './performance.js';
 import { atmosphereProfile } from '../core/atmosphere-profile.js';
 
 const light = document.createElement('div');
@@ -18,7 +18,7 @@ function pulse(x, y) {
  light.style.setProperty('--light-y', `${y}%`);
  animation = light.animate([{opacity:0},{opacity:p.pulse * (lowFX() ? .6 : 1),offset:.35},{opacity:0}], {duration:p.duration,easing:'ease-in-out'});
 }
-onMotionChange(() => {
+onEnvironmentChange(() => {
  const next = curTheme();
  clear();
  light.hidden = fxOff();
@@ -34,7 +34,7 @@ export function lightTarget(control) {
 document.addEventListener('click', event => {
  if (!(event.target instanceof Element)) return;
  const control=event.target.closest('button:not(:disabled), summary');
- if(!control?.closest('#smart-open, #smart-capture, .aw-primary, .sw-action, [data-theme-choice]'))return;
+ if(!control?.closest('#smart-open, #smart-capture, .aw-primary, .sw-action'))return;
  lightTarget(control);
 });
 window.addEventListener('pagehide', clear);

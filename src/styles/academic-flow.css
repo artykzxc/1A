@@ -90,12 +90,18 @@ html[data-theme=transcendence],[data-theme-choice=transcendence] {
 }
 .smart-sky {
     position:absolute;pointer-events:none;z-index:-1;top:-12px;right:-17px;width:clamp(148px,46vw,184px);
-    color:var(--sky-ink);mask-image:radial-gradient(ellipse 78% 84% at 73% 7%,#000 58%,transparent);
+    color:var(--sky-ink);
 }
-.smart-sky>g {display:none}
+#smart-panel .smart-sky {
+    /* The horizon fades above the subject, even when a heading wraps. */
+    --label-cut:linear-gradient(98deg,transparent 17%,#000 39%);
+    mask-image:var(--label-cut),linear-gradient(#000 39px,transparent var(--sky-edge,74px));
+    -webkit-mask-composite:source-in;
+    mask-composite:intersect;
+}
+.smart-sky>g,.atmosphere-field>g {display:none}
 .theme-landscape .sky-winter {display:none}
 html[data-period=winter] .sky-winter {display:block}
-html:not([data-theme=requiem]) .sky-stars {display:block}
 html[data-theme=almighty] .sky-orbit,html[data-theme=requiem] .sky-wave,html[data-theme=transcendence] .sky-prism {display:block}
 html[data-lite] .smart-sky,html[data-fx-quality=lite] .smart-sky {display:none}
 html[data-theme] #smart-panel .smart-track {
@@ -154,7 +160,7 @@ html[data-theme] #smart-panel.is-compact #smart-name {grid-column:1;font-size:14
 @media(max-width:360px) {
     .smart-top {grid-template-columns:minmax(0,1fr) 52px;column-gap:4px}
     .smart-action {width:52px;height:52px}
-    .smart-sky {right:-13px;top:-7px}
+    .smart-sky {right:-13px;top:-7px;--sky-edge:63px}
     html[data-theme] #smart-panel:not(.is-compact) {padding-block:6px 4px}
     html[data-theme] #list .card>div:nth-child(2) {padding:9px 10px}
     .smart-heading {font-size:12px}
@@ -352,7 +358,7 @@ html[data-theme] .ad-page .ad-filters button:active {background:var(--pressed)}
     display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
 }
 .ad-item .ad-subject-name {display:flex;gap:5px;align-items:center;font-size:var(--type-caption);line-height:1.3;font-weight:560;color:var(--mute);margin:0}
-.ad-item .ad-subject-name .flow-icon {width:15px;height:15px;color:var(--course-ink)}
+.ad-item .ad-subject-name .flow-icon {display:block;width:15px;height:15px;color:var(--course-ink)}
 @media(max-width:350px){.ad-item .ad-subject-name .flow-icon {display:none}}
 .ad-item .ad-due {
     display:inline-flex;gap:5px;align-items:center;justify-self:start;
@@ -464,11 +470,15 @@ html[data-theme] #student-tools .aw-directory-link {
     border:0;margin:0;padding:0;letter-spacing:var(--tracking-item);
     color:var(--ink);font-size:var(--type-item);font-weight:700;line-height:1.24;background:none;overflow-wrap:anywhere;
 }
-.st-mark {
-    display:grid;place-items:center;align-self:stretch;width:44px;margin-left:-4px;border-radius:12px 0 12px 0;
-    color:var(--course-ink);background:color-mix(in srgb,var(--course-ink) 12%,var(--card));
+/* The button owns the hit area. Its badge stays inset from the spine and
+   square even when the title and teacher occupy several lines. */
+.st-mark,#aw-title>.flow-icon {
+    box-sizing:border-box;width:36px;height:36px;border-radius:11px;
+    color:var(--course-ink);background:color-mix(in srgb,currentColor 12%,var(--card));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 19%,transparent);
 }
-.st-mark .flow-icon {width:22px;height:22px;stroke-width:1.8}
+.st-mark {display:grid;place-items:center;align-self:center;margin-inline-start:var(--space-1)}
+.st-mark .flow-icon {display:block;width:22px;height:22px;stroke-width:1.8}
 .st-title {display:grid;gap:3px;min-width:0;padding-block:var(--space-2) 5px}
 .st-teacher {font-size:13px;color:var(--mute);font-weight:500;letter-spacing:0}
 .aw-directory-link>.flow-icon {color:var(--mute);width:17px}
@@ -492,7 +502,8 @@ html[data-theme] #student-tools .aw-directory-link {
     .st-links button {font-size:12px;gap:3px;padding-inline:1px}
     .st-links:has(button:nth-child(3)) .flow-icon {display:none}
     #st-personal {font-size:12px;padding-inline:8px}
-    .st-mark {width:34px;height:34px}
+    .st-mark {width:30px;height:30px;border-radius:9px;margin-inline-start:2px}
+    .st-mark .flow-icon {width:20px;height:20px}
     html[data-theme] #student-tools .aw-directory-link {gap:7px;font-size:16px}
 }
 html[data-theme] .app-settings .utility-details {margin:0 0 var(--space-2);padding:0 var(--inset)}
@@ -531,7 +542,7 @@ html[data-theme] :is(.ad-stats,#student-tools .app-subpanel)>summary {font-size:
 #academic-workspace .aw-header {padding:calc(9px + env(safe-area-inset-top,0px)) 14px 10px}
 #academic-workspace .aw-header h2 {font-size:var(--type-section);letter-spacing:var(--tracking-item);line-height:1.2;margin:0;min-width:0}
 #aw-title:not([hidden]) {display:flex;align-items:center;gap:10px}
-#aw-title .flow-icon {width:36px;height:36px;padding:7px;background:var(--course-wash);color:var(--course-ink);border-radius:var(--r-ctl)}
+#aw-title>.flow-icon {display:block;padding:7px;stroke-width:1.8}
 #academic-workspace .aw-teacher {margin:3px 0 0 46px;font-size:var(--type-meta)}
 #academic-workspace .aw-header:has(#aw-title[hidden]) .aw-teacher {margin-left:0}
 #academic-workspace.aw-short #aw-title .flow-icon {display:none}
@@ -786,8 +797,9 @@ html[data-theme] :is(#list .empty,#st-directory .st-empty,.aw-dialog .aw-empty)>
     border-radius:var(--r-ctl);border:1px solid var(--focus-edge);cursor:pointer;
 }
 /* The longer room-change label needs an uninterrupted surface. */
-@media(max-width:399px){
+@media(max-width:440px){
     #smart-panel:is([data-state=break],[data-state=window],[data-state=session-start]) .smart-sky {
-        mask-image:linear-gradient(100deg,transparent 37%,#000 74%);
+        --end:clamp(47px,calc(170px - 26vw),77px);
+        --label-cut:linear-gradient(135deg,transparent var(--end),#000 calc(var(--end) + 24px));
     }
 }

@@ -1,24 +1,101 @@
-/* Above abstract backgrounds (-2), below all interactive content. */
-.atmosphere-canvas {position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;}
-.atmosphere-canvas[hidden],html[data-lite] .atmosphere-canvas,html[data-paused] .atmosphere-canvas {display:none!important;}
-html[data-atmosphere] .ambient i {animation:none!important;}
-@media(prefers-reduced-motion:reduce){.atmosphere-canvas{display:none!important;}}
-
-/* Atmosphere 3.0: static layered light, never a moving full-screen blur. */
-html[data-theme] .ambient {display:none!important;}
-:root[data-theme="almighty"] {--aurora-a:#2268ca4d;--aurora-b:#147e8d22;--aurora-c:#3667c424;--aurora-edge:#030b167a;}
-:root[data-theme="requiem"] {--aurora-a:#93af8338;--aurora-b:#fffdf3b5;--aurora-c:#eaa85d31;--aurora-edge:#c6914c1c;}
-:root[data-theme="transcendence"] {--aurora-a:#7045cf55;--aurora-b:#3782b427;--aurora-c:#d24e922d;--aurora-edge:#0c061878;}
-html[data-theme] body::before {
- background:radial-gradient(ellipse 85% 55% at 90% 0%,var(--aurora-a),transparent 100%),
- radial-gradient(ellipse 70% 45% at -10% 48%,var(--aurora-b),transparent 100%),
- radial-gradient(ellipse 75% 40% at 100% 100%,var(--aurora-c),transparent 100%),
- linear-gradient(155deg,transparent 45%,var(--aurora-edge)),var(--bg);
- animation:none;transform:none;
+/* The permanent layer is static. Movement is confined to small objects or
+   to the opacity of existing surfaces, never a full-screen animated filter. */
+:root[data-theme="almighty"] {
+    --aurora-a:#1a61bd63;--aurora-b:#147e8d27;--aurora-c:#3667c424;--aurora-edge:#030b167a;
+    --field-color:#84dcff;--field-alpha:.26;--sky-tempo:1.5;
 }
-/* Content surfaces stay opaque; the lesson colors and contrast remain intact. */
-html[data-theme] #smart-panel {box-shadow:0 8px 24px var(--shadow-color),inset 0 1px 0 color-mix(in srgb,var(--primary) 22%,transparent);}
-html[data-theme] .app-nav {box-shadow:0 -6px 20px var(--shadow-color);}
-html[data-theme]:is([data-lite],[data-fx-quality="lite"]) body::before {display:none;}
-html[data-theme]:is([data-lite],[data-fx-quality="lite"]) :is(#smart-panel,.app-nav) {box-shadow:none;}
-@media(prefers-reduced-motion:reduce){html[data-theme] body::before{animation:none;}}
+:root[data-theme="requiem"] {
+    --aurora-a:#a1b58051;--aurora-b:#fffdf3b5;--aurora-c:#eaa85d35;--aurora-edge:#c6914c1c;
+    --field-color:#527a4a;--field-alpha:.21;--sky-tempo:1.9;
+}
+:root[data-theme="transcendence"] {
+    --aurora-a:#7545c96b;--aurora-b:#3782b42c;--aurora-c:#d24e9235;--aurora-edge:#0c061878;
+    --field-color:#edd6ff;--field-alpha:.36;--sky-tempo:2.2;
+}
+html[data-theme] body::before {
+    background:radial-gradient(ellipse 78% 44% at 80% 0%,var(--aurora-a),transparent),
+        radial-gradient(ellipse 66% 50% at -10% 51%,var(--aurora-b),transparent),
+        radial-gradient(ellipse 70% 40% at 100% 100%,var(--aurora-c),transparent),
+        linear-gradient(155deg,transparent 45%,var(--aurora-edge)),var(--bg);
+    animation:none;transform:none;
+}
+.atmosphere-field,.atmosphere-canvas {pointer-events:none;z-index:-1;display:block}
+.atmosphere-field {
+    position:absolute;inset:max(0px,env(safe-area-inset-top,0px)) 0 auto;width:100%;height:auto;
+    color:var(--field-color);opacity:var(--field-alpha);
+    mask-image:radial-gradient(ellipse 36% 60% at 75% 2%,#000 12%,transparent);
+}
+.atmosphere-canvas {position:fixed;inset:0;width:100%;height:100%}
+.atmosphere-canvas[hidden],html[data-paused] .atmosphere-canvas {display:none!important}
+html[data-screen=tasks] .atmosphere-canvas {opacity:.42}
+html[data-immersion=balanced] .atmosphere-field {opacity:calc(var(--field-alpha) * .83)}
+
+/* The real day moves a small light source through the landscape. A start
+   during winter is an instant, never a progress indicator or an alarm. */
+:root {--azimuth:0px;--rise:0px;--scene-light:.92;--beam:var(--primary)}
+:root[data-sky=before] {--azimuth:-8px;--rise:9px;--beam:var(--next)}
+:root[data-sky=live] {--rise:-2px;--scene-light:1;--beam:var(--live)}
+:root[data-sky=break] {--azimuth:7px;--rise:3px;--beam:var(--next)}
+:root[data-sky=window] {--azimuth:-6px;--rise:1px;--beam:var(--secondary)}
+:root[data-sky=finished] {--azimuth:10px;--rise:17px;--scene-light:.74;--beam:var(--contrast)}
+:root[data-sky=quiet] {--rise:6px;--scene-light:.72}
+:root[data-sky=consultation] {--azimuth:-7px;--rise:5px;--beam:var(--lec)}
+:root[data-sky=preparation] {--azimuth:4px;--rise:1px;--beam:var(--sem)}
+:root[data-sky=session-start] {--rise:-3px;--scene-light:1;--beam:var(--primary)}
+.smart-sky .sky-light {transform:translate(var(--azimuth),var(--rise));opacity:var(--scene-light)}
+.smart-sky .sky-detail {opacity:var(--scene-light)}
+html[data-theme][data-immersion] #smart-panel {
+    box-shadow:inset 0 1px var(--rim),0 5px 15px var(--shadow-color),
+        0 2px 22px -7px color-mix(in srgb,var(--beam) 30%,transparent);
+}
+html[data-theme][data-immersion] .smart-action::before {
+    content:"";position:absolute;pointer-events:none;z-index:-2;inset:-28px -26px -10px -149px;
+    color:var(--beam);
+    background:radial-gradient(ellipse at 65% 42%,color-mix(in srgb,currentColor 20%,transparent),transparent 59%);
+    opacity:var(--scene-light);
+}
+#smart-panel:is([data-state=break],[data-state=window],[data-state=session-start]) .smart-action::before {
+    mask-image:linear-gradient(125deg,transparent 48%,#000 73%);
+}
+html[data-theme][data-immersion] .app-nav::before {
+    box-shadow:inset 0 1px var(--rim);
+    background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 65%),
+        linear-gradient(140deg,var(--pressed),var(--flow-wash));
+}
+html[data-theme][data-immersion] .app-shell .brand-eyebrow {
+    box-shadow:inset 0 1px var(--rim),0 2px 13px color-mix(in srgb,var(--acc) 18%,transparent);
+}
+html[data-theme] .app-nav {box-shadow:0 -6px 20px var(--shadow-color)}
+
+/* Content wins. Hide moving decorations immediately, soften the static
+   layers underneath the whole stack and let them settle on the way back. */
+html[data-theme][data-presence=focus] body::before {opacity:.38}
+html[data-presence=focus] .atmosphere-field {opacity:0}
+html[data-presence=focus] :is(.smart-sky,.smart-action::before) {opacity:.45}
+html[data-theme]:is([data-lite],[data-fx-quality=lite]) body::before {display:none}
+html[data-theme]:is([data-immersion=minimal],[data-immersion=essential]) {
+    & .atmosphere-field {opacity:0}
+    & .smart-action::before {display:none}
+    & #smart-panel {box-shadow:inset 0 1px var(--rim)}
+    & .app-shell .brand-eyebrow {box-shadow:none}
+}
+html[data-theme]:is([data-lite],[data-fx-quality=lite]) :is(#smart-panel,.app-nav) {box-shadow:none}
+@media(prefers-reduced-motion:no-preference){
+    html:is([data-immersion=immersive],[data-immersion=balanced]):not([data-paused]){
+        & .atmosphere-field,& .atmosphere-canvas,& body::before,& .smart-sky {
+            transition:opacity var(--motion-sheet) var(--motion-ease);
+        }
+        & .smart-action::before {
+            transition:opacity var(--motion-sheet) var(--motion-ease),color var(--motion-sheet) var(--motion-ease);
+        }
+        &[data-presence=ambient] {
+            & .smart-sky .sky-light,& .smart-sky .sky-detail {
+                transition:transform calc(var(--motion-sheet) * var(--sky-tempo)) var(--motion-ease),
+                    opacity var(--motion-sheet) var(--motion-ease);
+            }
+            & #smart-panel {transition:box-shadow var(--motion-sheet) var(--motion-ease)}
+        }
+    }
+    @starting-style {.atmosphere-canvas:not([hidden]) {opacity:0}}
+}
+@media(prefers-reduced-motion:reduce){.atmosphere-canvas{display:none!important}}

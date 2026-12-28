@@ -1,4 +1,4 @@
-import { fxOff } from './performance.js';
+import { motionOff } from './performance.js';
 import { ring, ripple } from './effects.js';
 import {clockMotion} from './motion.js';
 
@@ -9,7 +9,7 @@ export function resetContext() { previous = null; }
 document.addEventListener('visibilitychange', resetContext);
 window.addEventListener('pageshow', resetContext);
 export function contextualFeedback(event, target) {
-    if (fxOff() || !target) return;
+    if (motionOff() || !target) return;
     const r = target.getBoundingClientRect();
     if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return;
     const panel=target.closest('#smart-panel');

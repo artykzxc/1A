@@ -42,9 +42,10 @@ function initThemeGallery(select) {
   const mini=document.createElement("span");mini.className="theme-mini";
   const landscape=document.querySelector('#smart-panel .smart-sky').cloneNode(true);
   landscape.setAttribute('class','theme-landscape');
+  landscape.setAttribute('preserveAspectRatio','xMidYMid slice');
   const motif={almighty:'sky-orbit',requiem:'sky-wave',transcendence:'sky-prism'}[mode];
-  for(const g of landscape.querySelectorAll('g')){
-   if(!g.classList.contains(motif)&&!g.classList.contains('sky-winter')&&!(mode!=='requiem'&&g.classList.contains('sky-stars')))g.remove();
+  for(const g of [...landscape.children]){
+   if(!g.classList.contains(motif)&&!g.classList.contains('sky-winter'))g.remove();
   }
   mini.append(landscape);
   for(const [kind,label] of [["lecture","Лекция"],["seminar","Семинар"],["session","Занятие"]]){
@@ -114,7 +115,9 @@ export function initAccentStudio(){
             if (metaTheme) {
                 metaTheme.setAttribute("content", THEME_COLORS[validMode]);
             }
-            if (previous && previous !== validMode && document.body && document.body.animate && !document.hidden && !document.documentElement.hasAttribute("data-lite") && document.documentElement.dataset.fxQuality!=='lite' && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+            if (previous && previous !== validMode && document.body && document.body.animate && !document.hidden &&
+                document.documentElement.matches('[data-immersion=immersive][data-presence=ambient]') &&
+                !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
                 const old = document.getElementById("theme-veil"); if (old) old.remove();
                 const veil = document.createElement("div"); veil.id = "theme-veil"; veil.setAttribute("aria-hidden", "true"); document.body.appendChild(veil);
                 const frames = validMode === "almighty" ? [{opacity:.12,transform:"scaleX(.4)"},{opacity:0,transform:"scaleX(1.2)"}] : validMode === "requiem" ? [{opacity:.08},{opacity:0}] : [{opacity:.16,transform:"scale(.8)"},{opacity:0,transform:"scale(1.4)"}];

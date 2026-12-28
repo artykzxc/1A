@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="atmosphere-field" viewBox="0 0 400 136" fill="none" aria-hidden="true" focusable="false">
+    <!-- Artwork in 180 × 92 local coordinates. Only the light source moves
+         with the real day. The land stays still, even in miniature. -->
+    <defs>
+        <path id="sky-glint" d="M0-6Q.6-.6 4 0Q.6.6 0 6Q-.6.6-4 0Q-.6-.6 0-6" fill="currentColor"/>
+        <radialGradient id="digital-aura">
+            <stop stop-color="#aefaff"/>
+            <stop offset=".49" stop-color="#5de9fc" stop-opacity=".72"/>
+            <stop offset=".72" stop-color="#428cff" stop-opacity=".3"/>
+            <stop offset="1" stop-color="#458aff" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="digital-night" x2=".35" y2="1">
+            <stop stop-color="#08152f"/>
+            <stop offset="1" stop-color="#2365a0"/>
+        </linearGradient>
+        <g id="digital-orbit">
+            <circle cx="69" cy="25" r="35" fill="url(#digital-aura)"/>
+            <g stroke="#9fefff" stroke-width=".7">
+                <path d="M28 25h15m52 0h25M69 1v7m0 33v6" opacity=".74"/>
+                <circle cx="69" cy="25" r="21" opacity=".52" stroke-dasharray="1 3 24 5"/>
+                <path d="M52 39a22 22 0 0 1 30-32" opacity=".76"/>
+            </g>
+            <circle cx="69" cy="25" r="14.5" fill="#c7ffff"/>
+            <circle cx="70.4" cy="23.9" r="14" fill="url(#digital-night)" stroke="#8cdefa" stroke-width=".6"/>
+            <path d="M29 44Q64 40 110 4" stroke="#8cfff5" opacity=".58" stroke-width=".7"/>
+            <circle cx="94" cy="16" r="1.8" fill="#f8f6c7"/>
+            <use href="#sky-glint" x="58" y="35" color="#fff"/>
+            <path d="M37 17h6m-3-3v6m52 11h4m-2-2v4" stroke="#93d9ff"/>
+        </g>
+        <g id="digital-range">
+            <path d="M0 57 36 33 57 48 64 44 71 49 95 26 119 44 148 32 180 44V79H0Z" fill="#3a75b4"/>
+            <path d="m57 48 7-4 7 5 24-23 24 18-22-10-5 6-1-4-12 12-4 1-3 6Z" fill="#99e8ff"/>
+            <path d="M0 65 32 43 38 46 50 32 67 51 73 48 83 54 103 37 113 45 131 39 145 54 180 41V92H0Z" fill="#1a4574"/>
+            <path d="M30 54 50 32 67 51 54 43 57 51 47 40Z" fill="#5797d3"/>
+            <path d="M27 58 50 32 46 44ZM50 32 58 41 51 38 49 40Z" fill="#cbfcff"/>
+            <path d="m75 57 28-20-5 11-8 2-3 6Zm28-20 4 11 18 8Z" fill="#4384b8"/>
+            <path d="M0 62 29 50 44 55 53 48 71 58 85 56 97 50 107 52 126 42 180 53V92H0Z" fill="#102e55"/>
+            <path d="M32 59 62 58H89L168 51" stroke="#5ee0d0" stroke-width=".8" opacity=".84"/>
+        </g>
+        <g id="digital-lake" stroke-linecap="round">
+            <path d="M16 68 63 58 48 78m8 4 12-24 4 22m12 0-11-22 26 14M31 65h95m-95 8h91" stroke="#5caffa" stroke-width=".7" opacity=".49"/>
+            <path d="M55 60h30m-26 3h12m-4 3h12m-19 3h15m-17 4h5" stroke="#81fafa"/>
+            <path d="M48 56h5m41-2h2m7-3h2" stroke="#ffda9f" stroke-width="1.5"/>
+        </g>
+
+        <radialGradient id="sanctuary-light">
+            <stop offset=".22" stop-color="#fffacc"/>
+            <stop offset=".54" stop-color="#ffd385" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#f5c677" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="sanctuary-sky" x2="0" y2="1">
+            <stop stop-color="#dc6632"/>
+            <stop offset="1" stop-color="#ffd472"/>
+        </linearGradient>
+        <g id="sanctuary-sun">
+            <ellipse cx="70" cy="29" rx="55" ry="43" fill="url(#sanctuary-light)"/>
+            <circle cx="70" cy="29" r="19" stroke="#cc783b" opacity=".54" stroke-width=".75"/>
+            <circle cx="70" cy="29" r="15.5" fill="url(#sanctuary-sky)"/>
+            <path d="M25 27h38m-25 4h29m13-8h27m-34 4h23" stroke="#fffbed" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M34 15q4-1 6 3 1-5 6-6m1 8q3-1 4 2 1-4 5-4m26-8q4 0 5 3 2-5 7-5" stroke="#805134" stroke-width="1.15" stroke-linecap="round"/>
+        </g>
+        <g id="sanctuary-hills">
+            <path d="M0 53Q23 23 55 38T96 37T140 29L180 19V85H0Z" fill="#cbad69"/>
+            <path d="M0 53Q28 34 46 47C73 54 90 22 110 34S155 44 180 32V92H0Z" fill="#8baa7b"/>
+            <path d="M0 45C27 54 34 27 62 44S109 45 125 38 164 36 180 46V92H0Z" fill="#5c9472"/>
+            <path d="M0 60Q23 51 44 53C78 58 88 39 114 45S154 58 180 44V92H0Z" fill="#387964"/>
+            <path d="M0 60Q39 42 63 53T121 57Q153 43 180 56V92H0Z" fill="#9fb47e"/>
+            <path d="M43 49C114 50 47 55 76 59S82 69 62 76H29C54 68 93 65 63 60S115 52 43 49Z" fill="#fff8d6"/>
+            <path d="M0 61Q41 49 68 62 42 60 28 79L0 77ZM70 79Q79 54 118 54T180 64V92H70Z" fill="#265949"/>
+        </g>
+        <path id="sanctuary-fir" d="m0 0-3 9 1.8-.6-3 6.4 2.2-.6-3.4 6.6H-.8v4H.8v-4h4.6L2 14.2l2.2.6-3-6.4L3 9Z"/>
+        <g id="sanctuary-pines" fill="#163f39">
+            <use href="#sanctuary-fir" transform="translate(38 35) scale(1.16)"/>
+            <use href="#sanctuary-fir" transform="translate(45 42) scale(.86)"/>
+            <use href="#sanctuary-fir" transform="translate(51 48) scale(.54)"/>
+            <use href="#sanctuary-fir" transform="translate(89 43) scale(.8)"/>
+            <use href="#sanctuary-fir" transform="translate(96 33) scale(1.26)"/>
+            <use href="#sanctuary-fir" transform="translate(103 38) scale(1.15)"/>
+            <use href="#sanctuary-fir" transform="translate(111 42) scale(.8)"/>
+        </g>
+
+        <radialGradient id="ethereal-haze">
+            <stop stop-color="#ffd6fb"/>
+            <stop offset=".43" stop-color="#ba82fc" stop-opacity=".65"/>
+            <stop offset="1" stop-color="#9759f0" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ethereal-limb" cx=".78" cy=".91" r=".89">
+            <stop stop-color="#31205e"/>
+            <stop offset=".57" stop-color="#7855bf"/>
+            <stop offset=".85" stop-color="#e7a8fd"/>
+            <stop offset="1" stop-color="#ffe2ce"/>
+        </radialGradient>
+        <linearGradient id="ethereal-drift" x2="1" y2=".25">
+            <stop stop-color="#a58cff" stop-opacity="0"/>
+            <stop offset=".57" stop-color="#eeaffe"/>
+            <stop offset="1" stop-color="#78d4ff" stop-opacity=".1"/>
+        </linearGradient>
+        <g id="ethereal-planet">
+            <ellipse cx="69" cy="28" rx="59" ry="42" fill="url(#ethereal-haze)"/>
+            <g transform="rotate(-20 69 28)">
+                <ellipse cx="69" cy="28" rx="36" ry="7" stroke="#95e0ff" stroke-width=".75" opacity=".7"/>
+                <ellipse cx="69" cy="28" rx="31" ry="5" stroke="#facdff" stroke-width="2.6"/>
+                <circle cx="69" cy="28" r="17" fill="url(#ethereal-limb)" stroke="#f5b9fb" stroke-width=".75"/>
+                <path d="M38 28a31 5 0 0 0 62 0" stroke="#ffdfd7" stroke-width="2.3"/>
+                <path d="M33 28a36 7 0 0 0 72 0" stroke="#9edefe"/>
+            </g>
+            <circle cx="39" cy="24" r="3.3" fill="url(#ethereal-limb)"/>
+            <circle cx="103" cy="10" r="1.6" fill="#fff1ce"/>
+            <use href="#sky-glint" x="48" y="14" color="#acffff"/>
+            <use href="#sky-glint" x="95" y="33" color="#ffd6f9"/>
+        </g>
+        <g id="ethereal-cloud">
+            <path d="M0 47Q42 58 69 52C122 40 116 16 180 5V16C125 26 119 53 77 57Q34 64 0 47Z" fill="url(#ethereal-drift)" opacity=".55"/>
+            <path d="M3 45Q62 70 116 28T180 7M55 67Q106 53 124 32T180 12" stroke="url(#ethereal-drift)" stroke-width=".7"/>
+            <path d="M0 59Q19 54 38 61T86 60T136 49T180 39V92H0Z" fill="#644f99"/>
+            <path d="M0 56Q35 69 60 66T121 58T180 35V92H0Z" fill="#34224e"/>
+        </g>
+        <g id="ethereal-isles">
+            <path d="m31 48 24 2-12 14Zm43 10 28-9-9 18Z" fill="#271844"/>
+            <path d="m43 64 3-14h9Zm50 3-10-12-9 3Z" fill="#776aca"/>
+            <path d="m31 48 15-3 9 5Zm43 10 10-8 18-1Z" fill="#cab5ff"/>
+            <path d="m37 48 9-3 9 5Zm37 10 16-6 12-3Z" fill="#ffe5eb"/>
+            <path d="M44 42v-5m4 6v-2m41 6v-7" stroke="#b7e5ff" stroke-width=".8"/>
+            <use href="#sky-glint" x="63" y="55" color="#ffe4c6"/>
+        </g>
+        <g id="winter-lights" fill="var(--snow)">
+            <circle cx="27" cy="16" r="1.7"/><circle cx="54" cy="6" r="1.3"/><circle cx="87" cy="18" r="1"/>
+            <circle cx="49" cy="31" r="1.6"/><circle cx="34" cy="51" r="1"/><circle cx="56" cy="53" r="1.3"/>
+            <circle cx="81" cy="40" r="1.5"/><circle cx="92" cy="55" r="1.6"/><circle cx="102" cy="32" r="1.4"/>
+            <path d="M3 75Q35 52 59 64T126 55L180 47V92H0Z" opacity=".64"/>
+            <path d="M104 2v15m-6.5-11 13 7m0-7-13 7M101 4l3 2 3-2m-6 11 3-2 3 2" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        </g>
+    </defs>
+    <!-- Quiet extensions of each horizon in the negative space of the header. -->
+    <g class="sky-orbit" stroke="currentColor" stroke-width=".8">
+        <path d="M98 65H189l59-59h49l19-19M125 76h76l59-59h44l24-24M165 81h44l50-50h19M238 113l65-65h46l61-61M317 96l71-71h26"/>
+        <path d="M197-10 105 82M245-9l-91 91M357-9l-99 99M397-9l-99 99M405 65H151M390 83H46M409 99H35" opacity=".46"/>
+        <path d="M190 56l42-42m37 3h18m21 31h32m16-7 34-34" stroke-width="2.5" opacity=".5"/>
+        <g fill="currentColor" stroke="none">
+            <circle cx="259" cy="31" r="2.4"/><circle cx="304" cy="17" r="2.1"/><circle cx="349" cy="48" r="2.2"/>
+            <rect x="244" y="2" width="7" height="7" transform="rotate(45 248 6)"/>
+        </g>
+    </g>
+    <g class="sky-wave" fill="currentColor">
+        <path d="M208 0Q239 6 248 33 217 27 208 0M247 33Q249 5 284 3 272 29 247 33M201 16Q224 18 237 43 209 39 201 16M235 44Q254 28 281 38 256 59 235 44M327-2Q338 18 366 19 355-2 327-2M365 21Q373 4 403 1 392 24 365 21M371 29Q400 24 407 52 391 52 371 29"/>
+        <path d="M269-9Q249 34 207 80M248 33l-29-23m29 23 24-22m-38 33-21-19m22 19 35-3M390 63Q373 15 344-9M364 19l26-11M373 30l30 17" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M164 75Q245-17 406 68M209 83Q271 43 357-3" fill="none" stroke="currentColor"/>
+    </g>
+    <g class="sky-prism" stroke="currentColor" stroke-width=".85">
+        <path d="M84 88Q128 22 234 36T405-14M108 92Q197 24 258 42T423-10M142 93Q187 8 295 14T409 2" opacity=".68"/>
+        <path d="m195 5 41 24 26-20 25 8m-51 12 15 20 35-6m73-33 21 29 23-19"/>
+        <g stroke="none" fill="currentColor">
+            <use href="#sky-glint" x="236" y="29"/><use href="#sky-glint" x="380" y="39"/>
+            <circle cx="195" cy="5" r="1.7"/><circle cx="262" cy="9" r="2"/><circle cx="287" cy="17" r="1.3"/><circle cx="251" cy="49" r="1.5"/><circle cx="359" cy="10" r="1.65"/>
+        </g>
+    </g>
+</svg>

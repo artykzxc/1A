@@ -21,6 +21,10 @@ html[data-period=winter] :is(#days,.day-head,#day-controls,#summary,.smart-day,#
 html[data-period=winter] #smart-panel {
     --horizon:color-mix(in srgb,var(--kind-marker,var(--sky-ink)) 27%,transparent);
 }
+/* At the published start the longer heading needs a neutral backdrop. */
+html[data-period=winter] #smart-panel[data-state=session-start] {
+    --horizon:var(--sky-base);
+}
 html[data-theme] :is(.exam,[data-kind=exam]){
     --kind-marker:var(--seminar-marker);--kind-fill:var(--seminar-fill);--kind-base:var(--seminar-base);
     --kind-on:var(--seminar-on);--smart-kind-marker:var(--seminar-marker);

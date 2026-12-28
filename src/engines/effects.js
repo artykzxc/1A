@@ -1,16 +1,10 @@
-import { fxOff, curTheme, particleBudget, onMotionChange } from './performance.js';
+import { fxOff, curTheme, particleBudget, onEnvironmentChange } from './performance.js';
 const fxLayer = document.createElement('div');
 fxLayer.className = 'fx-layer';
 fxLayer.setAttribute('aria-hidden','true');
 document.body.appendChild(fxLayer);
 function particleOff(){ return fxOff(); }
-const ambient = document.createElement('div');
-ambient.className = 'ambient';
-ambient.setAttribute('aria-hidden','true');
-ambient.innerHTML = '<i></i><i></i>';
-document.body.prepend(ambient);
-onMotionChange(() => {
-  ambient.hidden = fxOff();
+onEnvironmentChange(() => {
   if (fxOff() || fxLayer.childElementCount) {
     for (const node of fxLayer.children) node.getAnimations?.().forEach(a=>a.cancel());
     fxLayer.replaceChildren();

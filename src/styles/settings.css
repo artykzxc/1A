@@ -85,7 +85,7 @@ html[data-theme] .app-settings details.studio-cover>summary {
 }
 .studio-cover .studio-sky {
     z-index:-1;top:0;right:4px;width:min(54%,190px);height:100%;
-    mask-image:radial-gradient(ellipse 56% 53% at 55% 43%,#000 56%,transparent 100%);
+    mask-image:radial-gradient(ellipse 49% 53% at 49% 43%,#000 56%,transparent 100%);
 }
 .studio-swatches {display:flex;align-items:center;gap:10px;margin:8px 0 1px 3px}
 .studio-swatches i {
@@ -95,6 +95,9 @@ html[data-theme] .app-settings details.studio-cover>summary {
 .studio-swatches i:first-child {outline:1px solid var(--accent-text);outline-offset:2px}
 .studio-swatches i:nth-child(2) {background:var(--lec)}
 .studio-swatches i:last-child {background:var(--oth)}
+#fx-description {color:var(--mute);font-size:var(--type-meta);line-height:1.4;margin:0 0 10px}
+.app-settings label:has(>#fx-quality) {display:flex;align-items:center;gap:10px;justify-content:space-between}
+#fx-quality {min-width:0;max-width:55%}
 .app-settings #pwa-files {display:flex;align-items:center;gap:7px}
 .app-settings #pwa-files:is([data-state=ready],[data-state=missing]):not(:empty)::before {
     content:"";width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;
