@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import {existsSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {upgradeSite} from './support/upgrade.js';
+import pkg from '../package.json' with {type:'json'};
 const baseline=process.env.EXPERIENCE_BASELINE==='1';
 const viewport=[[320,568,'requiem'],[360,740,'transcendence'],[390,844,'almighty'],[430,932,'requiem']];
 import {at,route,start,shot} from './support/student.js';
@@ -501,15 +502,16 @@ test.describe('Accessible feedback and offline documents',()=>{
 
 // Serve the two real app shells from one isolated loopback origin. Intercepting
 // requests in the page would bypass the service worker's install fetches.
-test('Phase 5 → current service worker update preserves an open linked draft and works offline',async({page,context})=>{
-    const prior='.vite/p5-flow';
-    test.skip(baseline||!existsSync(prior+'/sw.js'),'Build 2501ad1 into .vite/p5-flow to exercise the upgrade');
+for(const [from,prior] of [['Phase 5','.vite/p5-flow'],['v4.0.2','.vite/v402-flow']])
+test(from+' → current service worker update preserves an open linked draft and works offline',async({page,context})=>{
+    test.skip(baseline||!existsSync(prior+'/sw.js'),'Run npm run prepare:upgrades');
     const server=await upgradeSite(prior);
     try{
         const url=server.url;
         await start(page,'transcendence','21T13:47:00',url);
         const priorCache=await page.evaluate(()=>caches.keys());
-        await expect(page.locator('#smart-track circle')).toHaveCount(0);
+        if(from==='Phase 5')await expect(page.locator('#smart-track circle')).toHaveCount(0);
+        else await expect(page.locator('#pwa-status')).toContainText('4.0.2');
         await page.tap('#smart-capture');
         await page.fill(editor,'Доделать обход в глубину');
         await page.tap('.cw-picker');
@@ -542,6 +544,7 @@ test('Phase 5 → current service worker update preserves an open linked draft a
         expect(currentCache).not.toEqual(priorCache);
         await context.setOffline(true);
         await page.reload();
+        await expect(page.locator('#pwa-status')).toContainText(pkg.version);
         await expect(page.locator('circle#smart-progress')).toHaveCount(1);
         await expect(page.locator('html')).toHaveAttribute('data-theme','transcendence');
         await page.tap('.aw-recovery summary');

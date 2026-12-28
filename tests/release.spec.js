@@ -3,6 +3,7 @@ import {existsSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {upgradeSite} from './support/upgrade.js';
 import {at,route,shot} from './support/student.js';
+import pkg from '../package.json' with {type:'json'};
 
 const published='.vite/v301-flow';
 const save='#academic-workspace .aw-form-actions [type=submit]';
@@ -74,7 +75,7 @@ test('v3.0.1 → RC via the actual PWA update, offline migration and v6 replay',
         await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
         await context.setOffline(true);
         await Promise.all([page.waitForNavigation(),update.tap()]);
-        await expect(pageVersion(page)).toContainText('4.0.2');
+        await expect(pageVersion(page)).toContainText(pkg.version);
         await expect(page.locator('#smart-capture')).toBeEnabled();
         const cache=await page.evaluate(()=>caches.keys());
         expect(cache).toHaveLength(1);expect(cache).not.toEqual(priorCache);

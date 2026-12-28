@@ -14,10 +14,11 @@ export function createAudioEngine(storage) {
         hapticsEnabled=storage.getItem('pi-haptics')!=='0';
         contextualEnabled=storage.getItem('pi-context-audio')==='1';
     }catch{}
-    const haptics=createHaptics(()=>hapticsEnabled);
+    let parked=false;
+    const haptics=createHaptics(()=>hapticsEnabled&&!parked);
     const voices=new Set(), bank=createSampleBank();
     const theme=()=>document.documentElement.dataset.theme;
-    const quietAudio=()=>!soundAllowed({hidden:document.hidden,mode:soundMode,volume:audioVolume});
+    const quietAudio=()=>!soundAllowed({hidden:parked||document.hidden,mode:soundMode,volume:audioVolume});
     const level=()=>quietAudio()?0:audioVolume/100*(soundMode==='soft' ? .45 : .85);
     let actx=null,master=null,unlocked=false,idleTimer=0,session=0;
     let pending=null,foreground=null,last=null,lab=null;
@@ -34,7 +35,7 @@ export function createAudioEngine(storage) {
     }
     function scheduleIdle(){
         clearTimeout(idleTimer);
-        if(actx?.state!=='running'||document.hidden||pending||voices.size)return;
+        if(actx?.state!=='running'||quietAudio()||pending||voices.size)return;
         idleTimer=setTimeout(suspend,15000);
     }
     function dispose(entry){
@@ -227,7 +228,9 @@ export function createAudioEngine(storage) {
         session++;stopAudio();haptics.cancel();suspend();lab=null;unlocked=false;
     }
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-    window.addEventListener('pagehide',pause);
+    // pagehide and visibilitychange need not arrive together in an installed PWA.
+    window.addEventListener('pagehide',()=>{parked=true;pause();});
+    window.addEventListener('pageshow',()=>{parked=false;});
     return {SND_KEY,SND_MODES,sfx,contextualAudio,buzz:haptics.pulse,stopAudio,stopPreview,updateAudioGain,
         quietAudio,unlockAudio,previewSound,recording,hasRecording:bank.has,
         get analyser(){return foreground?.meter;},get activeVoices(){return voices.size;},

@@ -1,5 +1,6 @@
 import {storage} from '../core/storage.js';
 import {motionDisabled} from '../core/motion-policy.js';
+import {clearThemeVeil} from './theme.js';
 import {qualityModes,immersionLevel,createFrameGuard} from '../core/immersion.js';
 
 const root=document.documentElement;
@@ -76,7 +77,7 @@ function refresh(){
     environment={theme,level,focus,paused,preference,decorative,probe};
     root.dataset.immersion=level;
     root.dataset.presence=focus?'focus':'ambient';
-    if(!decorative)document.getElementById('theme-veil')?.remove();
+    if(!decorative||level!=='immersive')clearThemeVeil();
     for(const fn of environmentListeners)fn(environment,last);
 }
 export function reportTransition(deltas,now){

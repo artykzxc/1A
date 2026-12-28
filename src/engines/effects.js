@@ -1,12 +1,16 @@
 import { fxOff, curTheme, particleBudget, onEnvironmentChange } from './performance.js';
 const fxLayer = document.createElement('div');
+const expiry=new WeakMap();
 fxLayer.className = 'fx-layer';
 fxLayer.setAttribute('aria-hidden','true');
 document.body.appendChild(fxLayer);
 function particleOff(){ return fxOff(); }
 onEnvironmentChange(() => {
   if (fxOff() || fxLayer.childElementCount) {
-    for (const node of fxLayer.children) node.getAnimations?.().forEach(a=>a.cancel());
+    for (const node of [...fxLayer.children]) {
+        clearTimeout(expiry.get(node));
+        node.getAnimations?.().forEach(a=>a.cancel());
+    }
     fxLayer.replaceChildren();
   }
 });
@@ -17,13 +21,19 @@ onEnvironmentChange(() => {
                 .filter(Boolean);
         }
 
+function transient(node,ms){
+ fxLayer.appendChild(node);
+ const remove=()=>{clearTimeout(expiry.get(node));node.remove();};
+ node.addEventListener('animationend',remove,{once:true});
+ node.addEventListener('animationcancel',remove,{once:true});
+ expiry.set(node,setTimeout(remove,ms));
+}
 export function ripple(x,y) {
  if(fxOff() || fxLayer.childElementCount>=particleBudget())return;
  const theme=curTheme(), size=theme==='transcendence'?100:theme==='requiem'?64:76;
  const r=document.createElement('div');r.className='touch-wave';
  r.style.cssText=`width:${size}px;height:${size}px;left:${x-size/2}px;top:${y-size/2}px`;
- fxLayer.appendChild(r);r.addEventListener('animationend',()=>r.remove(),{once:true});
- setTimeout(()=>r.remove(),650);
+ transient(r,650);
 }
         export function flash(x, y) {
             if (particleOff() || fxLayer.childElementCount >= particleBudget()) return;
@@ -33,8 +43,7 @@ export function ripple(x,y) {
             f.style.width = f.style.height = size + "px";
             f.style.left = (x - size / 2) + "px";
             f.style.top = (y - size / 2) + "px";
-            fxLayer.appendChild(f);
-            setTimeout(() => f.remove(), 850);
+            transient(f,850);
         }
 
         export function ring(x, y) {

@@ -17,6 +17,8 @@ function pulse(x, y) {
  light.style.setProperty('--light-x', `${x}%`);
  light.style.setProperty('--light-y', `${y}%`);
  animation = light.animate([{opacity:0},{opacity:p.pulse * (lowFX() ? .6 : 1),offset:.35},{opacity:0}], {duration:p.duration,easing:'ease-in-out'});
+ const current=animation;
+ current.onfinish=current.oncancel=()=>{if(animation===current)animation=undefined;};
 }
 onEnvironmentChange(() => {
  const next = curTheme();
@@ -26,7 +28,7 @@ onEnvironmentChange(() => {
  theme = next;
 });
 export function lightTarget(control) {
- if (!control) return;
+ if (!control || fxOff()) return;
  const r = control.getBoundingClientRect();
  if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return;
  pulse(Math.max(0,Math.min(100,(r.left+r.width/2)/Math.max(1,innerWidth)*100)),Math.max(0,Math.min(100,(r.top+r.height/2)/Math.max(1,innerHeight)*100)));

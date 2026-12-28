@@ -1,8 +1,8 @@
 # 1A — Academic Flow
 
-**4.0.2 · Mobile-first · Local-first · Progressive Web App**
+**4.1.0-rc.1 · Mobile-first · Local-first · Progressive Web App**
 
-[Кандидат на выпуск · экраны, результаты и приёмка на телефонах](docs/academic-flow/rc1/README.md)
+[Приёмка 4.1 на Android и iOS](ACCEPTANCE-4.1.md) · [История 4.0](docs/academic-flow/rc1/README.md)
 
 [Eclipse](docs/academic-flow/polish/day-390.png) · [Requiem](docs/academic-flow/polish/day-430.png) · [Transcendence в сессию](docs/academic-flow/polish/winter-360.png) · [Задания](docs/academic-flow/polish/tasks-320.png) · [Дисциплины](docs/academic-flow/polish/subjects-390.png) · [Настройки](docs/academic-flow/polish/settings-320.png)
 

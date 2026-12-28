@@ -97,6 +97,12 @@ export function initAccentStudio(){
  select.addEventListener("change",()=>{const theme=normalizeTheme(document.documentElement.dataset.theme);storage.setItem("pi-accent-"+theme,select.value);applyAccent(theme);});
  applyAccent(normalizeTheme(document.documentElement.dataset.theme));
 }
+export function clearThemeVeil(){
+    const veil=document.getElementById('theme-veil');
+    if(!veil)return;
+    for(const animation of veil.getAnimations?.()??[])animation.cancel();
+    veil.remove();
+}
         export function paintTheme(mode) {
             const previous = document.documentElement.getAttribute("data-theme");
             const validMode = normalizeTheme(mode);
@@ -118,7 +124,7 @@ export function initAccentStudio(){
             if (previous && previous !== validMode && document.body && document.body.animate && !document.hidden &&
                 document.documentElement.matches('[data-immersion=immersive][data-presence=ambient]') &&
                 !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-                const old = document.getElementById("theme-veil"); if (old) old.remove();
+                clearThemeVeil();
                 const veil = document.createElement("div"); veil.id = "theme-veil"; veil.setAttribute("aria-hidden", "true"); document.body.appendChild(veil);
                 const frames = validMode === "almighty" ? [{opacity:.12,transform:"scaleX(.4)"},{opacity:0,transform:"scaleX(1.2)"}] : validMode === "requiem" ? [{opacity:.08},{opacity:0}] : [{opacity:.16,transform:"scale(.8)"},{opacity:0,transform:"scale(1.4)"}];
                 const a = veil.animate(frames, {duration:validMode === "transcendence" ? 480 : validMode === "almighty" ? 380 : 240,easing:"ease-out"});
