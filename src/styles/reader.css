@@ -15,17 +15,19 @@ html.reading {overflow:hidden;overscroll-behavior:none}
     display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 44px;gap:12px;
     border-bottom:1px solid var(--flow-line);padding-block:calc(9px + env(safe-area-inset-top,0px)) 9px;
 }
-.reader .aw-viewer-header>div {padding-left:5px}
-.reader-position {color:var(--accent-text);font-weight:630;font-size:13px}
-.aw-viewer-name {font-weight:620;line-height:1.4;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:1px 0 0}
+.reader .aw-viewer-header>div {padding-left:5px;min-width:0}
+.reader-position {color:var(--accent-text);font-weight:650;font-size:var(--type-meta);font-variant-numeric:tabular-nums}
+.aw-viewer-name {font-weight:690;line-height:1.35;font-size:var(--type-item);letter-spacing:var(--tracking-item);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:1px 0 0}
 .reader button {
     border:0;display:grid;place-items:center;min-width:44px;min-height:44px;
-    background:var(--flow-wash);color:var(--accent-text);border-radius:14px;
+    background:var(--flow-wash);color:var(--accent-text);border-radius:var(--r-ctl);
     font:inherit;font-weight:670;font-size:14px;cursor:pointer;touch-action:manipulation;padding:0;
 }
 .reader button:disabled {opacity:.4;cursor:default}
 .reader button:not(:disabled):active {background:var(--pressed);color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--focus-edge)}
 .reader :focus-visible {outline:2px solid var(--accent-text);outline-offset:-2px}
+.reader .aw-viewer-close {border-radius:50%}
+.reader-tools button[data-op=download] {background:var(--acc);color:var(--accink);margin-left:var(--space-1)}
 .reader button[data-op=reset] {width:62px;font-variant-numeric:tabular-nums;background:transparent;color:var(--ink)}
 .reader button:is([data-op=back],[data-op=next]) {background:none;color:var(--ink)}
 .reader .flow-icon {width:22px;height:22px}
@@ -40,7 +42,8 @@ html.reading {overflow:hidden;overscroll-behavior:none}
 .aw-viewer-image {display:block;flex:none;pointer-events:none;max-width:none;max-height:none;transform-origin:center}
 .reader-text {
     padding:clamp(15px,5vw,36px);white-space:pre-wrap;overflow-wrap:anywhere;
-    line-height:1.65;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;width:min(100%,70ch);
+    line-height:1.65;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;width:min(100%,64ch);
+    background:var(--field);border-inline:1px solid var(--flow-line);
     font-variant-ligatures:none;tab-size:4;
 }
 .reader-status {
@@ -49,7 +52,7 @@ html.reading {overflow:hidden;overscroll-behavior:none}
 }
 .reader footer {padding-block:9px calc(9px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--flow-line)}
 .reader-tools {display:flex;align-items:center;justify-content:center;gap:clamp(2px,calc((100vw - 315px)/6),14px)}
-.reader-hint {font-size:12px;line-height:1.4;text-align:center;color:var(--mute);margin:0 auto 8px}
+.reader-hint {font-size:var(--type-caption);line-height:1.4;text-align:center;color:var(--mute);margin:0 auto 8px}
 @media(max-height:540px){
     .reader-hint {display:none}
     .reader .aw-viewer-header {padding-block:env(safe-area-inset-top,0px) 0}

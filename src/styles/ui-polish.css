@@ -52,9 +52,12 @@ html[data-theme] .app-subpanel>summary {display:flex;align-items:center;justify-
 html[data-theme] .app-settings .utility-details>summary::-webkit-details-marker,
 html[data-theme] .app-subpanel>summary::-webkit-details-marker {display:none;}
 html[data-theme] .app-settings .utility-details>summary::after,
-html[data-theme] .app-subpanel>summary::after {content:'+';font-size:20px;color:var(--accent-text);font-weight:500;flex:none;}
+html[data-theme] .app-subpanel>summary::after {
+    content:"";flex:none;width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;
+    transform:rotate(-45deg);margin-right:4px;
+}
 html[data-theme] .app-settings .utility-details[open]>summary::after,
-html[data-theme] .app-subpanel[open]>summary::after {content:'−';}
+html[data-theme] .app-subpanel[open]>summary::after {transform:rotate(45deg);border-color:var(--accent-text)}
 html[data-theme] .app-settings .utility-details[open]>summary {border-bottom:1px solid var(--ui-soft-line);}
 html[data-theme] .app-settings .utility-details>label {font-size:14px;margin:8px 0;color:var(--ink);}
 html[data-theme] .app-settings .utility-details :is(.accent-studio,.sound-studio,#backup-center,.sw-options) {background:transparent;border:0;padding:8px 0;box-shadow:none;}

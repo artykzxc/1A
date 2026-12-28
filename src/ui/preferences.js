@@ -1,3 +1,17 @@
+import {icon} from './icons.js';
+
+// Mirror the same landscape and custom accent as the schedule, including in winter.
+function themeCover(summary){
+    const sky=document.querySelector('#smart-panel .smart-sky').cloneNode(true);
+    sky.classList.add('studio-sky');
+    const palette=document.createElement('span');
+    palette.className='studio-swatches';
+    palette.setAttribute('aria-hidden','true');
+    for(let i=0;i<3;i++)palette.append(document.createElement('i'));
+    summary.querySelector('span').append(palette);
+    summary.append(sky);
+}
+
 // Summarise the controls that already own the settings. No second preferences store.
 export function initPreferenceSummaries(){
     const el=id=>document.getElementById(id);
@@ -6,7 +20,15 @@ export function initPreferenceSummaries(){
         const line=document.createElement('small');
         sections[summary.dataset.icon]=line;
         summary.querySelector('span').append(line);
+        if(summary.dataset.icon==='theme')themeCover(summary);
+        else summary.prepend(icon(summary.dataset.icon));
     }
+    const previews={route:'route',theme:'theme',accent:'spark',save:'done',notification:'notification',
+        touch:'touch','lesson-start':'sunrise','lesson-end':'sunset','day-end':'moon'};
+    for(const button of el('sound-studio').querySelectorAll('[data-sound-preview]')){
+        button.prepend(icon(previews[button.dataset.soundPreview]));
+    }
+    el('studio-stop').prepend(icon('stop'));
     const selected=id=>el(id).selectedOptions[0]?.text??'';
     function paint(){
         sections.theme.textContent=selected('premium-theme')+' · '+selected('accent-select');

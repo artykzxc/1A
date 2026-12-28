@@ -8,7 +8,7 @@ import {previewAttachment} from '../ui/attachment.js';
 import {createConnections} from './connections.js';
 import {draftSession} from '../core/drafts.js';
 import {createRecovery} from './recovery.js';
-import {icon} from '../ui/icons.js';
+import {icon,courseIcon} from '../ui/icons.js';
 // Academic Workspace 1.0 — local, semester-scoped personal records.
 import {localDate, lessonTargetId, lessonLabel, lessonTime, lessonKinds, groupLessonDays, isHomeworkOverdue} from '../core/lesson-deadlines.js';
 import {createHomeworkShare} from '../sharing/homework-share.js';
@@ -110,8 +110,17 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
     const viewKey=()=>subject+':'+tab;
     let editorReturn=null;
     const writing=initWriting(dialog,form);
+    function paintCourse(){
+        const title=$('#aw-title');
+        title.dataset.course=subject;
+        title.replaceChildren(courseIcon(subject),el('span','',info.name));
+        $('.aw-teacher').textContent=info.teachers;
+    }
     const receipt=taskReceipt($('.aw-footer'));
     $('.aw-close').replaceChildren(icon('close'));
+    for(const button of dialog.querySelectorAll('[data-capture]')){
+        button.prepend(icon(button.dataset.capture==='homework'?'tasks':button.dataset.capture));
+    }
     const materialTitle=form.elements.materialTitle, materialUrl=form.elements.materialUrl;
     const notice=$('.aw-message');
     function tell(message,state='error'){
@@ -354,8 +363,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         compose(kind,code,ref,links,photo){
             if(!writable()||editing)return;
             subject=code;info=getSubject(code);tab=kind;
-            $('#aw-title').textContent=info.name;
-            $('.aw-teacher').textContent=info.teachers;
+            paintCourse();
             const context={choices:ref?[{ref,label:'Источник'}]:[]};
             begin(null,{context,links});
             if(links.length)autosave();
@@ -457,8 +465,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         if(subject!==code){
             subject=code;info=getSubject(code);
             subjectSelect.value=subject;
-            $('#aw-title').textContent=info.name;
-            $('.aw-teacher').textContent=info.teachers;
+            paintCourse();
             paintDeadlineChoices(due.value==='date'?deadlineChoices.get('date'):null);
         }
         sourceLesson=ref;
@@ -652,7 +659,16 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         }else{
             const items=tab==='homework'?records.homework.sort((a,b)=>Number(a.done)-Number(b.done)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||startMinutes(a.dueLesson)-startMinutes(b.dueLesson)||b.updatedAt.localeCompare(a.updatedAt)):records[tab].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
             if(tab==='homework'){const summaryRow=el('div','aw-summary');summaryRow.append(el('strong','',`${summary.open} активных · ${summary.done} выполнено`));if(summary.overdue)summaryRow.append(el('span','aw-overdue',`Просрочено: ${summary.overdue}`));content.append(summaryRow);}
-            if(!items.length){const empty=el('div','aw-empty');empty.append(el('span','aw-empty-icon',tab==='homework'?'✓':'≡'),el('h3','',tab==='homework'?'Заданий пока нет':tab==='materials'?'Материалов пока нет':'Заметок пока нет'),el('p','',tab==='homework'?'Добавь первое задание по этой дисциплине.':tab==='materials'?'Сохрани полезную ссылку, конспект, фото или документ.':'Запиши важные мысли, темы или вопросы.'));content.append(empty);}
+            if(!items.length){
+                const empty=el('div','aw-empty');
+                const [symbol,title,hint]={
+                    homework:['tasks','Заданий пока нет','Добавь первое задание по этой дисциплине.'],
+                    notes:['notes','Заметок пока нет','Запиши важные мысли, темы или вопросы.'],
+                    materials:['materials','Материалов пока нет','Сохрани полезную ссылку, конспект, фото или документ.']
+                }[tab];
+                empty.append(icon(symbol),el('h3','',title),el('p','',hint));
+                content.append(empty);
+            }
             if(tab==='materials')items.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
             for(const item of items){
                 const row=el('article','aw-item'),main=el('div','aw-item-main');
@@ -729,8 +745,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         offsets.clear();scroll.scrollTop=0;
         tab=['notes','materials','overview'].includes(options.tab)?options.tab:'homework';
         tell('');
-        $('.aw-teacher').textContent=data.teachers;
-        $('#aw-title').textContent=data.name;
+        paintCourse();
         scrollBefore=window.scrollY;sourceScreen=document.documentElement.dataset.screen;
         document.documentElement.classList.add('aw-open');
         dialog.showModal();

@@ -132,7 +132,7 @@
         <section id="academic-dashboard-summary" aria-label="Мои задания"></section>
         <section id="winter-controls" aria-label="Зимняя сессия" hidden>
             <details class="ws-source">
-                <summary>Зимняя сессия ПИ · время Бишкека</summary>
+                <summary aria-label="Зимняя сессия ПИ · время Бишкека"><span>Зимняя сессия ПИ · время Бишкека</span><span class="ws-city">Сессия<br>Бишкек</span></summary>
                 <p>МУКР, 2 курс, страницы 4–5. ПИоч1-25 и ПИоч2-25 указаны в одном блоке. Отдельных графиков нет. Уточните у преподавателя, одинаковы ли все даты для обеих групп.</p>
                 <p>В графике есть только время начала. Аудитория 405 указана в строке дисциплины. Кабинет консультации отдельно не указан.</p>
             </details>
@@ -177,7 +177,8 @@
         <div class="student-tools" id="student-tools">
             <div class="st-toolbar"><p class="st-meta" id="st-group"></p><button type="button" id="st-personal" aria-pressed="false" hidden>С записями</button></div>
             <div class="directory-tools">
-            <select class="st-select" id="st-mode" aria-label="Раздел справочника"><option value="subjects">Дисциплины</option><option value="teachers">Преподаватели</option><option value="rooms">Аудитории</option></select><input class="st-select" id="st-search" type="search" placeholder="Поиск" aria-label="Поиск в справочнике" autocomplete="off"></div>
+            <select class="st-select" id="st-mode" aria-label="Раздел справочника"><option value="subjects">Дисциплины</option><option value="teachers">Преподаватели</option><option value="rooms">Аудитории</option></select>
+            <span class="st-find"><input class="st-select" id="st-search" type="search" placeholder="Поиск" aria-label="Поиск в справочнике" autocomplete="off"></span></div>
             <details id="st-pins" hidden><summary aria-controls="st-pin-list"></summary><div id="st-pin-list"></div></details>
             <div id="st-directory"></div>
             <details class="app-subpanel"><summary>Учебная нагрузка</summary><div class="st-metrics" id="st-metrics"></div><p class="st-meta">Плановая нагрузка типовой недели, без учёта отмен. Один учебный слот — 50 минут. Это не статистика посещаемости.</p><h3 class="st-heading">Нагрузка по дням</h3><div id="st-days"></div></details>
@@ -193,10 +194,21 @@
             </div>
             <p id="period-note"></p>
         </section>
-        <details class="utility-details"><summary data-icon="theme"><span>Тема и акцент</span></summary><label id="theme-select-label">Тема <select id="premium-theme"><option value="almighty">Eclipse</option><option value="requiem">Requiem</option><option value="transcendence">Transcendence</option></select></label></details>
+        <details class="utility-details studio-cover"><summary data-icon="theme"><span>Тема и акцент</span></summary><label id="theme-select-label">Тема <select id="premium-theme"><option value="almighty">Eclipse</option><option value="requiem">Requiem</option><option value="transcendence">Transcendence</option></select></label></details>
         <details class="utility-details"><summary data-icon="filters"><span>Эффекты и карточки</span></summary><label>Качество эффектов <select id="fx-quality"><option value="auto">Auto</option><option value="lite">Lite</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label><label><input type="checkbox" id="premium-lite"> Экономия энергии</label><label><input type="checkbox" id="premium-compact"> Компактные карточки</label></details>
-        <details class="utility-details"><summary data-icon="soft"><span>Звук и виброотклик</span></summary><label>Громкость <output id="premium-volume-label">65%</output><input id="premium-volume" type="range" min="0" max="100" step="5" value="65" aria-label="Громкость звуков"></label><section id="sound-studio" class="sound-studio" aria-label="Sound Studio"><strong>Sound Studio 3.0</strong><p id="sonic-profile" class="smart-sub"></p><label>Режим звука <select id="studio-mode"><option value="on">Включён</option><option value="soft">Тихий</option><option value="off">Выключен</option></select></label><label><input type="checkbox" id="studio-context"> Звуки начала и конца занятий, смены аудитории</label><p class="smart-sub">Сигналы звучат только в открытом приложении. Набор текста бесшумный.</p><canvas id="studio-wave" width="320" height="64" aria-hidden="true"></canvas><div class="sound-preview-grid"><button type="button" data-sound-preview="route">Навигация</button><button type="button" data-sound-preview="theme">Переход</button><button type="button" data-sound-preview="accent">Акцент</button><button type="button" data-sound-preview="save">Успех</button><button type="button" data-sound-preview="notification">Сигнал</button><button type="button" data-sound-preview="touch">Касание</button><button type="button" data-sound-preview="lesson-start">Начало пары</button><button type="button" data-sound-preview="lesson-end">Конец пары</button><button type="button" data-sound-preview="day-end">Конец дня</button></div><button type="button" id="studio-stop">Остановить звук</button><p id="sound-studio-status" class="smart-sub" role="status"></p></section><label><input type="checkbox" id="premium-haptics" checked> Виброотклик <small id="premium-haptic-note"></small></label></details>
+        <details class="utility-details"><summary data-icon="soft"><span>Звук и виброотклик</span></summary><label class="studio-level">Громкость <output id="premium-volume-label">65%</output><input id="premium-volume" type="range" min="0" max="100" step="5" value="65" aria-label="Громкость звуков"></label><section id="sound-studio" class="sound-studio" aria-label="Sound Studio"><strong>Sound Studio 3.0</strong><p id="sonic-profile" class="smart-sub"></p><label class="studio-mode">Режим звука <select id="studio-mode"><option value="on">Включён</option><option value="soft">Тихий</option><option value="off">Выключен</option></select></label><label><input type="checkbox" id="studio-context"> Звуки начала и конца занятий, смены аудитории</label><p class="smart-sub">Сигналы звучат только в открытом приложении. Набор текста бесшумный.</p><canvas id="studio-wave" width="320" height="64" aria-hidden="true"></canvas><div class="sound-preview-grid" role="group" aria-label="Прослушать звуки">
+            <button type="button" data-sound-preview="route">Навигация</button>
+            <button type="button" data-sound-preview="theme">Переход</button>
+            <button type="button" data-sound-preview="accent">Акцент</button>
+            <button type="button" data-sound-preview="save">Успех</button>
+            <button type="button" data-sound-preview="notification">Сигнал</button>
+            <button type="button" data-sound-preview="touch">Касание</button>
+            <button type="button" data-sound-preview="lesson-start">Начало пары</button>
+            <button type="button" data-sound-preview="lesson-end">Конец пары</button>
+            <button type="button" data-sound-preview="day-end">Конец дня</button>
+        </div><button type="button" id="studio-stop">Остановить звук</button><p id="sound-studio-status" class="smart-sub" role="status"></p></section><label><input type="checkbox" id="premium-haptics" checked> Виброотклик <small id="premium-haptic-note"></small></label></details>
         <details class="utility-details"><summary data-icon="widgets"><span>Виджеты</span></summary><div id="widget-settings-host"></div></details>
+        <h2 class="studio-heading">Данные и доступ</h2>
         <details class="utility-details"><summary data-icon="backup"><span>Данные и копии</span></summary><section id="backup-center" aria-labelledby="bc-title">
             <div class="bc-heading"><h3 id="bc-title">На устройстве</h3><span id="bc-state" role="status">Проверка…</span></div>
             <div class="bc-volume">

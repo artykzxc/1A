@@ -19,8 +19,12 @@ html[data-theme][data-lite] .theme-art{aspect-ratio:3/1;}
 @media(max-width:340px){.theme-gallery-grid{grid-template-columns:1fr;}.theme-art{aspect-ratio:3/1;}.theme-choice strong{font-size:13px;}}
 
 #studio-wave{
-    display:block;width:100%;height:64px;margin:10px 0;border:1px solid var(--line);border-radius:10px;
-    background:radial-gradient(ellipse at center,var(--flow-wash),transparent 80%),var(--field);
+    --division:color-mix(in srgb,var(--accent-text) 12%,transparent);
+    display:block;width:100%;height:48px;margin:10px 0;border:1px solid var(--line);border-radius:10px;
+    background:
+        linear-gradient(90deg,transparent,var(--accent-text),transparent) center / 100% 1px no-repeat,
+        linear-gradient(90deg,transparent calc(50% - .5px),var(--division) calc(50% - .5px) calc(50% + .5px),transparent 0) center / 6.25% 50% repeat-x,
+        radial-gradient(ellipse at center,var(--flow-wash),transparent 80%),var(--field);
 }
 #premium-volume-label,#sound-studio #sonic-profile {color:var(--accent-text)}
 #sound-studio .sound-preview-grid [data-sound-preview=save] {color:var(--live);background:var(--livebg)}
@@ -66,3 +70,80 @@ html[data-theme] .accent-current{font-size:12px;color:var(--accent-text);font-we
 .accent-semantic-preview [data-preview-kind=session]{background:var(--session-marker);color:var(--session-on);}
 html[data-theme] .accent-choice{min-height:48px;font-size:11px;overflow-wrap:anywhere;}
 html[data-theme] .theme-choice:focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
+html[data-theme] .accent-grid .accent-choice[aria-pressed=true] {
+    background:var(--flow-wash);color:var(--accent-text);font-weight:710;
+    border:1px solid var(--focus-edge);outline:none;
+}
+html[data-theme] .accent-grid .accent-choice:focus-visible {outline:2px solid var(--accent-text);outline-offset:1px}
+.accent-swatch {display:grid;place-items:center}
+.accent-choice[aria-pressed=true] .accent-swatch::before {
+    content:"";width:6px;height:11px;border:solid var(--accink);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);
+}
+.accent-studio .accent-grid {margin-top:0}
+.accent-studio .accent-reset {font-weight:650}
+
+/* The folded theme panel is also the current palette preview. */
+.app-settings .studio-heading {
+    margin:var(--space-3) 0 var(--space-2) 3px;
+    font-size:var(--type-body);letter-spacing:var(--tracking-item);line-height:1.3;
+}
+html[data-theme] .app-settings details.utility-details.studio-cover {
+    background:radial-gradient(ellipse 43% 86px at 80% 0,var(--horizon),transparent),
+               radial-gradient(ellipse 68% 138px at 90% 0,var(--sky-glow),transparent),var(--card);
+    border-color:var(--sky-line);
+}
+html[data-theme] .app-settings details.studio-cover>summary {
+    isolation:isolate;position:relative;padding:10px 0;min-height:86px;
+}
+.studio-cover summary>span {max-width:66%}
+@media(max-height:620px){
+    html[data-theme] .app-settings details.studio-cover>summary {min-height:70px;padding:6px 0}
+    html[data-theme] .app-settings details.utility-details {margin-bottom:5px}
+    .app-settings .studio-heading {margin-block:8px 5px}
+}
+.studio-cover .studio-sky {
+    z-index:-1;top:0;right:4px;width:min(54%,190px);height:100%;
+    mask-image:radial-gradient(ellipse 56% 53% at 55% 43%,#000 56%,transparent 100%);
+}
+.studio-swatches {display:flex;align-items:center;gap:10px;margin:8px 0 1px 3px}
+.studio-swatches i {
+    width:16px;height:16px;border-radius:50%;background:var(--acc);
+    box-shadow:inset 0 0 0 1px var(--rim);
+}
+.studio-swatches i:first-child {outline:1px solid var(--accent-text);outline-offset:2px}
+.studio-swatches i:nth-child(2) {background:var(--lec)}
+.studio-swatches i:last-child {background:var(--oth)}
+.app-settings #pwa-files {display:flex;align-items:center;gap:7px}
+.app-settings #pwa-files:is([data-state=ready],[data-state=missing]):not(:empty)::before {
+    content:"";width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;
+}
+html[data-theme] .app-settings .utility-details :is(input[type=checkbox],input[type=range]) {accent-color:var(--acc)}
+html[data-theme] .app-settings .utility-details>label.studio-level,
+html[data-theme] #sound-studio .studio-mode {
+    display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 var(--space-2);
+    font-weight:650;margin:10px 0 0;
+}
+#premium-volume-label {font-variant-numeric:tabular-nums;font-weight:740}
+#premium-volume {grid-column:1/-1;width:100%;height:var(--hit);margin:0;cursor:pointer}
+html[data-theme] .app-settings .utility-details #sound-studio {margin:0;padding:6px 0 0}
+#sound-studio>strong {display:block;font-size:var(--type-body);color:var(--ink);letter-spacing:var(--tracking-item)}
+#sound-studio .smart-sub {font-size:var(--type-meta);line-height:1.45;margin:4px 0}
+#sound-studio #studio-mode {padding-inline:10px;border-radius:var(--r-ctl);font-size:var(--type-body)}
+#sound-studio label:has(#studio-context) {display:flex;align-items:center;gap:var(--space-2);min-height:var(--hit);margin-top:var(--space-2)}
+#sound-studio .sound-preview-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html[data-theme] .app-settings #sound-studio .sound-preview-grid button {
+    display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;
+    font-size:var(--type-caption);line-height:1.2;min-height:60px;padding:7px 2px;
+}
+#sound-studio .flow-icon {width:18px;height:18px}
+html[data-theme] .app-settings #studio-stop {display:flex;justify-content:center;align-items:center;gap:8px}
+#sound-studio .sound-preview-grid [data-sound-preview]:active {box-shadow:inset 0 0 0 2px currentColor}
+@media(max-width:349px){
+    #sound-studio .sound-preview-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    html[data-theme] .app-settings #sound-studio .sound-preview-grid button {flex-direction:row;min-height:var(--hit);gap:4px}
+    #sound-studio .sound-preview-grid button:last-child {grid-column:1/-1}
+    #sound-studio .flow-icon {width:15px;height:15px}
+}
+@media(min-width:360px){
+    html[data-theme] .accent-studio .accent-choice {font-size:var(--type-caption)}
+}

@@ -35,6 +35,7 @@ html[data-period=winter] #smart-room {font-size:14px}
     list-style:none;font-weight:540;color:var(--mute);cursor:pointer;min-height:42px;font-size:13px;
 }
 .ws-source summary::-webkit-details-marker {display:none}
+.ws-source .ws-city {display:none}
 .ws-source summary .flow-icon {width:16px;color:var(--accent-text)}
 .ws-source p {margin:0 0 10px}
 #winter-dates {
@@ -76,7 +77,9 @@ html[data-period=winter] #smart-room {font-size:14px}
     color:var(--ink);margin-bottom:10px;
 }
 .ws-card:focus-within {outline:2px solid var(--accent-text)}
-.ws-card {box-shadow:var(--card-depth)}
+.ws-card {box-shadow:var(--card-depth);border-radius:var(--r-card)}
+.ws-card:not([data-state=past]) {border-left:4px solid var(--kind-marker)}
+#list .ws-card button:active {box-shadow:inset 0 0 0 2px var(--kind-marker)}
 .ws-card[data-state=next] {border-color:var(--kind-marker)}
 .ws-card[data-state=past] {background:var(--card);border-color:var(--flow-line);box-shadow:none}
 .ws-card[data-state=start] {border-color:var(--live)}
@@ -90,7 +93,7 @@ html[data-period=winter] #smart-room {font-size:14px}
 .ws-room {margin-left:auto}
 .ws-card .ws-room {padding:3px 8px;border-radius:8px;background:var(--kind-fill);color:var(--kind-marker)}
 .ws-card .ws-room[data-published=false] {color:var(--mute);background:none;padding-inline:0}
-.ws-name {margin:7px 0 0;font-size:18px;line-height:1.3;letter-spacing:-.025em}
+.ws-name {margin:7px 0 0;font-size:clamp(1rem,4.55vw,1.25rem);line-height:1.25;letter-spacing:var(--tracking-item)}
 .ws-name .flow-icon,.ws-jump .flow-icon:last-child {margin-left:auto;width:16px;color:var(--mute)}
 .ws-meta {flex-wrap:wrap;color:var(--mute);font-size:13px}
 .ws-meta:has(>span,small:not([hidden])) {margin-top:6px}
@@ -127,4 +130,24 @@ html[data-compact] #list .ws-card .ws-primary {padding-block:7px}
     #list .ws-card .ws-primary {padding:10px 11px}
     .ws-point strong {font-size:14px}
     .ws-toolbar {margin:0}
+}
+/* A short screen shares one row between the source disclosure and the date rail.
+   Opening the source or viewing the entire session restores the full heading. */
+@media(max-height:650px) and (max-width:400px){
+    #winter-controls:not([hidden]):has(.ws-source:not([open]) + #winter-dates:not([hidden])) {
+        display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:5px;
+    }
+    .ws-source:not([open]):has(+ #winter-dates:not([hidden])) summary {
+        min-height:48px;gap:3px;line-height:1.3;font-size:12px;
+    }
+    .ws-source:not([open]):has(+ #winter-dates:not([hidden])) summary span:first-of-type {display:none}
+    .ws-source:not([open]):has(+ #winter-dates:not([hidden])) .ws-city {display:block}
+    .ws-rail-guide {grid-column:2}
+    .ws-toolbar {grid-column:1/-1;margin:0}
+    #winter-dates button {padding-block:2px 4px}
+    #list .ws-card .ws-primary {padding:7px 10px 6px}
+    .ws-card .ws-name {margin-top:3px;line-height:1.2}
+    .ws-card .ws-meta:has(>span,small:not([hidden])) {margin-top:3px;row-gap:1px;line-height:1.25}
+    .ws-card .ws-line {line-height:1.2}
+    .ws-card .ws-room {padding-block:2px}
 }

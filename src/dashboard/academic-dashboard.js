@@ -177,7 +177,10 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         const ratio=$('.ad-ratio');
         ratio.hidden=!m.summary.total;
         if(!ratio.hidden){
-            ratio.replaceChildren(icon('done'),m.summary.done+' / '+m.summary.total);
+            const {done,total}=m.summary;
+            const marker=done===total?icon('done'):el('span','ad-ring');
+            if(done!==total)marker.style.setProperty('--done',100*done/total+'%');
+            ratio.replaceChildren(marker,done+' / '+total);
             ratio.setAttribute('role','img');
             ratio.setAttribute('aria-label','Всего выполнено '+m.summary.done+' из '+m.summary.total);
         }
@@ -237,8 +240,9 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
             open.dataset.returnKey='open';
             const due=el('small','ad-due',taskDeadline(item,now));
             due.title=dateLabel(item);
-            if(item.dueDate)due.prepend(icon('time'));
+            due.prepend(icon(item.dueDate?'time':'calendar'));
             const course=el('small','ad-subject-name',subjects[item.subject]??item.subject);
+            course.dataset.course=item.subject;
             course.prepend(courseIcon(item.subject));
             open.append(course,el('span','aw-text',title),due,icon('next'));
             top.append(toggle,open);row.append(top);

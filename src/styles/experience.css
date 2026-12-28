@@ -1,17 +1,25 @@
-/* 1A Design System 3.0 — shared mobile foundation */
+/* Living Academic Day · shared optical scale. Keep form text at 16px
+   or larger so entering a field doesn't zoom the mobile viewport. */
 :root[data-theme] {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
-  --panel-radius:20px; --r-card:18px; --r-ctl:12px;
+  --inset:clamp(10px,3.35vw,16px); --hit:44px;
+  --type-caption:.75rem; --type-meta:.8125rem; --type-label:.875rem; --type-body:1rem;
+  --type-item:clamp(1rem,4.35vw,1.125rem); --type-section:clamp(1.125rem,4.9vw,1.25rem);
+  --type-title:clamp(1.375rem,6.55vw,1.75rem);
+  --tracking-title:-.035em; --tracking-item:-.018em;
+  --panel-radius:20px; --r-card:17px; --r-ctl:12px;
   --surface-solid:var(--card);
   --depth:0 6px 22px var(--shadow-color);
 }
 html[data-theme] body {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5;}
 html[data-theme] .wrap {max-width:560px;}
-html[data-theme] :is(.seg,.student-tools,.utility-details,#subject-stats) {background:var(--surface-solid);border:1px solid var(--line);border-radius:var(--panel-radius);}
+html[data-theme] :is(.seg,.student-tools,.utility-details),html[data-theme] #subject-stats {background:var(--surface-solid);border:1px solid var(--line);border-radius:var(--panel-radius);}
 html[data-theme] :is(.theme-toggle,.days button,.filters button,.search,.accent-choice) {background:var(--surface-raised);border:1px solid var(--line);color:var(--ink);border-radius:var(--r-ctl);}
 html[data-theme] :is(.seg button,.days button,.filters button,.accent-choice)[aria-pressed="true"] {background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:none;}
 html[data-theme] .days button[aria-pressed="true"] small {color:inherit;opacity:1;}
-html[data-theme] :is(button,input,select,textarea,summary):focus-visible {outline:2px solid var(--lec);outline-offset:3px;}
+html[data-theme] :is(button,input,select,textarea,summary,[role=button]):focus-visible {outline:2px solid var(--accent-text);outline-offset:2px;}
+html[data-theme] :is(button,summary,[role=button]) {touch-action:manipulation;}
+html[data-theme] #app-main :is(button,summary,[role=button],input,select) {scroll-margin-block:var(--space-2) calc(80px + env(safe-area-inset-bottom,0px));}
 html[data-theme] .card {border-radius:var(--r-card);box-shadow:var(--depth);margin-bottom:var(--space-3);}
 html[data-theme] .card.is-past {opacity:1;}
 html[data-theme] .card .n {font-size:16px;line-height:1.4;letter-spacing:-.015em;}

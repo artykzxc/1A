@@ -50,11 +50,11 @@
     background:var(--acc);color:var(--accink);border-color:var(--acc)
 }
 .cw-sheet {height:min(87dvh,780px)}
-.cw-sheet :is(.cw-header,.cw-controls,.cw-footer) {padding:12px 14px}
+.cw-sheet :is(.cw-header,.cw-controls,.cw-footer) {padding:var(--space-2) var(--inset)}
 .cw-sheet .cw-footer {padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .cw-header {display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
-.cw-sheet .cw-header h2 {font-size:19px;margin:0;flex:1}
-.cw-sheet .cw-header button {width:44px;padding:0;display:grid;place-items:center}
+.cw-sheet .cw-header h2 {font-size:var(--type-section);letter-spacing:var(--tracking-item);margin:0;flex:1}
+.cw-sheet .cw-header button {width:var(--hit);padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--flow-wash);color:var(--accent-text)}
 .cw-sheet .cw-close .flow-icon {width:20px;height:20px}
 .cw-controls,.cw-links,.cw-body {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .cw-controls {border-bottom:1px solid var(--line)}

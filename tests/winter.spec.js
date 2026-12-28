@@ -33,6 +33,18 @@ for(const [width,height,theme] of [[320,568,'requiem'],[360,740,'transcendence']
         await expect(page.locator('.ws-card.exam')).toContainText('Информационная безопасность');
         await expect(page.locator('.ws-card.consultation')).not.toContainText('405');
         await shot(page,info,'day-'+width);
+        if(width===320){
+            const source=page.locator('.ws-source summary');
+            await expect(source).toHaveAccessibleName(/время Бишкека/);
+            await expect(page.locator('.ws-city')).toBeVisible();
+            const card=await page.locator('.ws-card.exam').boundingBox();
+            expect(card.y+card.height).toBeLessThanOrEqual((await page.locator('.app-nav').boundingBox()).y);
+            await source.tap();
+            await expect(page.locator('.ws-source p').first()).toBeVisible();
+            await expect(page.locator('.ws-city')).toBeHidden();
+            await source.tap();
+            await expect(page.locator('#winter-dates [aria-pressed=true]')).toBeInViewport();
+        }
         await page.tap('[data-g="2"]');
         await expect(page.locator('.ws-card.exam .ws-primary')).toHaveAttribute('data-lesson',/"group":2/);
         await page.tap('.ws-card.consultation .ws-jump');

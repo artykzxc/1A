@@ -82,6 +82,41 @@ for(const [width,height] of sizes) for(const theme of themes) {
 
 test.describe('Academic Flow',()=>{
     test.skip(baseline,'Only measure the original UI on v3.0.1');
+    for(const [width,height] of sizes){
+        test('living day touch targets and reading order '+width,async({page})=>{
+            await page.setViewportSize({width,height});
+            await start(page);
+            const targets=async selector=>{
+                await checkWidth(page);
+                const small=await page.locator(selector).evaluateAll(nodes=>nodes.flatMap(n=>{
+                    const {offsetWidth:width,offsetHeight:height}=n;
+                    return width<44||height<44
+                        ?[[n.id||n.className||n.textContent,width,height]]:[];
+                }));
+                expect(small).toEqual([]);
+            };
+            await expect(page.locator('#list .card.is-live')).toBeVisible();
+            const firstOnScreen=async selector=>{
+                const first=await page.locator(selector).first().boundingBox();
+                const nav=await page.locator('.app-nav').boundingBox();
+                expect(first.y+first.height).toBeLessThanOrEqual(nav.y+1);
+            };
+            await firstOnScreen('#list .card');
+            await page.tap('#schedule-filter');
+            await targets('#filters button,#smart-capture,#schedule-filter,.app-nav button');
+            await page.tap('#schedule-filter');
+            await page.tap('[data-route=tasks]');
+            await expect(page.locator('.ad-lead')).toBeVisible();
+            await firstOnScreen('.ad-lead');
+            await targets('#task-create,#task-camera,.ad-refine,.ad-toolbar button,.ad-lead .aw-check');
+            await page.tap('[data-route=subjects]');
+            await firstOnScreen('.st-course');
+            await targets('.st-links button,.st-about,.aw-directory-link');
+            await page.tap('[data-route=settings]');
+            await page.tap('[data-icon=soft]');
+            await targets('.utility-details>summary,[data-sound-preview],#studio-stop');
+        });
+    }
     const editor='#academic-workspace';
     const save=editor+' .aw-form-actions [type=submit]';
     const close=editor+' .aw-close';

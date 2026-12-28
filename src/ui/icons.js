@@ -1,7 +1,8 @@
 import {createElement, Network, Globe, ChartNoAxesCombined, ShieldCheck, Users, Binary, Cpu, CodeXml, Sparkles, Languages,
     Maximize2, Minimize2, MapPin, X, Minus, RotateCw, Download, FileText, Volume1, Volume2, VolumeX, Palette, SlidersHorizontal,
     Link2, Unlink, Pin, ChevronLeft, Plus, NotebookPen, Camera, Paperclip, Images, ChevronRight, BookOpen, CornerUpLeft,
-    Share, Snowflake, CalendarDays, GraduationCap, MessagesSquare, Info, Layers, DatabaseBackup, Clock3, Circle, CircleCheck, ListChecks, Search} from 'lucide';
+    Share, Snowflake, CalendarDays, GraduationCap, MessagesSquare, Info, Layers, DatabaseBackup, Clock3, Circle, CircleCheck, ListChecks, Search,
+    Bell, MousePointerClick, Square, Sunrise, Sunset, Moon, ArrowLeftRight, CalendarOff} from 'lucide';
 
 const shapes = {
     share:Share, winter:Snowflake, calendar:CalendarDays, exam:GraduationCap, consultation:MessagesSquare, info:Info,
@@ -12,6 +13,7 @@ const shapes = {
     add:Plus, notes:NotebookPen, photo:Camera, file:Paperclip, images:Images, today:CornerUpLeft,
     next:ChevronRight, materials:BookOpen, widgets:Layers, backup:DatabaseBackup,
     time:Clock3, open:Circle, done:CircleCheck, tasks:ListChecks, search:Search,
+    notification:Bell, touch:MousePointerClick, stop:Square, sunrise:Sunrise, sunset:Sunset, moon:Moon, route:ArrowLeftRight, free:CalendarOff,
 };
 
 const glyphs={A:'network',G:'globe',ST:'chart',IB:'shield',SO:'people',TI:'binary',AV:'chip',AY:'code',DG:'spark',IY:'languages'};

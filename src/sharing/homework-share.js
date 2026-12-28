@@ -1,11 +1,14 @@
 import {homeworkShareText,homeworkShareCapability} from '../core/homework-sharing.js';
+import {icon} from '../ui/icons.js';
 import {documentSize,DOCUMENT_FORMATS} from '../core/documents.js';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const button=(label,cls,fn)=>{const n=el('button',cls,label);n.type='button';n.addEventListener('click',fn);return n;};
 function download(file){const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 export function createHomeworkShare(store){
     const dialog=el('dialog','hw-share-dialog');dialog.setAttribute('aria-labelledby','hw-share-title');
-    const head=el('header','hw-share-head'), title=el('h2','','Поделиться заданием');title.id='hw-share-title';const close=button('×','hw-share-close',()=>dialog.close());close.setAttribute('aria-label','Закрыть');head.append(title,close);
+    const head=el('header','hw-share-head'), title=el('h2','','Поделиться заданием');title.id='hw-share-title';
+    const close=button('','hw-share-close',()=>dialog.close());
+    close.append(icon('close'));close.setAttribute('aria-label','Закрыть');head.append(title,close);
     const body=el('div','hw-share-body'),hint=el('p','hw-share-muted','Будет отправлено только это задание. Вложения выбери самостоятельно.'), preview=el('textarea','hw-share-preview');preview.readOnly=true;preview.rows=6;preview.setAttribute('aria-label','Текст для отправки');
     const list=el('div','hw-share-files'),fallback=el('div','hw-share-fallback'),status=el('p','hw-share-status');status.setAttribute('role','status');
     const actions=el('div','hw-share-actions');let record=null,source=null,busy=false;

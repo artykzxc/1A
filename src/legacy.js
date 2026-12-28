@@ -348,9 +348,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             filterToggle.setAttribute('aria-expanded',String(open));
         }
         filterToggle.addEventListener('click',()=>showFilters(dayControls.hidden));
-        document.querySelectorAll('.utility-details > summary[data-icon]').forEach(el=>el.prepend(icon(el.dataset.icon)));
-
         const locationIcon=icon('room').outerHTML,chevron=icon('next').outerHTML;
+        const lessonIcons={'л':icon('exam').outerHTML,'с':icon('materials').outerHTML,'я':icon('notes').outerHTML};
         function render() {
             const activeToday = getTodayIndex();
 
@@ -400,6 +399,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 container.innerHTML = hasFilters
                     ? '<div class="empty"><span>По фильтру или поиску пар нет</span><button type="button" class="reset-btn" id="reset-filters-btn">Сбросить фильтр и поиск</button></div>'
                     : '<div class="empty"><span>Пар в этот день нет</span></div>';
+                container.querySelector('.empty').prepend(icon(hasFilters?'search':'free'));
 
                 const resetBtn = document.getElementById("reset-filters-btn");
                 if (resetBtn) {
@@ -453,7 +453,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                         <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small>${progressHtml}</div>
                         <div>
                             <div class="meta">
-                                <span class="b">${K[item.k]}</span>
+                                <span class="b">${lessonIcons[item.k]??''}${K[item.k]}</span>
                                 ${badgeHtml}
                                 ${isDone ? '<span class="auto-done">Завершено</span>' : ""}
                             </div>

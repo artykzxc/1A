@@ -56,6 +56,7 @@ function infoPanel(code,rows,total,rooms){
 
 function subjectRow({code,rows,name,teachers,rooms,days,pair},counts,total,workspace,expanded){
     const card=node('article','st-row st-course');
+    card.dataset.course=code;
     const open=node('button','aw-directory-link');
     open.type='button';
     open.dataset.workspaceSubject=code;
@@ -73,7 +74,7 @@ function subjectRow({code,rows,name,teachers,rooms,days,pair},counts,total,works
         const link=node('button','');
         link.type='button';
         link.dataset.returnKey=tab+':'+code;
-        if(tab!=='homework')link.append(icon(tab));
+        link.append(icon(tab==='homework'?'tasks':tab));
         link.append(node('span','',text));
         if(count)link.append(node('span','st-count',String(count)));
         link.setAttribute('aria-label',name+' · '+(tab==='homework'?'Открытые задания':text)+' · '+count);
@@ -85,7 +86,7 @@ function subjectRow({code,rows,name,teachers,rooms,days,pair},counts,total,works
     toggle.type='button';
     toggle.setAttribute('aria-controls','st-info-'+code);
     toggle.setAttribute('aria-expanded','false');
-    toggle.append(node('span','','О дисциплине'),node('small','',days),icon('next'));
+    toggle.append(node('span','','О дисциплине'),icon('next'),node('small','',days));
     function toggleDetails(){
         if(!panel){
             panel=infoPanel(code,pair?[]:rows,total,rooms);
@@ -141,6 +142,7 @@ function directoryEntry(item,key,period,expanded){
 
 export function initDirectory({store,workspace,group,session=()=>null}){
     const list=el('st-directory'),mode=el('st-mode'),search=el('st-search'),mine=el('st-personal');
+    search.before(icon('search'));
     const pins=el('st-pins'),pinList=el('st-pin-list');
     let rows=[],counts=new Map(),signature='',filtered=false,pinned=[];
     function showPins(){
@@ -194,7 +196,20 @@ export function initDirectory({store,workspace,group,session=()=>null}){
                 result.append(directoryEntry(item,key,period,expanded));
             }
         }
-        if(!result.childElementCount)result.append(node('p','st-empty',query?'Ничего не найдено':'Здесь появятся дисциплины с вашими записями.'));
+        if(!result.childElementCount){
+            const empty=node('div','st-empty');
+            empty.append(icon(query?'search':'materials'),node('strong','',query?'Ничего не найдено':'Пока нет записей'));
+            const reset=node('button','',query?'Очистить поиск':'Все дисциплины');
+            reset.type='button';
+            reset.onclick=()=>{
+                if(query)search.value='';
+                else filtered=false;
+                render();
+                (query||mine.hidden?search:mine).focus();
+            };
+            if(query||filtered)empty.append(reset);
+            result.append(empty);
+        }
         list.replaceChildren(result);
     }
     function refresh(){

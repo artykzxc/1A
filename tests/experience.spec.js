@@ -237,6 +237,25 @@ test.describe('Day and tasks',()=>{
 
 test.describe('Directory and preferences',()=>{
     test.skip(baseline);
+    test('a cleared empty search retains the library filter, keyboard focus and subject identity',async({page})=>{
+        await page.setViewportSize({width:320,height:568});
+        await start(page,'transcendence');
+        await route(page,'subjects');
+        await page.tap('#st-personal');
+        await page.fill('#st-search','Нет такой дисциплины');
+        await page.getByRole('button',{name:'Очистить поиск',exact:true}).press('Enter');
+        await expect(page.locator('#st-search')).toBeFocused();
+        await expect(page.locator('#st-personal')).toHaveAttribute('aria-pressed','true');
+        await expect(page.locator('.st-course')).toHaveCount(3);
+        const course=page.locator('.st-course[data-course=A]');
+        const color=await course.locator('.st-mark svg').evaluate(el=>getComputedStyle(el).color);
+        await course.locator('[data-return-key="notes:A"]').tap();
+        await expect(page.locator('#aw-title svg')).toHaveCSS('color',color);
+        await expect(page.locator('[data-tab=notes]')).toHaveAttribute('aria-pressed','true');
+        await page.tap(close);
+        await route(page,'tasks');
+        await expect(page.locator('.ad-lead .ad-subject-name svg')).toHaveCSS('color',color);
+    });
     test('narrow to courses with records and jump straight to notes',async({page},info)=>{
         await page.setViewportSize({width:320,height:568});
         await start(page,'requiem');
@@ -279,6 +298,8 @@ test.describe('Directory and preferences',()=>{
         await page.tap('[data-accent=indigo]');
         await summary('theme').tap();
         await expect(summary('theme')).toContainText('Requiem · Индиго');
+        const tint=await page.locator('[data-accent=indigo] .accent-swatch').evaluate(el=>getComputedStyle(el).backgroundColor);
+        await expect(summary('theme').locator('.studio-swatches i').first()).toHaveCSS('background-color',tint);
         await summary('widgets').tap();
         await page.locator('#widget-settings-host input').first().uncheck();
         await expect(summary('widgets')).toContainText('Включено 1 из 3');
