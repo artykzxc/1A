@@ -1,7 +1,7 @@
 import {parseArgs} from 'node:util';
 import {writeFileSync} from 'node:fs';
 import {readPackage,writeTemplate,pretty} from './semester/format.js';
-import {readState,changePackage,current,compatibility,describeDiff,token,nextState} from './semester/state.js';
+import {readState,changePackage,current,compatibility,describeDiff,token,nextState,rollbackTarget} from './semester/state.js';
 import {validate} from './semester/validate.js';
 
 const help='npm run semester -- <команда>\n'+[
@@ -25,6 +25,7 @@ const report=({errors=[],pending=[],warnings=[]})=>{
 };
 
 async function preview(state,pkg,options){
+    if(!pkg.subjects.length)throw Error('Для предпросмотра нужна хотя бы одна дисциплина');
     const fixture=pkg.status==='synthetic'||pkg.sources.some(row=>row.status==='synthetic');
     if(fixture!==!!options.fixture)throw Error('Для синтетических данных нужен --fixture. Для реальных уберите этот флаг.');
     const [{build,preview:serve},{applicationConfig}]=await Promise.all([import('vite'),import('../vite.config.js')]);
@@ -57,7 +58,7 @@ async function run(){
     if(cmd==='status'){
         const pkg=current(state);
         console.log('Активен · '+token(pkg)+' · дисциплин '+pkg.subjects.length+' · групп '+pkg.groups.length+
-            ' · строк расписания '+pkg.lessons.length+'\nОткат · '+(state.previous??'нет предыдущего пакета'));
+            ' · строк расписания '+pkg.lessons.length+'\nОткат · '+(rollbackTarget(root,state)??'нет предыдущего пакета'));
         return;
     }
     if(cmd==='rollback'){

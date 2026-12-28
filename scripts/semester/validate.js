@@ -128,7 +128,24 @@ export function validate(pkg){
         check(!incompatible,p.id+' и '+q.id+' · пересекаются периоды');
     }
     const {occurrences,calendar}=packageCalendar(pkg);
-    const occupied=new Map(),points=new Map();
+    const occupied=new Map(),points=new Map(),resources=new Map(),flagged=new Set();
+    // Multiple groups can share one lecture. A separate, simultaneous
+    // booking of a teacher or room deserves review even across groups.
+    function checkResource(row,date,kind,id){
+        if(!id)return;
+        const key=[kind,id,date].join('|');
+        if(!resources.has(key))resources.set(key,[]);
+        const busy=resources.get(key);
+        for(const other of busy){
+            if(row.groups.some(g=>other.groups.includes(g)))continue;
+            const conflict=row.end?row.start<other.end&&other.start<row.end:row.start===other.start;
+            const pair=[kind,id,row.id,other.id].join('|');
+            if(!conflict||flagged.has(pair))continue;
+            flagged.add(pair);
+            warnings.push(kind+' '+id+' · совпадение '+row.id+' и '+other.id+' ('+date+'). Для общего занятия укажите группы в одной строке.');
+        }
+        busy.push(row);
+    }
     const clock=new Intl.DateTimeFormat('ru-RU',{timeZone:SESSION_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     const maxWeek=Math.floor((Date.parse(end)-Date.parse(weekOne))/(7*day))+1;
     for(const table of ['lessons','events'])for(const row of pkg[table]){
@@ -138,11 +155,15 @@ export function validate(pkg){
         check(list(row.groups,9999)&&row.groups.every(id=>groups.has(id)),path+'проверьте группы');
         check(time(row.start),path+'неверное время начала');
         if(row.teacher)check(teachers.has(row.teacher),path+'неизвестный преподаватель '+row.teacher);
-        if(row.assistant)check(teachers.has(row.assistant),path+'неизвестный ассистент');
+        if(row.assistant){
+            check(teachers.has(row.assistant),path+'неизвестный ассистент');
+            check(row.teacher!==row.assistant,path+'совпадают преподаватель и ассистент');
+        }
         if(row.room)check(rooms.has(row.room),path+'неизвестная аудитория '+row.room);
         if(!row.teacher||!row.room)warnings.push(path+'не указаны '+[!row.teacher&&'преподаватель',!row.room&&'аудитория'].filter(Boolean).join(', '));
         check(event?p?.type==='session':['teaching','module'].includes(p?.type),path+'неверный учебный период');
         if(event){
+            check(!index.lessons.has(row.id),path+'ID уже занят строкой занятий');
             check(['consultation','exam'].includes(row.kind),path+'ожидалась консультация или экзамен');
             check(validDate(row.date),path+'неверная дата');
         }else{
@@ -162,6 +183,11 @@ export function validate(pkg){
         if(event){
             const at=startsAt({date:row.date,start:Math.floor(minutes(row.start)/60),minute:minutes(row.start)%60});
             check(sessionDate(at)===row.date&&clock.format(at)===row.start,path+'проверьте время Бишкека');
+        }
+        for(const date of dates){
+            checkResource(row,date,'Преподаватель',row.teacher);
+            checkResource(row,date,'Преподаватель',row.assistant);
+            checkResource(row,date,'Аудитория',row.room);
         }
         for(const id of row.groups){
             if(event){

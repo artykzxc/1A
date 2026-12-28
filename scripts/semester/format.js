@@ -1,4 +1,4 @@
-import {mkdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 // One column definition for CSV templates, import and JSON validation.
@@ -95,6 +95,9 @@ export function readPackage(path){
     // A directory is either a complete JSON package or a metadata file
     // plus all the CSVs. Never silently prefer one version of a table.
     const keys=Object.keys(tables);
+    for(const file of readdirSync(path)){
+        if(/\.csv$/i.test(file)&&!keys.some(key=>file===key+'.csv'))throw Error('Неизвестная таблица · '+file);
+    }
     for(const key of keys){
         const file=join(path,key+'.csv');
         if(statSync(file,{throwIfNoEntry:false})){

@@ -33,7 +33,11 @@ export function compatibility(state,pkg){
         }
         for(const row of old.groups)if(!pkg.groups.some(g=>g.id===row.id&&g.name===row.name))
             warnings.push('Группа изменилась · '+row.name+' · проверьте ID, старые ссылки сохранятся');
-    }else if(pkg.id<old.id||pkg.number<=old.number)errors.push('Для предыдущего семестра используйте rollback');
+    }else{
+        if(pkg.id<old.id||pkg.number<=old.number)errors.push('Для предыдущего семестра используйте rollback');
+        if(old.calendar?.end&&pkg.calendar.start&&pkg.calendar.start<=old.calendar.end)
+            errors.push('Границы нового семестра пересекаются с действующим календарём');
+    }
     for(const [id,name] of Object.entries(catalog[pkg.id]??{})){
         if(!Object.hasOwn(names,id))errors.push('Сохраните дисциплину '+id+' для персональных записей, даже без занятий');
         else if(name!==names[id])warnings.push('Переименование '+id+' · '+name+' → '+names[id]+'. Убедитесь, что это та же дисциплина.');
@@ -52,9 +56,11 @@ export function describeDiff(state,pkg){
     const old=current(state),lines=[token(old)+' → '+token(pkg)];
     for(const key of ['subjects','groups','teachers','rooms','periods','lessons','events','assessments','sources','continuations']){
         const a=old[key]??[],b=pkg[key];
-        if(a.some(x=>!x.id)){lines.push(key+' · '+a.length+' → '+b.length);continue;}
-        const before=new Map(a.map(row=>[row.id,row])),after=new Map(b.map(row=>[row.id,row]));
-        const describe=row=>[row.id,row.name??row.label??row.subject??row.type].filter(Boolean).join(' ');
+        if(a.some(x=>!x.id))lines.push(key+' · '+a.length+' → '+b.length);
+        const before=new Map(a.filter(row=>row.id).map(row=>[row.id,row])),after=new Map(b.map(row=>[row.id,row]));
+        const describe=row=>[row.id,row.name??row.label??row.subject??row.type,row.form,row.kind,
+            row.groups&&'гр. '+row.groups.join('+'),row.date??(row.weekday?'день '+row.weekday:''),
+            row.weeks&&'нед. '+row.weeks.join(','),row.start,row.end,row.teacher,row.room].filter(Boolean).join(' ');
         for(const [id,row] of before)if(!after.has(id))lines.push('− '+key+' · '+describe(row));
         for(const [id,row] of after){
             const prior=before.get(id);
@@ -86,6 +92,7 @@ function verify(state){
     return state;
 }
 export const readState=(root=process.cwd())=>verify(readJSON(active(root)));
+export const rollbackTarget=(root,state)=>state.previous?token(current(previousState(root,state))):null;
 export function nextState(state,pkg,preview=false){
     const body={format:1,package:pkg,previous:sum(pretty(state)),catalog:catalogOf(state)};
     return {...body,digest:sum(pretty(body)),...(preview?{preview:true}:{})};
