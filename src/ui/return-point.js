@@ -1,3 +1,5 @@
+import {returnHighlight} from '../engines/motion.js';
+
 // A notification can replace a card while its dialog is open. Resolve only
 // inside the originating screen, record and control, even for shared files.
 export function returnPoint(source){
@@ -21,7 +23,6 @@ export function focusHere(target){
     if(!target?.isConnected||target.disabled||target.closest('[hidden],dialog:not([open])'))return false;
     target.focus({preventScroll:true});
     if(document.activeElement!==target)return false;
-    target.classList.add('return-focus');
-    setTimeout(()=>target.classList.remove('return-focus'),950);
+    returnHighlight(target);
     return true;
 }

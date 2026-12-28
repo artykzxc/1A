@@ -1,3 +1,5 @@
+import {returnPoint} from '../ui/return-point.js';
+import {openSurface} from '../engines/motion.js';
 import {homeworkShareText,homeworkShareCapability} from '../core/homework-sharing.js';
 import {icon} from '../ui/icons.js';
 import {documentSize,DOCUMENT_FORMATS} from '../core/documents.js';
@@ -11,7 +13,7 @@ export function createHomeworkShare(store){
     close.append(icon('close'));close.setAttribute('aria-label','Закрыть');head.append(title,close);
     const body=el('div','hw-share-body'),hint=el('p','hw-share-muted','Будет отправлено только это задание. Вложения выбери самостоятельно.'), preview=el('textarea','hw-share-preview');preview.readOnly=true;preview.rows=6;preview.setAttribute('aria-label','Текст для отправки');
     const list=el('div','hw-share-files'),fallback=el('div','hw-share-fallback'),status=el('p','hw-share-status');status.setAttribute('role','status');
-    const actions=el('div','hw-share-actions');let record=null,source=null,busy=false;
+    const actions=el('div','hw-share-actions');let record=null,restore=null,busy=false;
     const selected=()=>[...list.querySelectorAll('input:checked')].map(n=>n.value);
     let files=[],generation=0;
     const payload=()=>({text:preview.value,...(files.length?{files}:{})});
@@ -35,6 +37,6 @@ export function createHomeworkShare(store){
     const copy=button('Копировать текст','hw-share-secondary',async()=>{try{await navigator.clipboard.writeText(preview.value);say('Текст скопирован. Вложения не скопированы.');}catch{preview.focus();preview.select();say('Выделен текст — скопируй его вручную.');}});
     const saveText=button('Скачать текст','hw-share-secondary',()=>download(new File([preview.value],'1A-homework.txt',{type:'text/plain;charset=utf-8'})));
     actions.append(native,copy,saveText);body.append(hint,preview,list,actions,fallback,status);dialog.append(head,body);document.body.append(dialog);
-    dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{record=null;generation++;files=[];list.replaceChildren();fallback.replaceChildren();preview.value='';say('');source?.focus({preventScroll:true});source=null;});
-    return {open(item,subject,trigger){if(dialog.open)return;record=item;source=trigger;preview.value=homeworkShareText(item,subject);list.replaceChildren();say('');const entries=[...(item.photos??[]).map((p,i)=>({id:`p${i}`,name:p.name,detail:'Фото'})),...(item.documents??[]).map((d,i)=>({id:`d${i}`,name:d.name,detail:documentSize(d.size)}))];if(entries.length){list.append(el('strong','','Вложения (необязательно)'));for(const e of entries){const label=el('label','hw-share-file'),input=el('input');input.type='checkbox';input.value=e.id;input.addEventListener('change',prepare);const text=el('span','');text.append(el('strong','',e.name),el('small','hw-share-muted',e.detail));label.append(input,text);list.append(label);}}refresh();dialog.showModal();close.focus();}};
+    dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{if(dialog.open)return;record=null;generation++;files=[];list.replaceChildren();fallback.replaceChildren();preview.value='';say('');restore?.();restore=null;});
+    return {open(item,subject,trigger){if(dialog.open)return;record=item;restore=returnPoint(trigger);preview.value=homeworkShareText(item,subject);list.replaceChildren();say('');const entries=[...(item.photos??[]).map((p,i)=>({id:`p${i}`,name:p.name,detail:'Фото'})),...(item.documents??[]).map((d,i)=>({id:`d${i}`,name:d.name,detail:documentSize(d.size)}))];if(entries.length){list.append(el('strong','','Вложения (необязательно)'));for(const e of entries){const label=el('label','hw-share-file'),input=el('input');input.type='checkbox';input.value=e.id;input.addEventListener('change',prepare);const text=el('span','');text.append(el('strong','',e.name),el('small','hw-share-muted',e.detail));label.append(input,text);list.append(label);}}refresh();openSurface(dialog,trigger);close.focus();}};
 }

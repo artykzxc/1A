@@ -1,36 +1,58 @@
-/* Motion 3.0: paint-friendly transitions, independent of semantic colors. */
-:root{--motion-ease:cubic-bezier(.22,.61,.36,1);--motion-screen:220ms;--motion-sheet:240ms;--motion-step:4px;--motion-micro:140ms}
-:root[data-theme="requiem"]{--motion-screen:200ms;--motion-sheet:220ms;--motion-step:3px;--motion-micro:130ms}
-:root[data-theme="transcendence"]{--motion-screen:250ms;--motion-sheet:260ms;--motion-step:5px;--motion-micro:150ms}
-.app-screen[data-motion-direction="forward"]{--screen-offset:var(--motion-step)}
-.app-screen[data-motion-direction="back"]{--screen-offset:calc(-1 * var(--motion-step))}
-.app-screen:not([hidden]):is([data-motion-direction="forward"],[data-motion-direction="back"]){animation:motion-screen var(--motion-screen) var(--motion-ease) backwards}
-@keyframes motion-screen{from{opacity:.95;transform:translateY(var(--screen-offset,0px))}to{opacity:1;transform:translateY(0)}}
-.app-nav button{transition:background-color var(--motion-micro) ease,border-color var(--motion-micro) ease,color var(--motion-micro) ease}
-.app-nav button svg{transition:transform var(--motion-micro) var(--motion-ease)}
-.app-nav button[aria-current="page"] svg{transform:translateY(-2px)}
-.app-nav button:active svg{transform:scale(.88)}
-/* Animate actual dialogs only; the embedded task screen never gets a sheet animation. */
-html[data-theme] dialog:is(.aw-dialog,.hw-share-dialog,.schedule-share-dialog,.aw-photo-viewer)[open]{animation:motion-sheet var(--motion-sheet) var(--motion-ease) backwards}
-@keyframes motion-sheet{from{opacity:.95;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-html[data-theme] dialog:is(.aw-dialog,.hw-share-dialog,.schedule-share-dialog,.aw-photo-viewer)[open]::backdrop{animation:motion-backdrop var(--motion-sheet) ease-out backwards}
-@keyframes motion-backdrop{from{opacity:0}to{opacity:1}}
-/* Two equivalent names allow consecutive tab switches to retrigger without forced layout. */
-.aw-content[data-motion-tab="a"]{animation:motion-tab-a 180ms var(--motion-ease) backwards}
-.aw-content[data-motion-tab="b"]{animation:motion-tab-b 180ms var(--motion-ease) backwards}
-@keyframes motion-tab-a{from{opacity:.96;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@keyframes motion-tab-b{from{opacity:.96;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-.aw-form:not([hidden]){animation:none}
-@media(hover:hover) and (pointer:fine){.app-nav button:not([aria-current="page"]):hover{background:var(--card);color:var(--ink)}}
-html[data-fx-quality="balanced"]{--motion-screen:190ms;--motion-sheet:210ms;--motion-step:3px}
-/* Disable rather than freeze a half-entered surface when preferences change. */
-html:is([data-lite],[data-paused],[data-fx-quality="lite"]) :is(.app-screen,dialog,.aw-content,.aw-form,.app-nav button,.app-nav svg,#list,.card,#smart-progress){animation:none!important;transition:none!important}
-html:is([data-lite],[data-paused],[data-fx-quality="lite"]) dialog::backdrop{animation:none!important}
-@media(prefers-reduced-motion:reduce){:is(.app-screen,dialog,.aw-content,.aw-form,.app-nav button,.app-nav svg,#list,.card,#smart-progress){animation:none!important;transition:none!important}dialog::backdrop{animation:none!important}}
-
-/* The list animates as a single surface. Never replay per-card entry animation on refresh. */
-html[data-theme] #list .card{animation:none;transition:border-color 140ms ease,box-shadow 140ms ease;}
-html[data-theme] #list .card:hover,html[data-theme] #list .card:active{transform:none;}
-html[data-theme] .app-shell>header{animation:none;}
-/* No full-screen translation when restoring a long scrolled screen. */
-.app-screen[data-restored-scroll="true"]{--screen-offset:0px;}
+/* The engine supplies these tokens from one profile at startup and on preference changes. */
+:root {
+    --motion-micro:112ms;--motion-step:162ms;--motion-screen:206ms;--motion-sheet:242ms;
+    --motion-ease:cubic-bezier(.16,.76,.23,1);--motion-press:.96;
+}
+.motion-plane {
+    position:fixed;z-index:100;pointer-events:none;contain:strict;transform-origin:0 0;
+    border-radius:var(--r-card);background:var(--card);
+    background:linear-gradient(125deg,color-mix(in srgb,var(--origin-ink,var(--accent-text)) 19%,var(--card)),var(--bg));
+    box-shadow:inset 0 0 0 1px var(--origin-ink,var(--flow-line));
+}
+.motion-plane.motion-flat {box-shadow:none;background:color-mix(in srgb,var(--origin-ink,var(--accent-text)) 9%,var(--card))}
+html[data-theme] #list .card,html[data-theme] .app-shell>header {animation:none}
+html[data-theme] #list .card:is(:hover,:active) {transform:none}
+@media(hover:hover) and (pointer:fine){
+    .app-nav button:not([aria-current=page]):hover {background:var(--card);color:var(--ink)}
+}
+@media(prefers-reduced-motion:no-preference) {
+    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) {
+        .app-nav::before {transition:transform var(--motion-screen) var(--motion-ease)}
+        .app-nav button {transition:color var(--motion-micro) ease}
+        .app-nav button svg {transition:transform var(--motion-step) var(--motion-ease)}
+        .app-nav button[aria-current=page] svg {transform:translateY(-2px)}
+        .app-nav button:active svg {transform:scale(.89)}
+        :is(.app-settings,.app-subpanel) summary::after,.st-about .flow-icon,
+        :is(#st-pins,.st-lookup) summary>.flow-icon:last-child {
+            transition:transform var(--motion-step) var(--motion-ease),border-color var(--motion-micro) ease;
+        }
+        :is(.aw-check,.cw-check,.utility-details>summary) .flow-icon {
+            transition:scale var(--motion-micro) var(--motion-ease);
+        }
+        :is(.cw-check,.aw-check,.utility-details>summary):active .flow-icon {scale:.88}
+        #smart-progress {transition:stroke-dashoffset var(--motion-sheet) var(--motion-ease)}
+        :is(.aw-tabs,.aw-types,.cw-switch,.ad-filters,#period,#seg,#days,#winter-dates,#filters) button,
+        :is(#task-camera,#smart-capture,.aw-check,.cw-check,.st-links button,.reader-tools button,.aw-tools button,.aw-close,.cw-close,.ad-refine,.receipt-undo) {
+            transition:scale var(--motion-micro) var(--motion-ease),background-color var(--motion-micro) ease,
+                       border-color var(--motion-micro) ease,color var(--motion-micro) ease;
+            &:active:not(:disabled) {scale:var(--motion-press);transition-duration:55ms}
+        }
+        :is(#task-create,.ws-card,.ad-item,.st-course,#list .card>div:nth-child(2),.aw-dialog .aw-primary) {
+            transition:scale var(--motion-micro) var(--motion-ease);
+        }
+        :is(#task-create:active,.ws-card:has(.ws-primary:active),.ad-item:has(.ad-open:active),
+            .st-course:has(.aw-directory-link:active),#list .card:active>div:nth-child(2),.aw-dialog .aw-primary:active) {
+            scale:calc((2 + var(--motion-press)) / 3);transition-duration:65ms;
+        }
+        dialog[open]::backdrop {transition:opacity var(--motion-step) ease-out}
+        @starting-style {dialog[open]::backdrop {opacity:0}}
+    }
+}
+/* Cancel, never pause, on a preference change. Keep all native controls usable. */
+html:is([data-lite],[data-paused],[data-fx-quality=lite]) *::before,
+html:is([data-lite],[data-paused],[data-fx-quality=lite]) *::after,
+html:is([data-lite],[data-paused],[data-fx-quality=lite]) dialog::backdrop,
+html:is([data-lite],[data-paused],[data-fx-quality=lite]) * {animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+    *,*::before,*::after,dialog::backdrop {animation:none!important;transition:none!important}
+}

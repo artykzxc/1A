@@ -1,7 +1,6 @@
 /* Academic Workspace: mobile-first, follows all existing theme tokens. */
 html.aw-open{overflow:hidden;overscroll-behavior:none}
 .aw-dialog{position:fixed;inset:auto 0 0;margin:0 auto;padding:0;width:min(100%,580px);max-width:none;height:min(92dvh,850px);max-height:100%;border:1px solid var(--line);border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);box-shadow:0 -12px 60px var(--shadow-color);overflow:hidden;font:inherit}
-.aw-dialog[open]{animation:aw-enter .24s cubic-bezier(.2,.8,.2,1) both}
 .aw-dialog::backdrop{background:var(--overlay)}
 .aw-shell{height:100%;min-height:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 100% 0%,var(--ambient-primary),transparent 50%),var(--bg)}
 .aw-header{padding:16px 20px 14px;border-bottom:1px solid var(--line)}
@@ -31,10 +30,9 @@ html.aw-open{overflow:hidden;overscroll-behavior:none}
 .aw-footer{padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg);display:grid;gap:7px}.aw-message{margin:0;font-size:13px;overflow-wrap:anywhere}.aw-message:empty{display:none}.aw-storage[data-warning=true]{color:var(--danger)}.aw-add{width:100%;min-height:48px!important}
 .aw-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.aw-metric{padding:10px;display:grid;gap:4px}.aw-metric strong{font-size:22px;color:var(--lec)}.aw-metric small{font-size:11px;color:var(--mute);overflow-wrap:anywhere}.aw-lesson{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px}.aw-lesson small{grid-column:1/-1;color:var(--mute);overflow-wrap:anywhere}
 #list [data-workspace-subject]{cursor:pointer}#list .aw-card-hint{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px;font-size:11px;color:var(--mute)}.aw-card-hint .aw-badge{color:var(--lec);background:var(--lecbg);border:1px solid var(--line);border-radius:8px;padding:3px 7px}.aw-card-hint .aw-badge[data-overdue=true]{color:var(--danger)}.aw-card-hint .aw-arrow{margin-left:auto;font-size:16px}.aw-directory-link{margin-top:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:8px 12px;font:inherit;cursor:pointer}
-@keyframes aw-enter{from{opacity:0;transform:translateY(35px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px){.aw-dialog{height:100dvh;max-height:100%;width:100%;border:0;border-radius:0}.aw-header{padding-top:calc(12px + env(safe-area-inset-top,0px))}.aw-tabs{padding-inline:12px}.aw-scroll{padding:12px}.aw-footer{padding-inline:12px}}
 @media(min-width:601px){.aw-dialog{inset:0;margin:auto;border-radius:26px;height:min(88dvh,850px)}}
-@media(prefers-reduced-motion:reduce){.aw-dialog[open]{animation:none}}html[data-lite] .aw-dialog[open]{animation:none;box-shadow:none}
+html[data-lite] .aw-dialog[open]{box-shadow:none}
 
 /* Schedule-aware homework deadline picker — no native calendar pop-up. */
 .aw-date{min-width:0;margin:0;padding:0;border:0;display:grid;gap:8px}

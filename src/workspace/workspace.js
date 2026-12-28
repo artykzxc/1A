@@ -2,6 +2,7 @@ import {taskReceipt} from '../ui/task-receipt.js';
 import {initWriting} from './writing.js';
 import {isSessionEvent,sessionLabel,startLabel,startMinutes} from '../core/session-events.js';
 import {returnPoint,focusHere} from '../ui/return-point.js';
+import {openSurface,moveContent} from '../engines/motion.js';
 import {createReader} from '../ui/reader.js';
 import {canReadText} from '../core/reading.js';
 import {previewAttachment} from '../ui/attachment.js';
@@ -206,6 +207,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             if(files.length>available)errors.push(`Можно прикрепить максимум ${MAX_PHOTOS} фото.`);
             photoMessage.textContent=[added.length?`Добавлено фото: ${added.length}.`:'',...errors].filter(Boolean).join(' ');
         }finally{pending=false;paintDraftPhotos();render();autosave();}
+        if(added.length)sound('attach',$('.aw-photo-add'));
     });
     const docInput=$('.aw-doc-input'),docMessage=$('.aw-doc-message');docInput.accept=DOCUMENT_ACCEPT;
     function documentList(files,editable=false){
@@ -252,6 +254,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             if(files.length>available)errors.push(`Можно прикрепить максимум ${MAX_DOCUMENTS} документа.`);
             docMessage.textContent=[added.length?`Добавлено документов: ${added.length}.`:'',...errors].filter(Boolean).join(' ');
         }finally{pending=false;paintDraftDocuments();render();autosave();}
+        if(added.length)sound('attach',$('.aw-doc-add'));
     });
     function paintDeadlineChoices(item){
         const options=$('.aw-deadline-options');options.replaceChildren();deadlineChoices=new Map();
@@ -397,7 +400,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
                     else draftDocuments=[...draftDocuments,file];
                 }
                 paintLinks();paintDraftPhotos();paintDraftDocuments();autosave();
-                if(selected.length)sound('attach');
+                if(selected.length)sound('attach',picker);
                 picker.scrollIntoView({block:'nearest'});
             }
         });
@@ -507,6 +510,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         paintDraftPhotos();paintDraftDocuments();
         $('.aw-form-title').textContent='Редактирование';
         paintTypes();showEditor(true);tell('');
+        if(!options.compose)moveContent(form,1);
         (tab==='materials'?materialTitle:body).focus({preventScroll:true});
     }
     function resetEditor(){
@@ -542,6 +546,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             pending=false;render();
             if(form.hidden){
                 scroll.scrollTop=offsets.get(viewKey())??0;
+                moveContent(content,-1);
                 if(!editorReturn?.())add.focus({preventScroll:true});
                 editorReturn=null;
             }
@@ -583,10 +588,10 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             if(store.status==='memory')tell('Изменено только в текущем сеансе. Сделайте экспорт.');
             else if(statusChange){
                 tell('');
-                receipt.confirmed(result,reversing?null:revision=>void toggleTask(revision,true));
-                sound(result.done?'done':'undo');
+                const message=receipt.confirmed(result,reversing?null:revision=>void toggleTask(revision,true));
+                sound(result.done?'done':'undo',message);
             }else{
-                tell(message,'saved');sound('save');
+                tell(message,'saved');sound('save',notice);
             }
         }catch(error){
             if(statusChange){
@@ -612,7 +617,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         const operation=async()=>store.finish(tab,subject,{...fields,...shared},id,await session.operation(editing.baseTime));
         void change(operation,'Сохранено',{after(){
             editorReturn=null;resetEditor();
-            content.dataset.motionTab=content.dataset.motionTab==='a'?'b':'a';
+            moveContent(content,-1);
         }});
     });
     add.addEventListener('click',()=>begin());
@@ -620,9 +625,11 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         if(pending||value===tab||!form.hidden)return;
         receipt.clear();
         offsets.set(viewKey(),scroll.scrollTop);
+        const order=[...dialog.querySelectorAll('[data-tab]')].map(b=>b.dataset.tab);
+        const direction=order.indexOf(value)-order.indexOf(tab);
         tab=value;tell('');render();
         scroll.scrollTop=offsets.get(viewKey())??0;
-        content.dataset.motionTab=content.dataset.motionTab==='a'?'b':'a';
+        moveContent(content,direction);
     }
     dialog.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
     function render(){
@@ -712,6 +719,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
                 const actions=el('div','aw-item-actions');
                 if(isHomework){
                     const share=button('Поделиться','aw-secondary',()=>homeworkShare.open(item,info.name,share));
+                    share.dataset.returnKey='share';
                     actions.append(share);
                 }
                 const type=tab;
@@ -740,7 +748,6 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
     function open(code,source,recordId,options={}){
         if(dialog.open)return;
         const data=getSubject(code);if(!data)return;
-        delete content.dataset.motionTab;
         subject=code;info=data;restore=returnPoint(source);lessonContext=options.lesson??null;
         offsets.clear();scroll.scrollTop=0;
         tab=['notes','materials','overview'].includes(options.tab)?options.tab:'homework';
@@ -748,7 +755,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         paintCourse();
         scrollBefore=window.scrollY;sourceScreen=document.documentElement.dataset.screen;
         document.documentElement.classList.add('aw-open');
-        dialog.showModal();
+        openSurface(dialog,source);
         if(options.compose&&writable()){
             begin(null,options);
             sound('capture');

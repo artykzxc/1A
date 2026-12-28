@@ -13,4 +13,13 @@ assert.equal(classify(b,{...b,time:3000,mode:'window',done:1,transition:{change:
 assert.equal(classify(a,{...b,group:2}),null);
 assert.equal(classify(a,{...b,time:9000}),null);
 assert.equal(classify(a,{...b,date:'Tuesday'}),null);
+assert.equal(classify(b,{...a,date:'Tuesday',time:2100}),'day-ready');
+const upcoming={...a,session:true,mode:'session-next',focus:{at:2500}};
+const starting={...upcoming,time:2500,mode:'session-start'};
+assert.equal(classify(a,upcoming),null);
+assert.equal(classify(upcoming,starting),'session-start');
+assert.equal(classify(starting,{...starting,time:3500}),null);
+assert.equal(classify(starting,{...upcoming,time:3800,focus:{at:14000}}),'session-next');
+assert.equal(classify(starting,{...starting,time:5500,mode:'session-last'}),'session-last');
+assert.equal(classify(upcoming,{...starting,time:18000}),null);
 console.log('[ OK ] Context transitions');

@@ -43,6 +43,7 @@ export function taskReceipt(footer){
         clear,
         confirmed(result,revert){
             show(result.done?'Задание выполнено':'Снова в активных',revert&&(()=>revert(result)));
+            return panel;
         },
         failed(error,reversing){
             const reason=error?.message||'Не удалось сохранить задание';

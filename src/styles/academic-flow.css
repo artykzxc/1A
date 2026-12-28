@@ -791,14 +791,3 @@ html[data-theme] :is(#list .empty,#st-directory .st-empty,.aw-dialog .aw-empty)>
         mask-image:linear-gradient(100deg,transparent 37%,#000 74%);
     }
 }
-@media(prefers-reduced-motion:no-preference){
-    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) .app-nav::before {
-        transition:transform var(--motion-screen) var(--motion-ease);
-    }
-    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) :is(#task-create,.ws-card,.ad-item,.st-links button,#list .card>div:nth-child(2),.aw-dialog .aw-primary) {
-        transition:scale var(--motion-micro) var(--motion-ease);
-    }
-    html:not(:is([data-lite],[data-paused],[data-fx-quality=lite])) :is(#task-create:active,.ws-card:has(button:active),.ad-item:has(.ad-open:active),.st-links button:active,#list .card:active>div:nth-child(2),.aw-dialog .aw-primary:active) {
-        scale:.984;
-    }
-}

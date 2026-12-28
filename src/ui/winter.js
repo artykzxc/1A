@@ -36,7 +36,12 @@ export function createWinterView({winter,session,context,render,sound}){
             window.scrollTo({top:0,behavior:'instant'});
         }
     }
-    function advance(delta){if(!whole)select(dates[dates.indexOf(date)+delta]);}
+    function advance(delta){
+        const target=dates[dates.indexOf(date)+delta];
+        if(whole||!target)return false;
+        select(target);
+        return true;
+    }
     heading.onclick=toToday;
     toggle.onclick=()=>{whole=!whole;sound('filter');slideCards('filter');render();};
     el('winter-controls').querySelector('summary').prepend(icon('info'));
@@ -161,6 +166,7 @@ export function createWinterView({winter,session,context,render,sound}){
             }
         }
         const share=button('share-btn');share.id='share-btn';share.textContent='Поделиться расписанием';
+        share.dataset.returnKey='export-day';
         fragment.append(share);
         const focused=list.contains(document.activeElement)?document.activeElement?.dataset.returnKey:null;
         list.replaceChildren(fragment);

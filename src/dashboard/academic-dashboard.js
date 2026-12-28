@@ -1,3 +1,4 @@
+import {moveContent} from '../engines/motion.js';
 import {isSessionEvent,sessionDate,sessionKinds,startLabel,startMinutes} from '../core/session-events.js';
 import {taskReceipt} from '../ui/task-receipt.js';
 import {icon,courseIcon} from '../ui/icons.js';
@@ -91,11 +92,22 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
     refine.addEventListener('click',()=>{
         controls.hidden=!controls.hidden;
         refine.setAttribute('aria-expanded',String(!controls.hidden));
+        if(!controls.hidden)moveContent(controls);
     });
     const option=(value,text)=>{const n=el('option','',text);n.value=value;return n;};
     selector.append(option('','Все дисциплины'));for(const [code,name] of Object.entries(subjects))selector.append(option(code,name));
     const filters=[['open','Активные'],['today','Сегодня'],['done','Готово'],['overdue','Просрочено'],['all','Все']];
-    for(const [key,label] of filters){const b=btn(label,'',()=>{status=key;if(key==='today')date.value='';expanded=null;render();});b.dataset.status=key;$(key==='overdue'||key==='all'?'.ad-more-filters':'.ad-filters').append(b);}
+    for(const [key,label] of filters){
+        const b=btn(label,'',()=>{
+            const position=value=>filters.findIndex(([id])=>id===value);
+            const direction=position(key)-position(status);
+            status=key;if(key==='today')date.value='';
+            expanded=null;render();
+            if(direction)moveContent(list,direction);
+        });
+        b.dataset.status=key;
+        $(key==='overdue'||key==='all'?'.ad-more-filters':'.ad-filters').append(b);
+    }
     function clearFilters(){
         selector.value=search.value=date.value='';status='open';expanded=null;
         controls.hidden=true;refine.setAttribute('aria-expanded','false');
@@ -283,20 +295,32 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
     }
     async function complete(item,reversing=false){
         if(!writable())return;
+        const source=document.activeElement;
+        const keyboard=source?.matches('.aw-check:focus-visible,.task-receipt .receipt-undo:focus-visible');
         pending=true;
         receipt.clear();
         list.querySelectorAll('.aw-check').forEach(b=>b.disabled=true);
         const pendingCard=[...list.children].find(n=>n.dataset.taskId===item.id);
         pendingCard?.setAttribute('aria-busy','true');
+        let message;
         try{
             const result=await store.saveHomework(item.subject,{done:!item.done},item.id,item.updatedAt);
-            receipt.confirmed(result,reversing?null:revision=>void complete(revision,true));
-            sound(result.done?'done':'undo');
+            message=receipt.confirmed(result,reversing?null:revision=>void complete(revision,true));
+            sound(result.done?'done':'undo',message);
         }catch(error){
             receipt.failed(error,reversing);
         }finally{
             pending=false;
             refresh();
+            // The active filter can remove the checked row. Give keyboard users
+            // an immediate way back, without stealing focus after a slow write.
+            if(keyboard&&!document.hidden&&!dialog.closest('[hidden]')&&!document.querySelector('dialog[open]')&&
+                (document.activeElement===document.body||document.activeElement===source)){
+                const row=[...list.children].find(n=>n.dataset.taskId===item.id);
+                const target=row?.querySelector('.aw-check')??message?.querySelector('.receipt-undo:not([hidden])')??
+                    $('.ad-toolbar [aria-pressed=true]')??refine;
+                target.focus({preventScroll:true});
+            }
         }
     }
     document.addEventListener('1a:screenchange',event=>{if(['tasks','schedule'].includes(event.detail.route))refresh();});

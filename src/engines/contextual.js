@@ -1,5 +1,6 @@
-import { fxOff, curTheme } from './performance.js';
-import { ring, burst, ripple } from './effects.js';
+import { fxOff } from './performance.js';
+import { ring, ripple } from './effects.js';
+import {clockMotion} from './motion.js';
 
 import { classifyTransition } from './context-state.js';
 
@@ -11,14 +12,12 @@ export function contextualFeedback(event, target) {
     if (fxOff() || !target) return;
     const r = target.getBoundingClientRect();
     if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return;
+    const panel=target.closest('#smart-panel');
+    if(panel)return clockMotion(panel,event);
     const x = Math.max(0, Math.min(innerWidth, r.left + r.width / 2));
     const y = Math.max(0, Math.min(innerHeight, r.top + r.height / 2));
-    const count = {almighty:5, requiem:3, transcendence:6}[curTheme()] || 3;
-    if (event === 'lesson-end' || event === 'group') ripple(x,y);
-    else {
-        ring(x,y);
-        if (event === 'day-end' || event === 'lesson-start') burst(x,y,count, event === 'day-end' ? 70 : 40);
-    }
+    if(event==='group')ripple(x,y);
+    else ring(x,y);
 }
 export function observeContext(current) {
     const event = classifyTransition(previous, current);

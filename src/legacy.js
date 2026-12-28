@@ -19,9 +19,10 @@ import './engines/atmosphere.js';
 import { lightTarget } from './engines/lighting.js';
 import { createFeedback } from './engines/feedback.js';
 import { observeContext, contextualFeedback, resetContext } from './engines/contextual.js';
-import { motionOff, quality, setQuality } from './engines/performance.js';
+import { motionOff, quality, setQuality, curTheme, onMotionChange, lowFX } from './engines/performance.js';
 import { ripple } from './engines/effects.js';
-import { slideCards, playCards, cancelCardMotion } from './engines/motion.js';
+import { initMotion, slideCards, playCards, recordMotion, moveContent } from './engines/motion.js';
+import { initDaySwipe } from './ui/day-swipe.js';
 import { THEMES, normalizeTheme, paintTheme, initAccentStudio, exportAccents, restoreAccents } from "./engines/theme.js";
 import { createAudioEngine } from "./engines/audio.js";
 import { storage } from "./core/storage.js";
@@ -45,6 +46,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         paintSemesterInfo();
         window.addEventListener('online',paintSemesterInfo);
         window.addEventListener('offline',paintSemesterInfo);
+        initMotion({onMotionChange,curTheme,motionOff,lowFX});
         const navigation = createAppShell();
         // In the shortest phone viewport, share the first row with the group
         // switch. Keep the original controls and their selection/focus.
@@ -244,11 +246,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 badge.hidden=!counts.open; badge.textContent=counts.overdue?`ДЗ: ${counts.open} · просрочено ${counts.overdue}`:`ДЗ: ${counts.open}`;badge.dataset.overdue=String(counts.overdue>0);
             }
         }
-        function recordFeedback(event){
-            sfx(event);
-            if(['done','undo','save'].includes(event))buzz(event==='done'?12:8);
-            if(event==='attach')buzz(6);
-        }
+        const audio = createAudioEngine(storage);
+        const hidden=()=>document.hidden;
+        const recordFeedback=createFeedback({visual:recordMotion,audio:audio.sfx,haptic:audio.buzz,hidden});
+        const feedback=createFeedback({visual:contextualFeedback,light:lightTarget,audio:audio.contextualAudio,haptic:audio.buzz,hidden});
         const workspace=createWorkspace({
             store:personal,ready:personalReady,semester:activeSemester.id,subjects:S,getSubject:subjectInfo,
             getUpcoming:code=>context.subject(code).upcoming,getCapture:()=>context.capture(),
@@ -344,7 +345,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const filterToggle = document.getElementById('schedule-filter');
         filterToggle.append(icon('search'), icon('filters'));
         function showFilters(open) {
+            const opening=open&&dayControls.hidden;
             dayControls.hidden = !open;
+            if(opening)moveContent(dayControls);
             filterToggle.setAttribute('aria-expanded',String(open));
         }
         filterToggle.addEventListener('click',()=>showFilters(dayControls.hidden));
@@ -469,7 +472,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             });
 
             html += `
-                <button type="button" class="share-btn" id="share-btn">Поделиться расписанием</button>
+                <button type="button" class="share-btn" id="share-btn" data-return-key="export-day">Поделиться расписанием</button>
                 <div class="foot-hint">Стрелки ← / → переключают день · 1–6 выбор дня · T сегодня · / поиск</div>
                 <div class="foot-hint touch-only">Свайп ← / → меняет день · тап по дате возвращает на сегодня</div>
                 <footer class="app-footer">
@@ -518,29 +521,26 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         });
 
-        document.addEventListener("keydown", (event) => {
-            if (navigation.route !== "schedule" || personalPanelOpen() || event.defaultPrevented || event.target.closest?.("#app-shell .app-nav, button, summary")) return;
-            const tag = document.activeElement ? document.activeElement.tagName : "";
-            if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        document.addEventListener('keydown',event=>{
+            if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+            if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+            const step=event.key==='ArrowLeft'?-1:1;
+            const group=event.target.closest?.('#days,#seg,#filters,#winter-dates,.aw-tabs,.ad-filters');
+            if(group&&event.target.matches('button')){
+                const buttons=[...group.querySelectorAll('button:enabled:not([hidden])')];
+                const next=buttons[buttons.indexOf(event.target)+step];
+                if(next){
+                    event.preventDefault();
+                    next.focus({preventScroll:true});
+                    next.click();
+                }
                 return;
             }
-            if(inWinter){
-                if(event.key==='ArrowLeft'||event.key==='ArrowRight')winterView.advance(event.key==='ArrowLeft'?-1:1);
-                return;
-            }
-            if (event.key === "ArrowLeft") {
-                day = day > 1 ? day - 1 : 6;
-                render();
-            } else if (event.key === "ArrowRight") {
-                day = day < 6 ? day + 1 : 1;
-                render();
-            }
+            if(navigation.route!=='schedule'||personalPanelOpen()||event.target.closest?.('button,summary,input,textarea,select,[contenteditable]'))return;
+            event.preventDefault();
+            advanceDay(step);
         });
 
-
-
-        const audio = createAudioEngine(storage);
-        const feedback = createFeedback({visual: contextualFeedback, light: lightTarget, audio: audio.contextualAudio, haptic: audio.buzz, hidden: () => document.hidden});
         const { SND_KEY, SND_MODES, sfx, buzz, stopAudio,
             updateAudioGain, unlockAudio } = audio;
         const winterView=createWinterView({winter,session,context,render,sound:sfx});
@@ -618,12 +618,11 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         document.addEventListener("toggle", event => {
             if (event.target.matches("details.utility-details") && event.target !== studio) sfx(event.target.open ? "open" : "close");
         }, true);
-        /* Рябь от касания */
-        document.addEventListener("pointerdown", (event) => {
-            if (motionOff()) return;
-            const el = event.target.closest ? event.target.closest("button") : null;
-            if (el && !el.disabled && event.isPrimary && event.button === 0 && !el.closest(".app-nav, #days, #seg, #filters")) ripple(event.clientX, event.clientY);
-        }, { passive: true });
+        // Do not emit a wave when a touch merely starts a vertical scroll.
+        document.addEventListener('click',event=>{
+            if(!event.detail||!event.target.closest?.('[data-sound-preview],#sound-btn,.accent-choice'))return;
+            ripple(event.clientX,event.clientY);
+        },true);
 
         /* Звуки и эффекты на клики (делегирование: карточки перерисовываются) */
         document.addEventListener("click", (event) => {
@@ -644,112 +643,16 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             }
         }, true);
 
-        /* Стрелки ← / →: слушаем раньше основного обработчика, чтобы знать прежний день */
-        document.addEventListener("keydown", (event) => {
-            if (navigation.route !== "schedule" || personalPanelOpen() || event.defaultPrevented || event.target.closest?.("#app-shell .app-nav, button, summary")) return;
-            const tag = document.activeElement ? document.activeElement.tagName : "";
-            if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-            if(inWinter)return;
-            if (event.key === "ArrowLeft") {
-                sfx("day", day > 1 ? day - 1 : 6);
-                slideCards("day", "prev");
-            } else if (event.key === "ArrowRight") {
-                sfx("day", day < 6 ? day + 1 : 1);
-                slideCards("day", "next");
-            }
-        }, true);
-
-        /* Свайп влево / вправо по экрану меняет день (лента следует за пальцем) */
-        (function initSwipe() {
-            const listEl = document.getElementById("list");
-            let sx = 0;
-            let sy = 0;
-            let dx = 0;
-            let tracking = false;
-            let locked = false;
-            let swipeTimer = 0;
-            const resetSwipe = () => {clearTimeout(swipeTimer);tracking=false;locked=false;dx=0;listEl.style.transition="";listEl.style.transform="";listEl.style.opacity="";};
-            document.addEventListener("1a:screenchange", resetSwipe);
-            document.addEventListener("visibilitychange", () => {if(document.hidden)resetSwipe();});
-
-            document.addEventListener("touchstart", (e) => {
-                if (navigation.route !== "schedule" || personalPanelOpen() || e.touches.length !== 1) return;
-                if (e.target.closest?.("textarea, input, select, button:not(.ws-primary), summary, #winter-controls, #student-tools, #subject-stats")) return;
-                cancelCardMotion();clearTimeout(swipeTimer);listEl.style.transition="none";listEl.style.transform="";listEl.style.opacity="";
-                sx = e.touches[0].clientX;
-                sy = e.touches[0].clientY;
-                tracking = true;
-                locked = false;
-                dx = 0;
-            }, { passive: true });
-
-            document.addEventListener("touchmove", (e) => {
-                if (!tracking || e.touches.length !== 1) return;
-                if(navigation.route!=="schedule"||personalPanelOpen()){endSwipe(false);return;}
-                const mx = e.touches[0].clientX - sx;
-                const my = e.touches[0].clientY - sy;
-                if (!locked) {
-                    if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) {
-                        tracking = false;
-                        return;
-                    }
-                    if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.2) locked = true;
-                    else return;
-                }
-                dx = mx;
-                if (!motionOff()) {
-                    listEl.style.transform = `translateX(${Math.max(-32,Math.min(32,dx * 0.18))}px)`;
-                }
-            }, { passive: true });
-
-            function endSwipe(allowNavigation=true) {
-                if (!tracking) return;
-                tracking = false;
-                const moved = dx;
-                const wasLocked = locked;
-                locked = false;
-                dx = 0;
-                clearTimeout(swipeTimer);
-                const navigate=allowNavigation && navigation.route==="schedule" && !personalPanelOpen() && wasLocked && Math.abs(moved)>70;
-                // A committed swipe hands off directly to the new list animation.
-                // A cancelled swipe only returns the existing list to its origin.
-                listEl.style.transition=navigate||motionOff()?"none":"transform .18s cubic-bezier(.22,.61,.36,1)";
-                listEl.style.transform="";
-                listEl.style.opacity="";
-                swipeTimer=setTimeout(()=>{listEl.style.transition="";},200);
-                if(navigate){
-                    if(inWinter){winterView.advance(moved<0?1:-1);return;}
-                    const nd=moved<0?(day<6?day+1:1):(day>1?day-1:6);
-                    document.querySelector('#days button[data-d="'+nd+'"]')?.click();
-                }
-            }
-
-            document.addEventListener("touchend", () => endSwipe(), { passive: true });
-            document.addEventListener("touchcancel", resetSwipe, { passive: true });
-        })();
-
-        /* ===== Мелочи: тост, «поделиться днём», обновление при возврате в приложение ===== */
-        function toast(msg) {
-            const t = document.createElement("div");
-            t.className = "toast";
-            t.setAttribute("role", "status");
-            t.textContent = msg;
-            document.body.appendChild(t);
-            const anim = t.animate && !motionOff();
-            if (anim) {
-                t.animate(
-                    [{ opacity: 0, transform: "translate(-50%, 14px)" }, { opacity: 1, transform: "translate(-50%, 0)" }],
-                    { duration: 240, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" }
-                );
-            }
-            setTimeout(() => {
-                if (anim) {
-                    t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" }).onfinish = () => t.remove();
-                } else {
-                    t.remove();
-                }
-            }, 1900);
+        function advanceDay(step){
+            if(inWinter)return winterView.advance(step);
+            day=(day-1+step+6)%6+1;
+            slideCards("day",step<0?"prev":"next");
+            sfx("day",day);
+            render();
+            return true;
         }
+        initDaySwipe(document.getElementById('list'),
+            ()=>navigation.route==='schedule'&&!personalPanelOpen()&&!(inWinter&&winterView.whole),advanceDay);
 
         // Keep the bottom shortcut, and make both day and full-period export
         // reachable without scrolling through the timetable.
@@ -794,7 +697,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             }
             const btn = document.querySelector('#days button[data-d="' + (t || 1) + '"]');
             if (btn) btn.click();
-            setTimeout(focusCurrent, 350);
+            focusCurrent();
         }
 
         const dtHead = document.getElementById("dt");

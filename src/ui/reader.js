@@ -3,6 +3,7 @@ import {readingTarget,readingTrail} from '../core/reading-trail.js';
 import {storage} from '../core/storage.js';
 import {downloadDocument} from '../core/documents.js';
 import {returnPoint} from './return-point.js';
+import {openSurface,moveContent,followDrag,releaseDrag} from '../engines/motion.js';
 import {icon} from './icons.js';
 
 const origin=()=>({x:0,y:0,zoom:1});
@@ -96,6 +97,7 @@ export function createReader({store,sound}){
     slider.onpointercancel=slider.onblur=()=>{dragging=false;trackText();};
 
     function release(){
+        releaseDrag(image);
         place=null;dragging=false;
         generation++;gesture=null;lastTap=null;pointers.clear();
         if(url)URL.revokeObjectURL(url);
@@ -188,6 +190,7 @@ export function createReader({store,sound}){
             :count>1?'Длинный документ разбит на части':'';
     }
     async function showPage(next,fraction=0,resume=false){
+        const direction=resume?0:Math.sign(next-index);
         checkpoint();
         release();
         slider.disabled=true;
@@ -234,6 +237,7 @@ export function createReader({store,sound}){
             }
             controls.reset.disabled=false;
             status.textContent='';
+            if(direction)moveContent(photo?image:text,direction);
         }catch{
             if(!active())return;
             release();
@@ -245,7 +249,7 @@ export function createReader({store,sound}){
     function open(source,at){
         restore=returnPoint(source);
         document.documentElement.classList.add('reading');
-        dialog.showModal();
+        openSurface(dialog,source);
         void showPage(at,0,true);sound('open');
     }
     function step(delta){
@@ -281,6 +285,8 @@ export function createReader({store,sound}){
     const coords=e=>({x:e.clientX-cx,y:e.clientY-cy});
     stage.addEventListener('pointerdown',e=>{
         if(!frame||e.button!==0||pointers.size>=2)return;
+        if(!pointers.size&&e.pointerType==='touch'&&(e.clientX<24||e.clientX>innerWidth-24))return;
+        releaseDrag(image);
         const r=stage.getBoundingClientRect();
         cx=r.left+r.width/2;cy=r.top+r.height/2;
         stage.setPointerCapture(e.pointerId);
@@ -293,17 +299,40 @@ export function createReader({store,sound}){
         pointers.set(e.pointerId,coords(e));
         const [a,b]=pointers.values(),to=b?point(a,b):a;
         if(distance(gesture.centre,to)>8)gesture.tap=false;
+        if(gesture.swipe&&!b&&!gesture.tap){
+            const dx=to.x-gesture.centre.x,dy=to.y-gesture.centre.y;
+            if(!gesture.axis){
+                if(Math.abs(dx)>Math.abs(dy)*1.4)gesture.axis='page';
+                else if(e.pointerType==='touch'&&dy>Math.abs(dx)*1.5)gesture.axis='down';
+            }
+            if(gesture.axis==='page')followDrag(image,dx);
+            if(gesture.axis==='down')followDrag(image,0,Math.max(0,dy));
+            return;
+        }
         const zoom=b?gesture.view.zoom*distance(a,b)/gesture.span:gesture.view.zoom;
         view=movePhoto(frame,gesture.view,zoom,gesture.centre,to);draw();
     });
+    // Chromium may treat the next tap as a fling stop after a fast photo pan,
+    // delivering pointerup but no click. Consume only a drag we already own on
+    // the non-scrolling image. Leave edges, taps, pinch and text scrolling alone.
+    stage.addEventListener('touchmove',event=>{
+        if(event.cancelable&&gesture&&!gesture.tap&&event.touches.length===1&&pointers.size===1)event.preventDefault();
+    },{passive:false});
     function finishGesture(e){
         if(!pointers.delete(e.pointerId))return;
         const start=gesture;
         startGesture(false);
-        if(e.type!=='pointerup'||!start||pointers.size||!frame){lastTap=null;return;}
+        if(e.type!=='pointerup'||!start||pointers.size||!frame){
+            lastTap=null;releaseDrag(image);return;
+        }
         const end=coords(e),dx=end.x-start.centre.x,dy=end.y-start.centre.y;
-        if(start.swipe&&Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1);
-        else if(start.tap&&distance(end,start.centre)<9&&performance.now()-start.time<380){
+        const dismiss=start.axis==='down'&&dy>Math.min(110,innerHeight*.16)&&dy>Math.abs(dx)*1.5;
+        const turn=start.swipe&&start.axis!=='down'&&Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.4;
+        const delta=dx<0?1:-1;
+        releaseDrag(image,!dismiss&&!(turn&&files[index+delta]));
+        if(dismiss){dialog.close();return;}
+        if(turn){step(delta);return;}
+        if(start.tap&&distance(end,start.centre)<9&&performance.now()-start.time<380){
             if(lastTap&&performance.now()-lastTap.time<330&&distance(lastTap,end)<30){
                 zoomBy(view.zoom>1?1/view.zoom:2.5,end);
                 lastTap=null;

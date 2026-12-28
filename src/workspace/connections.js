@@ -1,4 +1,5 @@
 import {returnPoint} from '../ui/return-point.js';
+import {openSurface,moveContent} from '../engines/motion.js';
 import {icon} from '../ui/icons.js';
 import {lessonLabel} from '../core/lesson-deadlines.js';
 import {isSessionEvent,startLabel,startMinutes} from '../core/session-events.js';
@@ -61,7 +62,7 @@ export function createConnections({store,previousLesson,getPair,semester,subject
         view.scroll=scroll.scrollTop;
         view.restore=returnPoint(sheet.contains(document.activeElement)?document.activeElement:null);
     }
-    const back=()=>{if(stack.length<2)return dismiss();stack.pop();paint();};
+    const back=()=>{if(stack.length<2)return dismiss();stack.pop();paint(-1);};
     find('.cw-close').onclick=dismiss;
     find('.cw-back').append(icon('back'));
     find('.cw-back').onclick=back;
@@ -69,11 +70,11 @@ export function createConnections({store,previousLesson,getPair,semester,subject
     function push(name,render,interactive=false){
         if(!sheet.open){
             entry=returnPoint(document.activeElement);
-            sheet.showModal();sound('open');
+            openSurface(sheet,document.activeElement);sound('open');
         }else remember(stack.at(-1));
-        stack.push({name,render,interactive});void paint();
+        stack.push({name,render,interactive});void paint(stack.length>1?1:0);
     }
-    async function paint(){
+    async function paint(direction=0){
         const view=stack.at(-1);
         if(!view)return;
         const token=++generation;
@@ -88,7 +89,7 @@ export function createConnections({store,previousLesson,getPair,semester,subject
             const restored=view.restore?.();
             delete view.scroll;delete view.restore;
             if(!restored&&!sheet.contains(document.activeElement))find('#cw-title').focus({preventScroll:true});
-            body.dataset.motionTab=token%2?'a':'b';
+            if(direction)moveContent(body,direction);
         }catch(error){if(active())notice.textContent=error.message;}
     }
     const card=(item,run,detail=subtitle(item),section='link')=>{
