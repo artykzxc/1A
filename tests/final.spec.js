@@ -6,7 +6,7 @@ const save='.aw-form-actions [type=submit]',close='#academic-workspace .aw-close
 const calendar='.aw-any-day input';
 const saved=page=>expect(page.locator('.aw-draft-status')).toHaveAttribute('data-state','saved');
 const winter=async page=>{
-    await page.clock.setFixedTime(new Date('2027-01-12T12:52:00+06:00'));
+    await page.clock.setFixedTime(new Date('2027-01-26T12:52:00+06:00'));
     await route(page,'settings');
     await page.tap('#period [data-period=winter]');
     await route(page,'schedule');
@@ -100,7 +100,7 @@ test('calendar focus and the winter rail stay put across automatic ticks',async(
     const rail=page.locator('#winter-dates');
     const offset=await rail.evaluate(n=>n.scrollLeft=n.scrollWidth-n.clientWidth);
     expect(offset).toBeGreaterThan(50);
-    await page.clock.setFixedTime(new Date('2027-01-12T12:53:01+06:00'));
+    await page.clock.setFixedTime(new Date('2027-01-26T12:53:01+06:00'));
     await expect(page.locator('#smart-time')).toContainText('06:59');
     await expect.poll(()=>rail.evaluate(n=>n.scrollLeft)).toBeGreaterThanOrEqual(offset-1);
 });

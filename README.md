@@ -1,12 +1,12 @@
-# 1A — Academic Flow
+# 1A — Experience Evolution
 
-**4.1.0-rc.1 · Mobile-first · Local-first · Progressive Web App**
+**4.1.0 · Mobile-first · Local-first · Progressive Web App**
 
 [Приёмка 4.1 на Android и iOS](ACCEPTANCE-4.1.md) · [История 4.0](docs/academic-flow/rc1/README.md)
 
 [Eclipse](docs/academic-flow/polish/day-390.png) · [Requiem](docs/academic-flow/polish/day-430.png) · [Transcendence в сессию](docs/academic-flow/polish/winter-360.png) · [Задания](docs/academic-flow/polish/tasks-320.png) · [Дисциплины](docs/academic-flow/polish/subjects-390.png) · [Настройки](docs/academic-flow/polish/settings-320.png)
 
-[Зимняя сессия ПИ · 11–23 января 2027](docs/academic-flow/winter.md) · [Скачать общий график в PNG](docs/academic-flow/winter/session.png)
+**Зимняя сессия: начало 25 января 2027. Актуальный график доступен в приложении.**
 
 [Phase 6 · Experience 4.0 — от расписания до конспекта](docs/academic-flow/phase-6.md) · [Сравнение экранов](docs/academic-flow/experience/index.html)
 
@@ -20,7 +20,7 @@
 
 [Phase 1 · Mobile Experience — сравнение экранов, замеры и проверки](docs/academic-flow/phase-1.md)
 
-Кандидат на выпуск для локальной приёмки. Для браузерных сценариев обновления подготовьте исторические сборки командой `npm run prepare:upgrades` в репозитории с полной историей и тегом v3.0.1. Далее выполните `npm run build` и `npm run test:mobile`. [Настройка Chromium](docs/academic-flow/phase-1.md#воспроизведение)
+Для браузерных сценариев обновления подготовьте исторические сборки командой `npm run prepare:upgrades` в репозитории с полной историей и тегом v3.0.1. Далее выполните `npm run build` и `npm run test:mobile`. [Настройка Chromium](docs/academic-flow/phase-1.md#воспроизведение)
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-f7df1e)
 ![PWA](https://img.shields.io/badge/PWA-offline--capable-38bdf8)

@@ -155,16 +155,16 @@ test('Chronos cues once at a real transfer and only on the published session min
     await expect(page.locator('#smart-time')).toHaveText('00:09:59');
     expect(await cues()).toEqual(['chronos-break','transfer']);
     await route(page,'settings');
-    await set('2027-01-12T12:59:59');
+    await set('2027-01-26T12:59:59');
     await page.tap('#period [data-period=winter]');
     await route(page,'schedule');
     await expect(page.locator('#smart-time')).toHaveText('00:00:01');
-    await set('2027-01-12T13:00:00');
+    await set('2027-01-26T13:00:00');
     await expect(page.locator('#smart-state')).toHaveText('Начало по графику');
-    await set('2027-01-12T13:00:59');
+    await set('2027-01-26T13:00:59');
     // Synchronize the clock at the end of the published minute without a real minute of waiting.
     await page.tap('#seg [aria-pressed=true]');
-    await set('2027-01-12T13:01:00');
+    await set('2027-01-26T13:01:00');
     await expect(page.locator('#smart-kind')).toHaveText('консультация');
     expect(await cues()).toEqual(['chronos-break','transfer','chronos-session-start','chronos-session-next']);
 });

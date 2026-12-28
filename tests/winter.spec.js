@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
-const start='2027-01-12T12:52:00+06:00';
+const start='2027-01-26T12:52:00+06:00';
 const route=(page,name)=>page.tap('[data-route='+name+']');
-const day=(page,n)=>page.tap('#winter-dates [data-date="2027-01-'+n+'"]');
+const day=(page,n)=>page.tap('#winter-dates [data-date="'+n+'"]');
 const mode=async(page,value)=>{
     await route(page,'settings');await page.tap('#period [data-period='+value+']');
     await route(page,'schedule');
@@ -50,9 +50,9 @@ for(const [width,height,theme] of [[320,568,'requiem'],[360,740,'transcendence']
         await page.tap('.ws-card.consultation .ws-jump');
         await expect(page.locator('.ws-card.exam')).toContainText('Алгоритмы и структуры данных');
         await expect(page.locator('#smart-name')).toContainText('Информационная безопасность');
-        await day(page,17);await expect(page.locator('.ws-empty')).toContainText('событий нет');
+        await day(page,"2027-01-31");await expect(page.locator('.ws-empty')).toContainText('событий нет');
         await page.tap('.ws-empty .ws-jump');await expect(page.locator('.ws-card.exam')).toContainText('Теория информации');
-        await day(page,21);await expect(page.locator('.ws-card.exam')).toContainText('14:00');
+        await day(page,"2027-02-04");await expect(page.locator('.ws-card.exam')).toContainText('14:00');
         await expect(page.locator('.ws-card.consultation')).toContainText('16:00');
         await shot(page,info,'special-'+width);
         await page.tap('#winter-whole');await expect(page.locator('.ws-pair')).toHaveCount(10);
@@ -83,7 +83,7 @@ test('offline session, sharing the full schedule without a private record',async
     const download=page.waitForEvent('download');
     await page.getByRole('button',{name:'Скачать PNG'}).tap();
     const png=await download;
-    expect(png.suggestedFilename()).toBe('1A-PI-winter-2027-01-11-2027-01-23.png');
+    expect(png.suggestedFilename()).toBe('1A-PI-winter-2027-01-25-2027-02-06.png');
     await png.saveAs(info.outputPath('session.png'));
     expect((await readFile(await png.path())).subarray(1,4).toString()).toBe('PNG');
     await page.locator('.schedule-share-period select').selectOption('day');
@@ -131,7 +131,7 @@ test('consultation → preparation → deadline → offline recovery → v9 in a
     await expect(page.locator('.aw-jump-due')).toContainText('13:00');
     await page.tap(save);
     await page.tap('.aw-close');
-    await day(page,13);
+    await day(page,"2027-01-27");
     await expect(page.locator('.ws-card.exam .aw-due-badge')).toContainText('1 ДЗ');
     await page.tap('.ws-card.exam .ws-primary');
     await page.tap('.ws-workspace .ac-continue');
@@ -152,9 +152,9 @@ test('consultation → preparation → deadline → offline recovery → v9 in a
     await route(page,'settings');await page.tap('[data-icon=backup]');
     const copy=await backup(page);
     expect(copy.version).toBe(9);
-    expect(copy.personal.homework[0]).toMatchObject({dueDate:'2027-01-13',
-        sourceLesson:{kind:'consultation',date:'2027-01-12',subject:'A',end:null},
-        dueLesson:{kind:'exam',date:'2027-01-13',subject:'A',start:13,minute:0,end:null}});
+    expect(copy.personal.homework[0]).toMatchObject({dueDate:'2027-01-27',
+        sourceLesson:{kind:'consultation',date:'2027-01-26',subject:'A',end:null},
+        dueLesson:{kind:'exam',date:'2027-01-27',subject:'A',start:13,minute:0,end:null}});
     const fresh=await browser.newPage({timezoneId:'Asia/Bishkek',hasTouch:true});
     try{
         await open(fresh);await route(fresh,'settings');await fresh.tap('[data-icon=backup]');
@@ -162,7 +162,7 @@ test('consultation → preparation → deadline → offline recovery → v9 in a
         const result=await backup(fresh);
         expect(result.personal).toEqual(copy.personal);
         await route(fresh,'schedule');await expect(fresh.locator('#winter-controls')).toBeVisible();
-        await day(fresh,13);await fresh.tap('.ws-card.exam .ws-primary');
+        await day(fresh,"2027-01-27");await fresh.tap('.ws-card.exam .ws-primary');
         await fresh.tap('.ws-workspace .ac-continue');
         await expect(fresh.locator('.cw-body')).toContainText('Консультация.txt');
     }finally{await fresh.close();}

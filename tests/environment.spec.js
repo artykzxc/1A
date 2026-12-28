@@ -47,14 +47,14 @@ test('the sky follows live Chronos, not browsed dates, ticks or an assumed exam 
     expect(await page.evaluate(()=>window.shifts)).toEqual(['live','break','window','live','finished','quiet']);
 
     await route(page,'settings');
-    await page.clock.setFixedTime(new Date('2027-01-12T12:59:59+06:00'));
+    await page.clock.setFixedTime(new Date('2027-01-26T12:59:59+06:00'));
     await page.tap('#period [data-period=winter]');
     await sky(page,'preparation');
     await route(page,'schedule');
-    await page.clock.setFixedTime(new Date('2027-01-12T13:00:00+06:00'));await tick();
+    await page.clock.setFixedTime(new Date('2027-01-26T13:00:00+06:00'));await tick();
     await sky(page,'session-start');
     await expect(page.locator('#smart-track')).toBeHidden();
-    await page.clock.setFixedTime(new Date('2027-01-12T13:01:00+06:00'));await tick();
+    await page.clock.setFixedTime(new Date('2027-01-26T13:01:00+06:00'));await tick();
     await sky(page,'consultation');
     await page.clock.setFixedTime(new Date('2027-02-20T09:00:00+06:00'));await tick();
     await sky(page,'quiet');
@@ -165,7 +165,7 @@ for(const theme of ['almighty','requiem','transcendence']){
         await expect(badges).toHaveCount(10);
         for(const [width,height] of [[320,568],[360,740],[390,844],[430,932]]){
             await page.setViewportSize({width,height});
-            const violations=await badges.evaluateAll(nodes=>nodes.flatMap(node=>{
+            const inspect=()=>badges.evaluateAll(nodes=>nodes.flatMap(node=>{
                 const card=node.closest('.st-course');
                 const svg=node.querySelector('svg');
                 const spine=getComputedStyle(card);
@@ -178,7 +178,7 @@ for(const theme of ['almighty','requiem','transcendence']){
                     getComputedStyle(svg).color===spine.borderLeftColor&&getComputedStyle(node,'::before').content==='none'
                     ?[]:[card.dataset.course];
             }));
-            expect(violations,theme+' at '+width).toEqual([]);
+            await expect.poll(inspect,{message:theme+' at '+width}).toEqual([]);
             expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
         }
         const subject=page.locator('.st-course[data-course=A]');

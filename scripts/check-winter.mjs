@@ -11,8 +11,13 @@ import {backupVersion,parseBackup} from '../src/core/backup.js';
 import {relationManifest} from '../src/core/storage/relations.js';
 import {fileManifest} from '../src/core/storage/vault.js';
 
-const date=(day,time='00:00:00')=>new Date('2027-01-'+day+'T'+time+'+06:00');
-assert.equal(sessionDate(date(17)),'2027-01-17');
+// Original PDF day numbers shifted by 14 calendar days.
+const date=(day,time="00:00:00")=>{
+    const iso=new Date(Date.UTC(2027,0,Number(day)+14))
+        .toISOString().slice(0,10);
+    return new Date(iso+"T"+time+"+06:00");
+};
+assert.equal(sessionDate(date(17)),'2027-01-31');
 assert.equal(winter.dates.length,13);
 assert.equal(winter.forGroup(3),undefined);
 // Independent transcription of the printed PI rows, pp. 4–5, in source order.
@@ -85,4 +90,4 @@ assert.throws(()=>codec.validateItem('homework',{...task,dueLesson:{...task.dueL
 assert.throws(()=>codec.validateItem('homework',{...task,dueLesson:{...task.dueLesson,minute:60}}));
 const changed=structuredClone(doc);changed.homework[0].dueLesson.minute=5;
 assert.notEqual(await relationManifest(changed),payload.relationManifest);
-console.log('[ OK ] Winter · PDF rows, both groups, Bishkek, point events, sharing, deadlines and v9');
+console.log('[ OK ] Winter · shifted PDF rows, both groups, Bishkek, point events, sharing, deadlines and v9');
