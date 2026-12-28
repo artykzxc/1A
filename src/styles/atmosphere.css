@@ -6,9 +6,9 @@ html[data-atmosphere] .ambient i {animation:none!important;}
 
 /* Atmosphere 3.0: static layered light, never a moving full-screen blur. */
 html[data-theme] .ambient {display:none!important;}
-:root[data-theme="almighty"] {--aurora-a:#246ed437;--aurora-b:#1ca6cc1a;--aurora-c:#6474fb12;--aurora-edge:#02091370;}
-:root[data-theme="requiem"] {--aurora-a:#84c5a334;--aurora-b:#ffffed9c;--aurora-c:#f9b45b2e;--aurora-edge:#e5c79620;}
-:root[data-theme="transcendence"] {--aurora-a:#a754d340;--aurora-b:#607fec23;--aurora-c:#ea63832b;--aurora-edge:#0d061872;}
+:root[data-theme="almighty"] {--aurora-a:#2268ca4d;--aurora-b:#147e8d22;--aurora-c:#3667c424;--aurora-edge:#030b167a;}
+:root[data-theme="requiem"] {--aurora-a:#93af8338;--aurora-b:#fffdf3b5;--aurora-c:#eaa85d31;--aurora-edge:#c6914c1c;}
+:root[data-theme="transcendence"] {--aurora-a:#7045cf55;--aurora-b:#3782b427;--aurora-c:#d24e922d;--aurora-edge:#0c061878;}
 html[data-theme] body::before {
  background:radial-gradient(ellipse 85% 55% at 90% 0%,var(--aurora-a),transparent 100%),
  radial-gradient(ellipse 70% 45% at -10% 48%,var(--aurora-b),transparent 100%),

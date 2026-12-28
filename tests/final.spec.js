@@ -116,8 +116,21 @@ for(const [theme,label] of [['almighty','eclipse'],['requiem','requiem'],['trans
         await route(page,'subjects');await image('subjects');
         await route(page,'settings');await image('settings');
         await page.tap('[data-icon=theme]');await image('themes');
+        const previews=await page.locator('.theme-art').evaluateAll(items=>items.map(item=>getComputedStyle(item).backgroundColor));
+        expect(new Set(previews).size).toBe(3);
         await page.tap('[data-icon=theme]');
+        await page.tap('[data-icon=soft]');
+        await page.locator('#sound-studio').evaluate(node=>node.scrollIntoView({block:'center'}));
+        // A generic settings button rule must not override the event colors.
+        for(const [event,kind] of [['lesson-start','lecture'],['lesson-end','seminar'],['day-end','session']]){
+            const marker=await page.locator('.accent-semantic-preview [data-preview-kind='+kind+']')
+                .evaluate(node=>getComputedStyle(node).backgroundColor);
+            await expect(page.locator('[data-sound-preview='+event+']')).toHaveCSS('color',marker);
+        }
+        await image('sound');
+        await page.tap('[data-icon=soft]');
         await winter(page);
+        await expect(page.locator('.ad-nearest-link')).toHaveClass(/is-late/);
         await image('winter');
         expect(errors).toEqual([]);
     });

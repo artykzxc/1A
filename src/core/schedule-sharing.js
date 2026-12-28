@@ -2,10 +2,12 @@ import {plannedBlocks} from './academic-day.js';
 import {sessionKinds} from './session-events.js';
 import {localDate,lessonKinds,lessonTime} from './lesson-deadlines.js';
 
+// Canvas must also render outside a DOM. Keep these flat colors in sync
+// with the UI tokens (covered by check:semantic).
 const PALETTES={
- almighty:{bg:'#070f1c',surface:'#132337',ink:'#f2f8ff',muted:'#b4c8de',accent:'#73e1fb',kinds:{'л':['#0d384d','#73e1fb'],'с':['#412b25','#ffb681'],'я':['#2f3056','#c1b5ff']}},
- requiem:{bg:'#f4f0e7',surface:'#fffef9',ink:'#192e29',muted:'#4d6059',accent:'#075c4e',kinds:{'л':['#d7eee4','#075c4e'],'с':['#fbe2d0','#903212'],'я':['#e9e4f9','#563891']}},
- transcendence:{bg:'#150f21',surface:'#2a1d38',ink:'#fff6ff',muted:'#dac9e6',accent:'#e5baff',kinds:{'л':['#422853','#e5baff'],'с':['#4b293a','#ffb4a7'],'я':['#193c43','#79e7d7']}}
+ almighty:{bg:'#08111f',surface:'#152238',ink:'#f3f8ff',muted:'#b9cbe1',accent:'#8ab4ff',kinds:{'л':['#103d42','#5ee0d0'],'с':['#432f22','#ffb86b'],'я':['#352d54','#c3a6ff']}},
+ requiem:{bg:'#f5f1e8',surface:'#fffcf5',ink:'#202e26',muted:'#575f54',accent:'#2f6148',kinds:{'л':['#dceee6','#14665c'],'с':['#ffe8d5','#a64b22'],'я':['#ece5fa','#5b4394']}},
+ transcendence:{bg:'#130d1f',surface:'#21172f',ink:'#fbf6ff',muted:'#d4c7e6',accent:'#d9a8ff',kinds:{'л':['#19384e','#86d4f5'],'с':['#4a2938','#ffad9e'],'я':['#362d59','#b4a2ff']}}
 };
 const dateLabel=date=>date.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
 // Explicit public projection: no personal tasks, notes, attendance or attachments.

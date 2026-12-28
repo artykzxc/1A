@@ -1,11 +1,20 @@
-/* Academic Flow. Shared controls keep the existing theme and lesson palettes. */
+/* Neutral cards, raised controls and tinted selection have different jobs.
+   A personal accent never changes the subject type or the live indicator. */
 html[data-theme] {
-    --flow-line:color-mix(in srgb,var(--line) 68%,transparent);
-    --flow-wash:color-mix(in srgb,var(--primary) 16%,var(--card));
+    --flow-line:color-mix(in srgb,var(--line) 84%,transparent);
+    --flow-wash:color-mix(in srgb,var(--acc) 14%,var(--card));
     --flow-highlight:color-mix(in srgb,var(--secondary) 12%,var(--card));
+    --card-depth:inset 0 1px var(--rim),0 3px 9px var(--shadow-color);
+    --focus-edge:color-mix(in srgb,var(--accent-text) 80%,var(--card));
+    --pressed:color-mix(in srgb,var(--acc) 16%,var(--card));
+    --late-fill:color-mix(in srgb,var(--danger) 10%,var(--card));
+    --chart-fill:linear-gradient(100deg,var(--acc),var(--lec));
+    accent-color:var(--acc);
 }
-html[data-theme="requiem"] {--flow-wash:#e1efe5;--flow-highlight:#f8f2e5}
-html[data-theme="transcendence"] {--flow-wash:#432a56;--flow-highlight:#302843}
+html[data-theme] ::selection {color:var(--accink);background:var(--acc)}
+html[data-theme]:is([data-lite],[data-fx-quality=lite]) {--card-depth:none}
+html[data-theme="requiem"] {--flow-highlight:#f6edda}
+html[data-theme="transcendence"] {--flow-highlight:#292447}
 .flow-icon {width:20px;height:20px;stroke-width:1.9;flex:none;pointer-events:none}
 html[data-theme] .app-shell {padding-top:max(8px,env(safe-area-inset-top,0px))}
 html[data-theme] .app-shell .top {
@@ -53,19 +62,23 @@ html[data-theme] #seg button[aria-pressed=true] {background:var(--flow-wash);col
    the whole lower row available for the next destination. */
 html[data-theme] #smart-panel {
     margin:8px 0 0;padding:11px 15px 6px;border-radius:22px;
-    background:radial-gradient(ellipse at 96% 7%,var(--sky-glow),transparent 51%),
-               linear-gradient(120deg,var(--sky-base),var(--card) 83%);
-    border:1px solid var(--sky-line);box-shadow:0 6px 18px var(--shadow-color);
+    background:radial-gradient(ellipse 36% 48% at 82% 0%,var(--horizon),transparent),
+               radial-gradient(ellipse at 96% 7%,var(--sky-glow),transparent 58%),
+               linear-gradient(135deg,var(--sky-base),var(--card) 86%);
+    border:1px solid var(--sky-line);box-shadow:inset 0 1px var(--rim),0 6px 18px var(--shadow-color);
 }
 html[data-theme] #smart-panel::before {content:none}
 html[data-theme=almighty],[data-theme-choice=almighty] {
-    --sky-base:#122e52;--sky-glow:#154776;--sky-line:#3a6590;--sky-ink:#81e6ff;--snow:#def6ff;
+    --sky-base:#132e55;--sky-glow:#174363;--sky-line:#40668c;--sky-ink:#79ecdf;--snow:#dff9ff;
+    --horizon:#498fff69;
 }
 html[data-theme=requiem],[data-theme-choice=requiem] {
-    --sky-base:#fffcf3;--sky-glow:#c5e6d5;--sky-line:#a2bfad;--sky-ink:#257556;--snow:#fff;
+    --sky-base:#fff7e5;--sky-glow:#e2eddb;--sky-line:#a6b59b;--sky-ink:#2f765a;--snow:#fffefa;
+    --horizon:#ffd28d9c;
 }
 html[data-theme=transcendence],[data-theme-choice=transcendence] {
-    --sky-base:#3b204f;--sky-glow:#58356e;--sky-line:#80558f;--sky-ink:#f4baff;--snow:#ffeefe;
+    --sky-base:#36214d;--sky-glow:#413567;--sky-line:#765598;--sky-ink:#c1b0ff;--snow:#f8f1ff;
+    --horizon:#c875ff68;
 }
 .smart-top {
     display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:1px 8px;align-items:center;
@@ -121,6 +134,7 @@ html[data-theme] #smart-panel #smart-sub {font-size:13px;font-weight:500;line-he
 #smart-panel .room-change,#smart-following-room {color:var(--live);font-size:18px}
 #smart-panel .room-change,#smart-following.has-transfer #smart-following-room {
     background:color-mix(in srgb,var(--live) 10%,var(--card));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--live) 38%,transparent);
     border-radius:10px;padding:4px 8px;font-weight:760;letter-spacing:-.025em;
 }
 #smart-panel :is(#smart-room,#smart-following-room) {max-width:40vw;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -208,13 +222,18 @@ html[data-theme] #list .card .t small {font-size:12px;margin-top:3px;font-weight
 #list .card.is-live .t::before {background:var(--live);box-shadow:0 0 0 4px var(--livebg)}
 #list .card .t::after {top:30px;bottom:-12px;right:-2px;width:2px;opacity:.33}
 #list .card:last-of-type .t::after {bottom:0}
-#list .card .prog {width:44px;background:var(--line);height:4px}
+#list .card .prog {width:44px;background:var(--track);height:4px}
 #list .card .prog i {background:var(--live)}
 #list .card>div:nth-child(2) {
     min-width:0;padding:10px 13px 11px;border-radius:18px;border:1px solid color-mix(in srgb,var(--kind-marker) 21%,var(--flow-line));
-    background:linear-gradient(112deg,var(--kind-fill),var(--kind-base) 87%);
+    background:linear-gradient(118deg,var(--kind-fill),var(--kind-base) 89%);
+    box-shadow:var(--card-depth);
 }
-#list .card.is-live>div:nth-child(2) {border-color:color-mix(in srgb,var(--live) 70%,var(--kind-base))}
+#list .card.is-live>div:nth-child(2) {
+    border-color:color-mix(in srgb,var(--kind-marker) 63%,var(--kind-base));
+    background:radial-gradient(ellipse at left top,var(--live-sheen),transparent 60%),
+               linear-gradient(118deg,var(--kind-fill),var(--kind-base) 85%);
+}
 #list .card.is-cancelled>div:nth-child(2) {border-style:dashed}
 #list .card.is-past>div:nth-child(2) {background:var(--surface-solid)}
 html[data-compact] #list .card>div:nth-child(2) {padding:6px 9px}
@@ -243,6 +262,8 @@ html[data-theme] #list .card .r {
 html[data-theme] #list .card .aw-card-hint {margin:5px 0 0;padding:0;justify-content:space-between;gap:4px}
 html[data-theme] #list .card .tc {flex:0 1 auto;font-size:12px;line-height:1.4}
 html[data-theme] #list .card .aw-card-hint :is(.aw-badge,.aw-due-badge) {padding:2px 6px;border:0;font-size:12px;font-weight:650}
+html[data-theme] #list .card .aw-badge {background:var(--room-fill);color:var(--room-ink)}
+html[data-theme] #list .card .aw-badge[data-overdue=true] {background:var(--late-fill);color:var(--danger)}
 html[data-theme] #list .card .aw-card-hint:has(.aw-due-badge:not([hidden])) .aw-badge[data-overdue=false] {display:none}
 html[data-compact] #list .card :is(.n,.aw-card-hint) {margin-block:2px}
 html[data-theme] .smart-day {margin-top:10px}
@@ -277,10 +298,9 @@ html[data-theme] .ad-page .ad-filters button[aria-pressed=true] {color:var(--acc
 .ad-page .ad-list {grid-template-columns:minmax(0,1fr)}
 .ad-page .ad-item {border-radius:18px;background:var(--surface-solid);padding:11px 12px 11px 7px}
 .ad-page .ad-lead {
-    border-color:var(--sky-line);
-    background:radial-gradient(ellipse at 100% -20%,var(--sky-glow),transparent 62%),
-               linear-gradient(120deg,var(--sky-base),var(--card));
-    box-shadow:0 4px 16px var(--shadow-color);
+    border-color:color-mix(in srgb,var(--due-ink) 44%,var(--line));
+    background:linear-gradient(135deg,var(--due-fill),var(--card) 72%);
+    box-shadow:var(--card-depth);
 }
 .ad-page .ad-item[aria-busy] {border-style:dashed}
 .ad-page .ad-item .aw-item-main {gap:5px}
@@ -483,7 +503,7 @@ html:is([data-lite],[data-fx-quality=lite],[data-paused]) .pwa-update-panel {ani
 }
 #academic-workspace .aw-body-head .aw-jump-due .flow-icon {width:16px;height:16px}
 #academic-workspace .aw-body-head button:active {background:var(--flow-wash)}
-#academic-workspace .aw-field :is(input,textarea) {font:inherit;font-size:16px;line-height:1.45;background:var(--card);border-radius:14px;padding:10px 12px}
+#academic-workspace .aw-field :is(input,textarea) {font:inherit;font-size:16px;line-height:1.45;background:var(--field);border-color:var(--control-line);border-radius:14px;padding:10px 12px}
 #academic-workspace .aw-field :is(input,textarea)::placeholder {color:var(--mute);opacity:1}
 #academic-workspace .aw-field :is(input,textarea):focus {outline:none;border-color:var(--accent-text);box-shadow:0 0 0 1px var(--accent-text)}
 #academic-workspace.aw-expanded .aw-form>:not(.aw-compose-field) {display:none}
@@ -594,7 +614,7 @@ html[data-lite] :is(#smart-panel,.ad-lead) {box-shadow:none}
 html[data-theme] .app-nav {
     --step:0;isolation:isolate;gap:3px;border-radius:22px 22px 0 0;
     padding-block:6px calc(6px + env(safe-area-inset-bottom,0px));
-    background:var(--card);border-color:var(--flow-line);
+    background:linear-gradient(var(--surface-raised),var(--card) 75%);border-color:var(--line);
 }
 html[data-screen=tasks] .app-nav {--step:1}
 html[data-screen=subjects] .app-nav {--step:2}
@@ -602,6 +622,7 @@ html[data-screen=settings] .app-nav {--step:3}
 .app-nav::before {
     content:"";pointer-events:none;position:absolute;grid-area:1/1/2/2;inset:0;
     z-index:-1;border-radius:16px;background:color-mix(in srgb,var(--acc) 15%,var(--card));
+    box-shadow:inset 0 0 0 1px var(--focus-edge);
     transform:translateX(calc((100% + 3px) * var(--step)));
 }
 html[data-theme] .app-nav button[aria-current=page] {background:none;border-color:transparent}
@@ -612,17 +633,18 @@ html[data-theme] .app-shell .brand-mark {color:inherit}
 html[data-theme] .app-shell .top-btns::after {content:"";position:absolute;left:50%;width:1px;height:18px;top:calc(50% - 9px);background:var(--flow-line)}
 html[data-theme] #seg,.app-settings #period {background:color-mix(in srgb,var(--mute) 12%,var(--bg))}
 html[data-theme] #seg button[aria-pressed=true],.app-settings #period button[aria-pressed=true] {
-    background:var(--flow-wash);box-shadow:0 2px 6px var(--shadow-color),inset 0 0 0 1px color-mix(in srgb,var(--accent-text) 74%,var(--card));
+    background:var(--flow-wash);box-shadow:0 2px 6px var(--shadow-color),inset 0 0 0 1px var(--focus-edge);
 }
 html[data-theme] :is(#smart-time,.t,#smart-room,.ws-time,.ad-nearest-link small,.ad-due) {font-variant-numeric:tabular-nums}
 html[data-theme] #smart-panel .smart-label {font-size:12px;line-height:1.15}
 html[data-theme] #smart-panel .smart-time {font-weight:760;letter-spacing:-.047em}
 :is(#task-create,#smart-capture,.aw-dialog .aw-primary,#days button[aria-pressed=true],#winter-dates [aria-pressed=true]) {
-    background-image:linear-gradient(160deg,#ffffff12,transparent 70%);
+    background-image:linear-gradient(160deg,#ffffff0d,transparent 67%);
 }
 #task-create,.aw-dialog .aw-primary {box-shadow:inset 0 1px #ffffff26,0 3px 9px color-mix(in srgb,var(--acc) 17%,transparent)}
 html[data-theme] :is(.app-settings .utility-details,.st-course,.app-subpanel,.ad-page .ad-item:not(.ad-lead)) {
     border:1px solid var(--flow-line);border-radius:18px;background:var(--card);
+    box-shadow:var(--card-depth);
 }
 html[data-theme] .app-settings .utility-details[open] {box-shadow:0 5px 18px var(--shadow-color);border-color:var(--sky-line)}
 .app-settings summary::after {color:var(--mute)}
@@ -631,17 +653,48 @@ html[data-theme] .app-settings .utility-details[open] {box-shadow:0 5px 18px var
 html[data-theme] .ad-page .ad-item[data-overdue=true] {border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}
 html[data-theme] .ad-page .ad-item.ad-lead .aw-check {color:var(--accent-text)}
 html[data-theme] #student-tools .st-links button:not(.st-about) {
-    border-radius:12px;background:color-mix(in srgb,var(--accent-text) 7%,var(--card));
+    border-radius:12px;background:var(--surface-raised);
 }
 html[data-theme] #student-tools .st-about {border:0}
 html[data-theme] #student-tools .st-links {margin:6px 0 0;gap:6px}
 html[data-theme] #student-tools .st-count {background:transparent;color:var(--ink);min-width:0}
 #academic-workspace .aw-tabs {border-bottom:1px solid var(--flow-line);background:var(--card)}
 #academic-workspace .aw-tabs [aria-pressed=true],html[data-theme] .ad-page .ad-filters button[aria-pressed=true] {
-    background:color-mix(in srgb,var(--acc) 13%,var(--card));border-color:transparent;border-radius:12px;
+    background:var(--flow-wash);border-color:transparent;border-radius:12px;
+    box-shadow:inset 0 0 0 1px var(--focus-edge);
 }
 #academic-workspace .aw-form textarea:focus {outline:2px solid var(--accent-text);outline-offset:1px}
 #app-shell .calendar-share:active,#app-shell #schedule-filter:active {background:var(--flow-wash)}
+
+/* Keep fields distinct from grouped buttons, including in nested sheets. */
+html[data-theme] :is(.app-settings,#student-tools,#task-controls,.aw-dialog,.schedule-share-dialog)
+    :is(select,input[type=search],input[type=date]) {
+    background-color:var(--field);color:var(--ink);border-color:var(--control-line);
+}
+html[data-theme] input[type=search]::placeholder {color:var(--mute);opacity:1}
+html[data-theme] :is(input,textarea,select) {caret-color:var(--accent-text)}
+html[data-theme] :is(.aw-dialog[open],.schedule-share-dialog) :is(.aw-footer,.cw-header,.schedule-share-head) {
+    background:var(--card);border-color:var(--line);
+}
+html[data-theme] :is(.aw-dialog[open] .aw-item,.cw-sheet .cw-card,.app-settings #pwa-panel) {box-shadow:var(--card-depth)}
+#academic-workspace .aw-deadline-option:has(input:checked) {background:var(--kind-fill,var(--flow-wash))}
+html[data-theme] :is(.st-links button:not(.st-about),.cw-sheet .cw-card,.aw-dialog .aw-secondary,.cw-picker,
+    .app-settings .sound-preview-grid button,#studio-stop,.ad-day,#task-camera):enabled:active {
+    background:var(--pressed);color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--focus-edge);
+}
+html[data-theme] :is(.app-nav button,.aw-dialog button,#app-shell button,#app-shell summary):focus-visible {
+    outline-color:var(--accent-text);
+}
+
+/* Use a common track and retain the completion signal on progress bars. */
+#student-tools .st-bar,#subject-stats .ss-track,.accent-preview-track {background:var(--track)}
+#student-tools .st-bar span,#subject-stats .ss-row:not([data-complete=true]) .ss-track span {background:var(--chart-fill)}
+.ad-progress progress,.sw-progress-bar,#bc-usage {background:var(--track)}
+.ad-progress progress::-webkit-progress-bar,.sw-progress-bar::-webkit-progress-bar,#bc-usage::-webkit-progress-bar {
+    background:var(--track);
+}
+#bc-usage::-webkit-progress-value {background:var(--chart-fill)}
+#bc-usage::-moz-progress-bar {background:var(--chart-fill)}
 /* The longer room-change label needs an uninterrupted surface. */
 @media(max-width:399px){
     #smart-panel:is([data-state=break],[data-state=window],[data-state=session-start]) .smart-sky {

@@ -2,9 +2,9 @@ import {icon} from '../ui/icons.js';
 import { storage } from "../core/storage.js";
 export const THEMES = Object.freeze(["almighty", "requiem", "transcendence"]);
 const THEME_LABELS = {almighty:"Eclipse",transcendence:"Transcendence",requiem:"Requiem"};
-export const THEME_COLORS = Object.freeze({almighty:"#070f1c",transcendence:"#150f21",requiem:"#f4f0e7"});
-export const DEFAULT_ACCENTS = Object.freeze({almighty:"#83baff",transcendence:"#e8b4ff",requiem:"#125e49"});
-const THEME_SURFACES = Object.freeze({almighty:"#132337",transcendence:"#2a1d38",requiem:"#fffef9"});
+export const THEME_COLORS = Object.freeze({almighty:"#08111f",transcendence:"#130d1f",requiem:"#f5f1e8"});
+export const DEFAULT_ACCENTS = Object.freeze({almighty:"#8ab4ff",transcendence:"#d9a8ff",requiem:"#2f6148"});
+const THEME_SURFACES = Object.freeze({almighty:"#152238",transcendence:"#21172f",requiem:"#fffcf5"});
 const LEGACY_THEMES = Object.freeze({cyberpunk:"almighty",aurora:"transcendence",zenith:"requiem",amoled:"requiem"});
 export function normalizeTheme(mode) {return THEMES.includes(mode) ? mode : Object.hasOwn(LEGACY_THEMES,mode) ? LEGACY_THEMES[mode] : "almighty";}
 const ACCENT_LABELS = Object.freeze({default:"Стандарт",indigo:"Индиго",violet:"Фиолетовый",cyan:"Циан",emerald:"Изумруд",rose:"Розовый",amber:"Янтарь",blue:"Синий",teal:"Бирюза",ruby:"Рубин",orange:"Оранжевый",orchid:"Орхидея",lime:"Лайм"});
@@ -35,7 +35,7 @@ function initThemeGallery(select) {
  const gallery=document.createElement("section");gallery.className="theme-gallery";gallery.setAttribute("aria-label","Галерея тем");
  const heading=document.createElement("h3");heading.textContent="Оформление";gallery.append(heading);
  const grid=document.createElement("div");grid.className="theme-gallery-grid";
- const descriptions={almighty:"Лазурь · лёд · янтарь",requiem:"Фарфор · хвоя · терракота",transcendence:"Сирень · лёд · золото"};
+ const descriptions={almighty:"Кобальт · лагуна · янтарь",requiem:"Фарфор · хвоя · терракота",transcendence:"Сирень · лёд · персик"};
  for(const mode of THEMES){
   const button=document.createElement("button");button.type="button";button.className="theme-choice";button.dataset.themeChoice=mode;
   const art=document.createElement("span");art.className="theme-art";art.setAttribute("aria-hidden","true");

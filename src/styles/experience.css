@@ -2,7 +2,6 @@
 :root[data-theme] {
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
   --panel-radius:20px; --r-card:18px; --r-ctl:12px;
-  --surface-raised:color-mix(in srgb,var(--card) 96%,var(--primary));
   --surface-solid:var(--card);
   --depth:0 6px 22px var(--shadow-color);
 }

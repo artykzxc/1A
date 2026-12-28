@@ -1,8 +1,8 @@
 // Decorative policy only. Academic colors and app motion are independent.
 const profiles=Object.freeze({
- almighty:Object.freeze({colors:['131,186,255','81,217,238','255,179,106'],count:16,speed:12,kind:'spark',pulse:0.30,duration:420}),
- requiem:Object.freeze({colors:['18,94,73','227,125,66','74,124,104'],count:12,speed:6,kind:'dust',pulse:0.18,duration:340}),
- transcendence:Object.freeze({colors:['232,180,255','133,206,255','255,216,138'],count:14,speed:8,kind:'orb',pulse:0.25,duration:480})
+ almighty:Object.freeze({colors:['138,180,255','94,224,208','255,204,135'],count:16,speed:12,kind:'spark',pulse:0.30,duration:420}),
+ requiem:Object.freeze({colors:['47,97,72','166,75,34','173,134,67'],count:12,speed:6,kind:'dust',pulse:0.18,duration:340}),
+ transcendence:Object.freeze({colors:['217,168,255','134,212,245','180,162,255'],count:14,speed:8,kind:'orb',pulse:0.25,duration:480})
 });
 export function atmosphereProfile(theme){return Object.hasOwn(profiles,theme)?profiles[theme]:profiles.almighty;}
 export function atmosphereBudget({theme,low=false,off=false,quality='auto'}={}){

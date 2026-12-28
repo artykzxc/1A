@@ -61,7 +61,8 @@ html[data-theme] .app-settings .utility-details :is(.accent-studio,.sound-studio
 html[data-theme] .app-settings .utility-details :is(select,input[type=search]) {font-size:16px;}
 html[data-theme] .app-settings .utility-details input[type=checkbox] {width:20px;height:20px;flex:none;}
 html[data-theme] .app-settings #sound-studio label {font-size:14px;color:var(--ink);}
-html[data-theme] .app-settings :is(.sound-preview-grid button,#studio-stop,#backup-center button) {background:var(--ui-raised);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font:inherit;font-size:13px;font-weight:650;min-height:44px;cursor:pointer;}
+html[data-theme] .app-settings .sound-preview-grid button,
+html[data-theme] .app-settings :is(#studio-stop,#backup-center button) {background:var(--ui-raised);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font:inherit;font-size:13px;font-weight:650;min-height:44px;cursor:pointer;}
 html[data-theme] .app-settings #premium-export {background:var(--acc);color:var(--accink);border-color:var(--acc);}
 html[data-theme] .app-settings .sw-option-label {font-size:14px;color:var(--ink);}
 html[data-theme] .app-settings .sw-option {padding-block:5px;border-bottom:1px solid var(--ui-soft-line);}

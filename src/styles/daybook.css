@@ -8,7 +8,9 @@
     font-size:14px;font-weight:680;cursor:pointer;
 }
 #academic-dashboard-summary .ad-day {min-width:52px;padding:0 10px;font-variant-numeric:tabular-nums}
-#academic-dashboard-summary .ad-nearest-link.is-late {--due-ink:var(--danger);--due-fill:color-mix(in srgb,var(--danger) 10%,var(--card))}
+#academic-dashboard-summary .ad-nearest-link:not(:has(small)) {--due-ink:var(--accent-text);--due-fill:var(--flow-wash)}
+#academic-dashboard-summary .ad-nearest-link.is-late {--due-ink:var(--danger);--due-fill:var(--late-fill)}
+#academic-dashboard-summary .ad-nearest-link.is-late:not(:has(small)) strong {color:var(--danger)}
 #academic-dashboard-summary .ad-nearest-link.is-late small::before {content:"! "}
 .ad-day .flow-icon,.ad-reset .flow-icon {width:18px}
 #task-controls .ad-inputs {grid-template-columns:minmax(0,1fr) minmax(146px,1fr)}
@@ -34,7 +36,7 @@
     padding:5px 8px 5px 10px;min-width:0;border:1px solid var(--line);border-radius:12px;
     background:var(--card);font-size:13px;font-weight:620;color:var(--ink);
 }
-#academic-workspace .aw-any-day input {min-width:0;width:100%;padding:4px;min-height:44px;background:var(--bg);color:var(--ink)}
+#academic-workspace .aw-any-day input {min-width:0;width:100%;padding:4px;min-height:44px;background:var(--field);border-color:var(--control-line);color:var(--ink)}
 #academic-workspace .aw-any-day[data-selected=true] {
     background:var(--flow-wash);border-color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent-text);color:var(--accent-text)
 }

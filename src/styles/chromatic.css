@@ -28,23 +28,29 @@ html[data-theme] .student-tools summary::after {color:var(--accent-text);}
 
 /* Academic Color Language — strong semantic surfaces and readable solid badges.
    Separate from Accent Studio: custom accent changes never erase lesson identity. */
+[data-theme-choice=almighty] .theme-art,
 :root[data-theme="almighty"] {
- --lecture-fill:#0d384d;--lecture-base:#12283d;--lecture-marker:#73e1fb;--lecture-on:#052331;
- --seminar-fill:#412b25;--seminar-base:#252433;--seminar-marker:#ffb681;--seminar-on:#321909;
- --session-fill:#2f3056;--session-base:#1c2541;--session-marker:#c1b5ff;--session-on:#1b183b;
- --room-fill:#153749;--room-ink:#bfecff;--due-fill:#362c24;--due-ink:#ffd49b;
+ --lecture-fill:#103d42;--lecture-base:#14283d;--lecture-on:#062421;
+ --seminar-fill:#432f22;--seminar-base:#272333;--seminar-on:#341d07;
+ --session-fill:#352d54;--session-base:#232342;--session-on:#21133a;
+ --live-sheen:#98efbd13;--room-fill:#193754;--room-ink:#bbdeff;--due-fill:#352b20;--due-ink:#ffd18a;
 }
+[data-theme-choice=requiem] .theme-art,
 :root[data-theme="requiem"] {
- --lecture-fill:#d7eee4;--lecture-base:#f9fffb;--lecture-marker:#075c4e;--lecture-on:#ffffff;
- --seminar-fill:#fbe2d0;--seminar-base:#fffaf3;--seminar-marker:#903212;--seminar-on:#ffffff;
- --session-fill:#e9e4f9;--session-base:#fbf9ff;--session-marker:#563891;--session-on:#ffffff;
- --room-fill:#e3efe8;--room-ink:#174838;--due-fill:#ffedc9;--due-ink:#773b06;
+ --lecture-fill:#dceee6;--lecture-base:#f8fcf4;--lecture-on:#ffffff;
+ --seminar-fill:#ffe8d5;--seminar-base:#fffaf1;--seminar-on:#ffffff;
+ --session-fill:#ece5fa;--session-base:#fcf9ff;--session-on:#ffffff;
+ --live-sheen:#fffcf54d;--room-fill:#e6eee2;--room-ink:#244f43;--due-fill:#fceac8;--due-ink:#773909;
 }
+[data-theme-choice=transcendence] .theme-art,
 :root[data-theme="transcendence"] {
- --lecture-fill:#422853;--lecture-base:#2d203f;--lecture-marker:#e5baff;--lecture-on:#2b0e39;
- --seminar-fill:#4b293a;--seminar-base:#302032;--seminar-marker:#ffb4a7;--seminar-on:#3d1423;
- --session-fill:#193c43;--session-base:#25233c;--session-marker:#79e7d7;--session-on:#09272a;
- --room-fill:#273248;--room-ink:#c0e3ff;--due-fill:#432f2e;--due-ink:#ffda92;
+ --lecture-fill:#19384e;--lecture-base:#22203d;--lecture-on:#062435;
+ --seminar-fill:#4a2938;--seminar-base:#301e36;--seminar-on:#390e14;
+ --session-fill:#362d59;--session-base:#28203f;--session-on:#190d36;
+ --live-sheen:#77e6ca10;--room-fill:#30305b;--room-ink:#ded4ff;--due-fill:#422c32;--due-ink:#ffd19c;
+}
+:root[data-theme],.theme-art {
+ --lecture-marker:var(--lec);--seminar-marker:var(--sem);--session-marker:var(--oth);
 }
 html[data-theme] :is(#list .card.л,#filters [data-k="л"],.aw-dialog [data-kind="л"]) {
  --kind-fill:var(--lecture-fill);--kind-base:var(--lecture-base);--kind-marker:var(--lecture-marker);--kind-on:var(--lecture-on);

@@ -18,7 +18,9 @@ html[data-period=winter] :is(#days,.day-head,#day-controls,#summary,.smart-day,#
 #period button {font-size:14px;font-weight:680;justify-content:center;border-radius:12px;color:var(--mute)}
 #period button[aria-pressed=true] {background:var(--flow-wash);color:var(--accent-text);box-shadow:0 1px 4px var(--shadow-color)}
 #period-note,.ws-source p {color:var(--mute);font-size:13px;line-height:1.5;margin:5px 3px}
-html[data-period=winter] #smart-panel {--sky-glow:color-mix(in srgb,var(--kind-marker) 23%,var(--sky-base))}
+html[data-period=winter] #smart-panel {
+    --horizon:color-mix(in srgb,var(--kind-marker,var(--sky-ink)) 27%,transparent);
+}
 html[data-theme] :is(.exam,[data-kind=exam]){
     --kind-marker:var(--seminar-marker);--kind-fill:var(--seminar-fill);--kind-base:var(--seminar-base);
     --kind-on:var(--seminar-on);--smart-kind-marker:var(--seminar-marker);
@@ -74,7 +76,9 @@ html[data-period=winter] #smart-room {font-size:14px}
     color:var(--ink);margin-bottom:10px;
 }
 .ws-card:focus-within {outline:2px solid var(--accent-text)}
-.ws-card[data-state=past] {background:var(--card);border-color:var(--flow-line)}
+.ws-card {box-shadow:var(--card-depth)}
+.ws-card[data-state=next] {border-color:var(--kind-marker)}
+.ws-card[data-state=past] {background:var(--card);border-color:var(--flow-line);box-shadow:none}
 .ws-card[data-state=start] {border-color:var(--live)}
 #list .ws-card .ws-primary {display:block;width:100%;padding:13px 14px 11px}
 .ws-line {gap:10px;flex-wrap:wrap}

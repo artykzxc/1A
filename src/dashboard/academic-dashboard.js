@@ -133,11 +133,11 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         if(host.hidden)return;
         const link=btn('','ad-nearest-link',()=>item?openSubject(item.subject,link,item.id):openTasks());
         link.dataset.returnKey='nearest';
+        link.classList.toggle('is-late',item?item.overdue:m.summary.overdue>0);
         if(item){
             const time=item.dueLesson?startLabel(item.dueLesson):'';
             const when=item.today?'Сегодня':dayLabel(item.dueDate);
             link.append(icon('time'),el('small','',when+' '+time),el('strong','',item.title||(item.documentCount?'Задание с документами':'Задание с фото')),icon('next'));
-            link.classList.toggle('is-late',item.overdue);
             link.setAttribute('aria-label',(item.overdue?'Просрочено':day?'Срок на выбранную дату':'Ближайший срок')+' · '+subjects[item.subject]+' · '+link.querySelector('strong').textContent+' · '+dateLabel(item));
         }else{
             link.append(icon('tasks'),el('strong','',m.summary.overdue?'Просрочено: '+m.summary.overdue:'Активные задания: '+m.summary.open),icon('next'));
