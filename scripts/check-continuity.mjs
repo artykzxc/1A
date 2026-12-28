@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createAcademicContext} from '../src/core/academic-context.js';
 import {personalCodec} from '../src/core/personal.js';
 import {parseBackup} from '../src/core/backup.js';
-import {E} from '../src/data/schedule.js';
+import {E} from '../src/data/semesters/semester-03.js';
 import {activeSemester} from '../src/data/semester.js';
 
 const model=(group=1,calendar={},rows=E)=>createAcademicContext({rows,group:()=>group,calendar});

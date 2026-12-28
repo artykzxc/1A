@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {winter,winterSchedule} from '../src/data/winter-session.js';
 import data from '../docs/1a-winter-session-2027.json' with {type:'json'};
-import {S,E} from '../src/data/schedule.js';
+import {S,E} from '../src/data/semesters/semester-03.js';
 import {createAcademicContext} from '../src/core/academic-context.js';
 import {sessionDate} from '../src/core/session-events.js';
 import {lessonLabel,isHomeworkOverdue} from '../src/core/lesson-deadlines.js';

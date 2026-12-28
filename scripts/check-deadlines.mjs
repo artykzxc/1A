@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {upcomingLessons, groupLessonDays, lessonTargetId, isHomeworkOverdue, lessonLabel} from '../src/core/lesson-deadlines.js';
 import {createPersonalStore} from '../src/core/personal.js';
 import {homeworkSummary} from '../src/workspace/workspace.js';
-import {E} from '../src/data/schedule.js';
+import {E} from '../src/data/semesters/semester-03.js';
 function blocks(group, day){
     const items=E.filter(x=>x.d===day&&(x.g===0||x.g===group)).sort((a,b)=>a.h-b.h),out=[];
     for(const x of items){const last=out.at(-1);if(last&&last.s===x.s&&last.k===x.k&&last.t===x.t&&last.e+1===x.h){last.e=x.h;if(!last.r.includes(x.r))last.r.push(x.r);}else out.push({s:x.s,k:x.k,t:x.t,b:x.h,e:x.h,r:[x.r]});}

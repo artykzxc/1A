@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { academicBuild } from './scripts/semester/build.js';
+import { readState } from './scripts/semester/state.js';
 import { pwaBuild } from './scripts/pwa-build.js';
 
-export default defineConfig({
+export const applicationConfig = state => ({
     base: '/1A/',
-    plugins: [pwaBuild()],
+    plugins: [academicBuild(state), pwaBuild()],
     define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version) },
 
     server: {
@@ -24,3 +25,5 @@ export default defineConfig({
         cssMinify: true,
     },
 });
+
+export default () => applicationConfig(readState());

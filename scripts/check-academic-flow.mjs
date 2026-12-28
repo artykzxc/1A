@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {E} from '../src/data/schedule.js';
+import {E} from '../src/data/semesters/semester-03.js';
 import {createAcademicContext} from '../src/core/academic-context.js';
 import {lessonTargetId} from '../src/core/academic-day.js';
 import {createPersonalStore} from '../src/core/personal.js';

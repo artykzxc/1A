@@ -1,0 +1,221 @@
+{
+  "format": 1,
+  "revision": 1,
+  "id": "2026-2027-04",
+  "year": "2026-2027",
+  "course": 2,
+  "number": 4,
+  "program": "ПИ",
+  "institution": "МУКР",
+  "status": "preliminary",
+  "updated": null,
+  "calendar": {
+    "start": null,
+    "end": null,
+    "weekOne": null
+  },
+  "sessionTitle": "",
+  "totals": {
+    "subjects": 10,
+    "credits": 30,
+    "assessments": 11
+  },
+  "sources": [
+    {
+      "id": "plan",
+      "label": "Предварительный учебный план IV семестра, предоставленный группой",
+      "status": "preliminary"
+    }
+  ],
+  "groups": [],
+  "subjects": [
+    {
+      "id": "PHIL",
+      "name": "Философия",
+      "credits": 4,
+      "icon": "brain",
+      "tone": "class",
+      "source": "plan"
+    },
+    {
+      "id": "ECO",
+      "name": "Экология",
+      "credits": 2,
+      "icon": "leaf",
+      "tone": "lecture",
+      "source": "plan"
+    },
+    {
+      "id": "MANAS",
+      "name": "Манасоведение",
+      "credits": 2,
+      "icon": "scroll",
+      "tone": "seminar",
+      "source": "plan"
+    },
+    {
+      "id": "STATE",
+      "name": "Комплексный экзамен",
+      "credits": 2,
+      "icon": "graduation",
+      "tone": "accent",
+      "source": "plan",
+      "details": "Кыргызский язык и литература, история Кыргызстана, география Кыргызстана"
+    },
+    {
+      "id": "PRACT",
+      "name": "Учебная практика",
+      "credits": 3,
+      "icon": "case",
+      "tone": "lecture",
+      "source": "plan"
+    },
+    {
+      "id": "CENG",
+      "name": "Компьютерный английский язык",
+      "credits": 2,
+      "icon": "languages",
+      "tone": "class",
+      "source": "plan"
+    },
+    {
+      "id": "ARCH",
+      "name": "Проектирование и архитектура программных систем",
+      "credits": 3,
+      "icon": "blocks",
+      "tone": "accent",
+      "source": "plan"
+    },
+    {
+      "id": "OS",
+      "name": "Операционные системы",
+      "credits": 3,
+      "icon": "terminal",
+      "tone": "lecture",
+      "source": "plan"
+    },
+    {
+      "id": "HIST",
+      "name": "История Кыргызстана",
+      "credits": 4,
+      "icon": "landmark",
+      "tone": "seminar",
+      "source": "plan"
+    },
+    {
+      "id": "CSHARP",
+      "name": "Программирование на C#",
+      "credits": 5,
+      "icon": "hash",
+      "tone": "class",
+      "source": "plan"
+    }
+  ],
+  "assessments": [
+    {
+      "id": "PHIL-main",
+      "subject": "PHIL",
+      "form": "Экзамен",
+      "credits": 4,
+      "source": "plan"
+    },
+    {
+      "id": "ECO-main",
+      "subject": "ECO",
+      "form": "Экзамен",
+      "credits": 2,
+      "source": "plan"
+    },
+    {
+      "id": "MANAS-main",
+      "subject": "MANAS",
+      "form": "Экзамен",
+      "credits": 2,
+      "source": "plan"
+    },
+    {
+      "id": "STATE-main",
+      "subject": "STATE",
+      "form": "Экзамен",
+      "credits": 2,
+      "source": "plan"
+    },
+    {
+      "id": "PRACT-main",
+      "subject": "PRACT",
+      "form": "Курс/пр",
+      "credits": 3,
+      "source": "plan"
+    },
+    {
+      "id": "CENG-main",
+      "subject": "CENG",
+      "form": "Экзамен",
+      "credits": 2,
+      "source": "plan"
+    },
+    {
+      "id": "ARCH-main",
+      "subject": "ARCH",
+      "form": "Экзамен",
+      "credits": 3,
+      "source": "plan"
+    },
+    {
+      "id": "OS-main",
+      "subject": "OS",
+      "form": "Экзамен",
+      "credits": 3,
+      "source": "plan"
+    },
+    {
+      "id": "HIST-main",
+      "subject": "HIST",
+      "form": "Экзамен",
+      "credits": 4,
+      "source": "plan"
+    },
+    {
+      "id": "CSHARP-main",
+      "subject": "CSHARP",
+      "form": "Экзамен",
+      "credits": 5,
+      "source": "plan"
+    },
+    {
+      "id": "CSHARP-project",
+      "subject": "CSHARP",
+      "form": "Курсовая работа",
+      "credits": 0,
+      "source": "plan"
+    }
+  ],
+  "teachers": [],
+  "rooms": [],
+  "periods": [],
+  "lessons": [],
+  "events": [],
+  "continuations": [],
+  "review": [
+    {
+      "id": "plan-check",
+      "field": "subjects",
+      "note": "Сверить предметы, кредиты и аттестации с утверждённым учебным планом."
+    },
+    {
+      "id": "practice-check",
+      "field": "assessments",
+      "note": "Подтвердить обозначение «Курс/пр» из портала для учебной практики."
+    },
+    {
+      "id": "calendar-check",
+      "field": "calendar",
+      "note": "Внести границы семестра, понедельник первой недели и учебные периоды."
+    },
+    {
+      "id": "schedule-check",
+      "field": "lessons",
+      "note": "Получить расписание, состав групп, преподавателей и аудитории."
+    }
+  ]
+}

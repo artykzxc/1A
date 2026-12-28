@@ -55,7 +55,7 @@ export function createAcademicContext({rows,calendar={},group,exception=()=>null
     function previousLesson(ref,now=new Date()){
         if(isSessionEvent(ref))return null;
         const start=new Date(ref.date+'T00:00:00');
-        start.setHours(ref.start);
+        start.setHours(ref.start,ref.minute??0);
         const cutoff=Math.min(+start,+now);
         const cursor=new Date(cutoff);
         cursor.setHours(12,0,0,0);

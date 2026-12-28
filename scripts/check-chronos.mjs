@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {dayTimeline,chronosContext,formatCountdown,blockCardState,blockRoomLabel} from '../src/core/chronos.js';
 import {classifyTransition} from '../src/engines/context-state.js';
-import {E} from '../src/data/schedule.js';
+import {E} from '../src/data/semesters/semester-03.js';
 const blocks=(group,day)=>{const out=[];for(const x of E.filter(x=>x.d===day&&(x.g===0||x.g===group)).sort((a,b)=>a.h-b.h)){const last=out.at(-1);if(last&&last.s===x.s&&last.k===x.k&&last.t===x.t&&last.e+1===x.h){last.e=x.h;if(!last.r.includes(x.r))last.r.push(x.r);}else out.push({s:x.s,k:x.k,t:x.t,b:x.h,e:x.h,r:[x.r]});}return out;};
 const context=(hour,minute,second=0,opts={})=>chronosContext({now:new Date(2026,11,17,hour,minute,second),group:2,blocks,...opts});
 let c=context(15,0);assert.equal(c.mode,'live');assert.equal(c.current.item.s,'AY');assert.equal(c.seconds,3000);assert.equal(c.next.hour,16);assert.equal(c.current.blockEnd,16);

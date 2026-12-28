@@ -35,16 +35,22 @@ export function personalCodec(semester,subjects){
     // A reference is a snapshot. A regular source is one teaching slot, its
     // deadline can span a block. A session start has minutes and no end.
     function reference(t,raw,source=false) {
-        if (!record(t) || t.subject !== raw.subject || !validDate(t.date) || ![1,2].includes(t.group) ||
+        if (!record(t) || t.subject !== raw.subject || !validDate(t.date) ||
+            !Number.isInteger(t.group) || t.group<1 || t.group>(t.lessonId?9999:2) ||
             !Number.isInteger(t.start) || t.start < 0 || t.start > 23 || raw.deleted ||
             (!source && t.date !== raw.dueDate)) fail('Некорректная привязка к занятию');
+        const precise=t.lessonId!==undefined;
+        if(precise&&(typeof t.lessonId!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(t.lessonId)))fail('Неверный ID занятия');
+        const minute=m=>Number.isInteger(m)&&m>=0&&m<60;
         if(isSessionEvent(t)){
-            if(t.end!==null||!Number.isInteger(t.minute)||t.minute<0||t.minute>59)fail('Некорректная привязка к сессии');
-            return {date:t.date,group:t.group,subject:t.subject,start:t.start,minute:t.minute,end:null,kind:t.kind};
+            if(t.end!==null||!minute(t.minute)||t.endMinute!==undefined)fail('Некорректная привязка к сессии');
+            return {date:t.date,group:t.group,subject:t.subject,start:t.start,minute:t.minute,end:null,kind:t.kind,...(precise?{lessonId:t.lessonId}:{})};
         }
         if(!['л','с','я'].includes(t.kind)||!Number.isInteger(t.end)||t.end>23||t.end<t.start||
-            (source&&t.start!==t.end))fail('Некорректная привязка к занятию');
-        return {date:t.date,group:t.group,subject:t.subject,start:t.start,end:t.end,kind:t.kind};
+            (precise?(!minute(t.minute)||!minute(t.endMinute)||(t.start===t.end&&t.endMinute<=t.minute)):
+                ((source&&t.start!==t.end)||t.minute!==undefined||t.endMinute!==undefined)))fail('Некорректная привязка к занятию');
+        return {date:t.date,group:t.group,subject:t.subject,start:t.start,end:t.end,kind:t.kind,
+            ...(precise?{lessonId:t.lessonId,minute:t.minute,endMinute:t.endMinute}:{})};
     }
     const validateItem = (type, raw, descriptors=false) => {
         if (!record(raw) || typeof raw.id !== 'string' || !raw.id || raw.id.length > 256 || !known.has(raw.subject) || !validTime(raw.createdAt) || !validTime(raw.updatedAt) || raw.updatedAt < raw.createdAt || typeof raw.deleted !== 'boolean') fail('Некорректная персональная запись');

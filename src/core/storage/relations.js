@@ -46,7 +46,7 @@ export async function relationManifest(doc){
     for(const type of recordTypes)for(const item of doc[type]){
         if(item.links?.length)rows.push(JSON.stringify([doc.semester,type,item.id,item.links.map(keyOf)]));
         for(const field of ['sourceLesson','dueLesson']){
-            if(isSessionEvent(item[field]))rows.push(JSON.stringify([doc.semester,type,item.id,field,lessonTargetId(item[field])]));
+            if(isSessionEvent(item[field])||item[field]?.lessonId)rows.push(JSON.stringify([doc.semester,type,item.id,field,lessonTargetId(item[field])]));
         }
     }
     if(rows.length)return contentId(new TextEncoder().encode(JSON.stringify(rows.sort())),'relations');
@@ -95,15 +95,16 @@ export function relations(database,semester){
         },
         async lesson(ref){
             const key=[semester,ref.date,ref.group,ref.subject,ref.kind];
-            if(isSessionEvent(ref)){
+            if(isSessionEvent(ref)||ref.lessonId){
                 // Existing indexes cover the start hour. Refine by minute so
                 // two published starts within an hour cannot share records.
                 const point=IDBKeyRange.only([...key,ref.start]);
                 const [received,deadlines]=await query(['records'],s=>Promise.all([
                     indexRows(s.records,'received',point),indexRows(s.records,'due',point)
                 ]));
-                return {received:received.filter(r=>r.sourceLesson.minute===ref.minute),
-                    deadlines:deadlines.filter(r=>r.dueLesson.minute===ref.minute)};
+                const id=lessonTargetId(ref);
+                return {received:received.filter(r=>lessonTargetId(r.sourceLesson)===id),
+                    deadlines:deadlines.filter(r=>lessonTargetId(r.dueLesson)===id)};
             }
             const range=IDBKeyRange.bound([...key,ref.start],[...key,ref.end]);
             const [received,deadlines]=await query(['records'],s=>Promise.all([

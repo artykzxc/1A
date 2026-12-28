@@ -63,6 +63,6 @@ export function blockCardState(item,date,now=new Date(),slots=dayTimeline({date,
     if(last.end<=now)return {...inactive,state:'past'};
     if(localDate(date)!==localDate(now))return inactive;
     const slot=block.find(s=>now<s.end);
-    if(slot.start>now)return {...inactive,state:'upcoming',nextHour:slot.hour,waitMins:Math.ceil((slot.start-now)/60000)};
+    if(slot.start>now)return {...inactive,state:'upcoming',nextHour:slot.hour,nextMinute:slot.start.getMinutes(),waitMins:Math.ceil((slot.start-now)/60000)};
     return {...inactive,state:'live',leftMins:Math.ceil((last.end-now)/60000),progress:percent(now-block[0].start,last.end-block[0].start)};
 }

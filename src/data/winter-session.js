@@ -1,5 +1,5 @@
 import source from '../../docs/1a-winter-session-2027.json' with {type:'json'};
-import {S} from './schedule.js';
+import {S} from './semesters/semester-03.js';
 import {lessonTargetId} from '../core/academic-day.js';
 import {SESSION_ZONE,sessionDate,startsAt} from '../core/session-events.js';
 

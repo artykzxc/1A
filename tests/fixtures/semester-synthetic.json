@@ -1,0 +1,208 @@
+{
+  "format": 1,
+  "revision": 1,
+  "id": "2026-2027-04",
+  "year": "2026-2027",
+  "course": 2,
+  "number": 4,
+  "program": "ПИ",
+  "institution": "МУКР",
+  "status": "synthetic",
+  "updated": "2027-02-01",
+  "calendar": {
+    "start": "2027-02-08",
+    "end": "2027-03-28",
+    "weekOne": "2027-02-08"
+  },
+  "sessionTitle": "",
+  "totals": {
+    "subjects": 2,
+    "credits": 5,
+    "assessments": 2
+  },
+  "sources": [
+    {
+      "id": "fixture",
+      "label": "Синтетическая проверка, к вузу отношения не имеет",
+      "status": "synthetic"
+    }
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "name": "Тест-1",
+      "source": "fixture"
+    },
+    {
+      "id": 7,
+      "name": "Тест-7",
+      "source": "fixture"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "ALG4",
+      "name": "Алгоритмы · тест",
+      "credits": 3,
+      "icon": "network",
+      "tone": "lecture",
+      "source": "fixture"
+    },
+    {
+      "id": "ROB",
+      "name": "Тестовый практикум",
+      "credits": 2,
+      "icon": "chip",
+      "tone": "seminar",
+      "source": "fixture"
+    }
+  ],
+  "assessments": [
+    {
+      "id": "exam",
+      "subject": "ALG4",
+      "form": "Экзамен",
+      "credits": 3,
+      "source": "fixture"
+    },
+    {
+      "id": "pr",
+      "subject": "ROB",
+      "form": "Зачёт",
+      "credits": 2,
+      "source": "fixture"
+    }
+  ],
+  "teachers": [
+    {
+      "id": "first",
+      "name": "Преподаватель А",
+      "source": "fixture"
+    },
+    {
+      "id": "second",
+      "name": "Преподаватель Б",
+      "source": "fixture"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "X",
+      "name": "Тест X",
+      "source": "fixture"
+    },
+    {
+      "id": "Y",
+      "name": "Тест Y",
+      "source": "fixture"
+    }
+  ],
+  "periods": [
+    {
+      "id": "study",
+      "type": "teaching",
+      "start": "2027-02-08",
+      "end": "2027-03-20",
+      "source": "fixture"
+    },
+    {
+      "id": "module-1",
+      "type": "module",
+      "start": "2027-02-08",
+      "end": "2027-02-19",
+      "source": "fixture"
+    },
+    {
+      "id": "free",
+      "type": "holiday",
+      "start": "2027-02-15",
+      "end": "2027-02-15",
+      "source": "fixture"
+    },
+    {
+      "id": "rest",
+      "type": "vacation",
+      "start": "2027-02-22",
+      "end": "2027-02-28",
+      "source": "fixture"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "common",
+      "subject": "ALG4",
+      "groups": [
+        1,
+        7
+      ],
+      "start": "09:15",
+      "end": "10:35",
+      "kind": "lecture",
+      "teacher": "first",
+      "room": "X",
+      "period": "study",
+      "weekday": 1,
+      "source": "fixture"
+    },
+    {
+      "id": "practice",
+      "subject": "ROB",
+      "groups": [
+        7
+      ],
+      "start": "10:45",
+      "end": "11:30",
+      "kind": "class",
+      "teacher": "second",
+      "room": "Y",
+      "period": "study",
+      "weekday": 1,
+      "weeks": [
+        1,
+        4
+      ],
+      "source": "fixture"
+    },
+    {
+      "id": "special",
+      "subject": "ALG4",
+      "groups": [
+        1
+      ],
+      "start": "11:05",
+      "end": "11:55",
+      "kind": "seminar",
+      "teacher": "second",
+      "room": "Y",
+      "period": "study",
+      "date": "2027-02-10",
+      "source": "fixture"
+    },
+    {
+      "id": "lab",
+      "subject": "ALG4",
+      "groups": [
+        7
+      ],
+      "start": "09:00",
+      "end": "09:12",
+      "kind": "seminar",
+      "teacher": "second",
+      "room": "Y",
+      "period": "study",
+      "weekday": 1,
+      "source": "fixture"
+    }
+  ],
+  "events": [],
+  "continuations": [
+    {
+      "id": "cont-a",
+      "fromSemester": "2026-2027-03",
+      "fromSubject": "A",
+      "toSubject": "ALG4",
+      "source": "fixture"
+    }
+  ],
+  "review": []
+}
