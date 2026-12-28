@@ -14,7 +14,7 @@ export function sessionDate(now=new Date()){
 export const shortDate=date=>date.slice(5).split('-').reverse().join('.');
 export const sessionLabel=ref=>shortDate(ref.date)+' · '+startLabel(ref);
 
-// The supplied 2027 timetable uses UTC+06. Verify the offset against the
+// Published starts use Bishkek UTC+06. Verify the offset against the
 // named zone for every published event at ingestion. Saved deadlines retain
 // their original start independently of any further timetable changes.
 export const startsAt=ref=>Date.parse(ref.date+'T'+startLabel(ref)+':00+06:00');

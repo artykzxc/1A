@@ -193,7 +193,7 @@ export function createConnections({store,previousLesson,getPair,semester,subject
     }
     function continuation(ref){
         const preparing=isSessionEvent(ref);
-        const previous=preparing?getPair(ref)?.consultation.reference:previousLesson(ref);
+        const previous=preparing?getPair(ref)?.consultation?.reference:previousLesson(ref);
         push(preparing?'Подготовка к экзамену':'Продолжить работу',async active=>{
             const [lessonData,catalog]=await Promise.all([
                 previous?store.connections.lesson(previous):{received:[]},
@@ -237,11 +237,12 @@ export function createConnections({store,previousLesson,getPair,semester,subject
             head.append(node('small','',lessonLabel(ref)+' · группа '+ref.group),node('h3','',subjects[ref.subject]));
             if(event){
                 const info=getPair(ref)?.[ref.kind];
-                if(info&&info.date===ref.date&&info.time===startLabel(ref))head.append(hint(info.room?
-                    'Ауд. '+info.room+' · '+info.examiner+' · ассистент '+info.assistant:'Аудиторию консультации уточните у преподавателя.'));
+                if(info&&info.date===ref.date&&info.time===startLabel(ref)&&info.reference.lessonId===ref.lessonId)
+                    head.append(hint([info.room?'Ауд. '+info.room:'Аудиторию уточните у преподавателя.',info.examiner,
+                        info.assistant?'ассистент '+info.assistant:''].filter(Boolean).join(' · ')));
             }
             controls.append(head);
-            if(ref.end>ref.start){
+            if(!ref.lessonId&&ref.end>ref.start){
                 const hours=node('div','cw-switch');
                 const option=(label,target)=>{
                     const b=action('',''+label,null,()=>{focus=target;void paint();});

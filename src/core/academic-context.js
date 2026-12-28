@@ -12,6 +12,7 @@ export function createAcademicContext({rows,calendar={},group,exception=()=>null
         const gr=group();
         const period=session();
         if(period)return sessionClock(period.events,now,gr);
+        if(!rows.length)return {...chronosContext({now,group:gr,calendar:{end:localDate(now)},getTimeline:timeline.get}),unpublished:true};
         return chronosContext({now,group:gr,calendar,getTimeline:timeline.get,dayGaps:timeline.day(now,gr).gaps});
     }
     function view(date,now=new Date()){

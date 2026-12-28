@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="/src/styles/reader.css">
     <link rel="stylesheet" href="/src/styles/winter.css">
     <link rel="stylesheet" href="/src/styles/daybook.css">
+    <link rel="stylesheet" href="/src/styles/semester.css">
 </head>
 <body>
     <div class="wrap app-shell" id="app-shell">
@@ -259,7 +260,7 @@
             </div>
             <p id="bc-persistent" class="bc-muted">Режим хранения неизвестен</p>
             <h3>Резервные копии</h3>
-            <p class="bc-muted">Записи, файлы и настройки. Черновики остаются на устройстве. Поддерживается импорт v1–v9.</p>
+            <p class="bc-muted">Записи, файлы и настройки. Черновики остаются на устройстве. Поддерживается импорт v1–v10.</p>
             <p class="bc-muted" id="bc-last">Экспорт ещё не запрашивался на этом устройстве.</p>
             <div class="bc-actions"><button id="premium-export" type="button">Скачать копию</button><button id="premium-import" type="button">Выбрать копию</button></div><input type="file" id="premium-file" accept="application/json,.json" hidden><div class="bc-preview" id="bc-preview" hidden><strong>Проверка резервной копии</strong><p id="bc-file" class="bc-muted"></p><p id="bc-counts" class="bc-muted"></p><p class="bc-warning" id="bc-warning"></p><label><input type="checkbox" id="bc-settings"> Восстановить также настройки</label><p class="bc-muted">Записи объединяются по идентификатору и времени изменения. Удалённые записи из более новых версий не восстанавливаются автоматически.</p><div class="bc-actions"><button id="bc-restore" type="button">Объединить</button><button id="bc-cancel" type="button">Отмена</button></div></div><p id="bc-error" role="alert"></p><p class="bc-muted" id="bc-result" role="status"></p><p class="smart-sub" id="storage-status" role="status">Экспортируйте данные для резервной копии.</p><p class="smart-sub" id="personal-storage-status" role="status">Персональные данные: загрузка…</p></section></details>
         <section id="pwa-panel" aria-label="Установка и доступ без сети" hidden>

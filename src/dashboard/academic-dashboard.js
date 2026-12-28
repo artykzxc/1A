@@ -254,8 +254,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
             due.title=dateLabel(item);
             due.prepend(icon(item.dueDate?'time':'calendar'));
             const course=el('small','ad-subject-name',subjects[item.subject]??item.subject);
-            course.dataset.course=item.subject;
-            course.prepend(courseIcon(item.subject));
+            course.prepend(courseIcon(item.subject,course));
             open.append(course,el('span','aw-text',title),due,icon('next'));
             top.append(toggle,open);row.append(top);
 

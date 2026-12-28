@@ -54,7 +54,7 @@ function indexSession(pkg,S,T,rooms,groups){
         byGroup.set(group.id,{events,pairs:[...pairs.values()],pair:s=>pairs.get(s),on:date=>events.filter(e=>e.date===date),
             title:pkg.sessionTitle||'Сессия',notice:groups[group.id]+' · Время Бишкека'});
     }
-    return {id:pkg.id+'-session',title:pkg.sessionTitle||'Сессия',dates:days.length?datesBetween(days[0],days.at(-1)):[],
+    return {id:pkg.id+'-session',sources:[...new Set(pkg.events.map(e=>e.source))],title:pkg.sessionTitle||'Сессия',dates:days.length?datesBetween(days[0],days.at(-1)):[],
         forGroup:g=>byGroup.get(g)};
 }
 
@@ -77,5 +77,5 @@ export function compileSemester(pkg){
         DS:['','Пн','Вт','Ср','Чт','Пт','Сб']};
     return {id:pkg.id,year:pkg.year.replace('-','–'),course:pkg.course,number:pkg.number,half:pkg.number%2?1:2,
         institution:pkg.institution,program:pkg.program,updated:label(pkg.updated),status:pkg.status,revision:pkg.revision,
-        groups,curriculum,calendar,data,continuations:pkg.continuations,session:indexSession(pkg,S,T,rooms,groups)};
+        groups,curriculum,calendar,data,sources:pkg.sources,continuations:pkg.continuations,session:indexSession(pkg,S,T,rooms,groups)};
 }

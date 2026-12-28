@@ -62,13 +62,13 @@ export function createSmartPanel({subjects,kinds,workspace,personal,ready}){
         if(panel.dataset.state!==mode)panel.dataset.state=mode;
         const transfer=move?.change?move.from+' → '+move.to:null;
         put(get('state'),states[mode]);
-        put(get('label'),!focus?'Нет ближайших занятий':current?'до конца часа':'до начала');
+        put(get('label'),!focus?'Нет ближайших занятий':current?current.item.lessonId?'до конца занятия':'до конца часа':'до начала');
         put(get('time'),formatCountdown(ctx.seconds));
         get('track').hidden=!current;
         setProgress(get('track'),get('progress'),ctx.slotProgress);
         open.hidden=!focus;
         if(focus){
-            const {item,room}=focus;
+            const {item}=focus,room=focus.room||'уточнить';
             const slot=slotLabel(focus);
             bind(open,focus);
             if(panel.dataset.kind!==item.k)panel.dataset.kind=item.k;
@@ -86,13 +86,14 @@ export function createSmartPanel({subjects,kinds,workspace,personal,ready}){
         following.hidden=!current||!next;
         if(current&&next){
             bind(following,next);
+            const room=next.room||'уточнить';
             const when=next.date===ctx.date?clock(next.start):slotLabel(next);
             put(get('following-time'),'Далее · '+when);
             const kind={'л':'лекции','с':'семинара','я':'занятия'}[next.item.k];
             put(get('following-name'),move?.continuation?'Продолжение '+kind:subjects[next.item.s]+' · '+kinds[next.item.k]);
-            put(get('following-room'),transfer||(move?.continuation?'Здесь · ':'ауд. ')+next.room);
+            put(get('following-room'),transfer||(move?.continuation?'Здесь · ':'ауд. ')+room);
             following.classList.toggle('has-transfer',!!transfer);
-            const place=transfer?'из аудитории '+move.from+' в '+next.room:'ауд. '+next.room;
+            const place=transfer?'из аудитории '+move.from+' в '+room:'ауд. '+room;
             describe(following,'Далее · '+when+' · '+subjects[next.item.s]+' · '+kinds[next.item.k]+' · '+place+' · открыть дисциплину');
         }else{
             delete following.dataset.lesson;delete following.dataset.workspaceSubject;

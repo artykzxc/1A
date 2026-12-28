@@ -1,4 +1,5 @@
 import source from '../../docs/1a-winter-session-2027.json' with {type:'json'};
+import {activeSemester} from './semester.js';
 import {S} from './semesters/semester-03.js';
 import {lessonTargetId} from '../core/academic-day.js';
 import {SESSION_ZONE,sessionDate,startsAt} from '../core/session-events.js';
@@ -72,4 +73,4 @@ export function winterSchedule(data){
     }
     return Object.freeze({id:data.id,title:data.title,dates:Object.freeze(dates),forGroup:group=>byGroup.get(group)});
 }
-export const winter=winterSchedule(source);
+export const winter=activeSemester.session??winterSchedule(source);

@@ -1,3 +1,4 @@
+import {curriculumCard} from '../ui/curriculum.js';
 import {taskReceipt} from '../ui/task-receipt.js';
 import {initWriting} from './writing.js';
 import {isSessionEvent,sessionLabel,startLabel,startMinutes} from '../core/session-events.js';
@@ -113,8 +114,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
     const writing=initWriting(dialog,form);
     function paintCourse(){
         const title=$('#aw-title');
-        title.dataset.course=subject;
-        title.replaceChildren(courseIcon(subject),el('span','',info.name));
+        title.replaceChildren(courseIcon(subject,title),el('span','',info.name));
         $('.aw-teacher').textContent=info.teachers;
     }
     const receipt=taskReceipt($('.aw-footer'));
@@ -458,7 +458,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             }else if(choices.length===1&&subject===ref.subject){
                 choice.append(el('strong','',date+' · '+lessonTime(ref)),el('span','',selected?'Источник ×':'Привязать'));
             }else{
-                choice.append(el('strong','',(editing.restored?date:label)+' · '+ref.start+':00'),el('span','',subjects[ref.subject]));
+                choice.append(el('strong','',(editing.restored?date:label)+' · '+startLabel(ref)),el('span','',subjects[ref.subject]));
             }
             choice.setAttribute('aria-pressed',String(!!selected));
             choice.title=selected?'Убрать привязку к занятию':'Связать с занятием';
@@ -493,7 +493,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         offsets.set(viewKey(),scroll.scrollTop);
         editorReturn=returnPoint(options.trigger??add);
         const draft=options.draft;
-        const capture=options.context??(info.pair?{manual:true,choices:[info.pair.consultation,info.pair.exam]
+        const capture=options.context??(info.pair?{manual:true,choices:[info.pair.consultation,info.pair.exam].filter(Boolean)
             .map(e=>({ref:e.reference,label:lessonKinds[e.kind]}))}:getCapture());
         choices=draft?.choices??capture.choices;
         sourceLesson=draft?draft.sourceLesson:item?item.sourceLesson:capture.manual?null:choices.find(c=>c.ref.subject===subject)?.ref;
@@ -502,7 +502,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         paintDeadlineChoices(draft??item??(options.plannedDate?{dueDate:options.plannedDate}:null));
         materialTitle.value=draft?.materialTitle??(tab==='materials'?item?.title??'':'');
         materialUrl.value=draft?.materialUrl??item?.url??'';
-        body.value=draft?.body??(tab==='homework'?item?.title:item?.body)??'';
+        body.value=draft?.body??(tab==='homework'?item?.title:item?.body)??options.prefill??'';
         draftLinks=draft?.links??item?.links??options.links??[];paintLinks();
         draftPhotos=draft?.photos??item?.photos??[];
         draftDocuments=draft?.documents??item?.documents??[];
@@ -513,6 +513,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         paintDraftPhotos();paintDraftDocuments();
         $('.aw-form-title').textContent='Редактирование';
         paintTypes();showEditor(true);tell('');
+        if(options.prefill)autosave();
         if(!options.compose)moveContent(form,1);
         (tab==='materials'?materialTitle:body).focus({preventScroll:true});
     }
@@ -642,14 +643,14 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         const records=store.list(subject), today=localDate(), summary=homeworkSummary(records.homework,today);$('.aw-tab-count').textContent=summary.open?String(summary.open):'';dialog.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.disabled=pending;});content.replaceChildren();add.hidden=tab==='overview'||!form.hidden;add.textContent=tab==='notes'?'+ Добавить заметку':tab==='materials'?'+ Добавить материал':'+ Добавить задание';
         if(info.pair){
             const pair=el('div','ws-workspace');
-            for(const event of [info.pair.consultation,info.pair.exam]){
+            for(const event of [info.pair.consultation,info.pair.exam].filter(Boolean)){
                 const b=button('','ws-point '+event.kind,()=>{b.focus({preventScroll:true});connections.lesson(event.reference);});
                 b.dataset.returnKey=event.id;
                 if(lessonContext&&lessonTargetId(lessonContext)===event.id)b.dataset.selected='true';
                 b.append(el('span','',lessonKinds[event.kind]),el('strong','',sessionLabel(event)));
                 pair.append(b);
             }
-            pair.append(connections.resumeButton(info.pair.exam.reference));
+            if(info.pair.exam)pair.append(connections.resumeButton(info.pair.exam.reference));
             content.append(pair);
         }else if(lessonContext&&lessonContext.subject===subject){
             const b=button('Занятие · '+lessonLabel(lessonContext),'cw-lesson',()=>{b.focus({preventScroll:true});connections.lesson(lessonContext);});
@@ -658,13 +659,32 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             shortcuts.append(b,connections.resumeButton(lessonContext));content.append(shortcuts);
         }
         if(tab==='overview'){
+            if(info.entry)content.append(curriculumCard(info.entry,a=>{
+                setTab('homework');
+                begin(null,{prefill:'Подготовка · '+a.form+' · '+info.name,context:{manual:true,choices:[]}});
+            }));
             if(info.pair){
-                const {exam}=info.pair;
-                content.append(el('h3','',exam.name),el('p','aw-muted','Экзамен · ауд. '+exam.room+' · ассистент '+exam.assistant),
-                    el('p','aw-muted','Время Бишкека. Место консультации уточните у преподавателя.'));
+                for(const event of [info.pair.consultation,info.pair.exam].filter(Boolean)){
+                    const meta=[lessonKinds[event.kind],event.room?'ауд. '+event.room:'аудиторию уточните',
+                        event.assistant?'ассистент '+event.assistant:''].filter(Boolean);
+                    content.append(el('p','aw-muted',meta.join(' · ')));
+                }
+                content.append(el('p','aw-muted','Время Бишкека. Указано только начало.'));
             }else{
-            const grid=el('div','aw-metrics');for(const [n,label] of [[info.slots,'слотов в неделю'],[summary.open,'активных ДЗ'],[summary.done,'выполнено']]){const box=el('div','aw-metric');box.append(el('strong','',String(n)),el('small','',label));grid.append(box);}content.append(grid,el('h3','','Типовое расписание'));
-            for(const lesson of info.lessons){const row=el('div','aw-lesson');row.append(el('strong','',lesson.day),el('span','',lesson.time),el('small','',`${lesson.kind} · ауд. ${lesson.rooms}`));content.append(row);}content.append(el('p','aw-muted','Плановая неделя выбранной группы, без учёта отмен. Один слот — 50 минут.'));
+                const grid=el('div','aw-metrics');
+                for(const [n,label] of [[info.entry?records.notes.length:info.slots,info.entry?'заметок':'слотов в неделю'],
+                    [summary.open,'активных ДЗ'],[summary.done,'выполнено']]){
+                    const box=el('div','aw-metric');box.append(el('strong','',String(n)),el('small','',label));grid.append(box);
+                }
+                content.append(grid);
+                if(info.lessons.length)content.append(el('h3','',info.entry?'На этой неделе':'Типовое расписание'));
+                else if(info.entry)content.append(el('p','aw-muted','На эту неделю занятия не указаны.'));
+                for(const lesson of info.lessons){
+                    const row=el('div','aw-lesson');
+                    row.append(el('strong','',lesson.day),el('span','',lesson.time),el('small','',lesson.kind+' · ауд. '+(lesson.rooms||'уточнить')));
+                    content.append(row);
+                }
+                if(!info.entry)content.append(el('p','aw-muted','Плановая неделя выбранной группы, без учёта отмен. Один слот — 50 минут.'));
             }
             if(info.knowledge?.length){content.append(el('h3','','О дисциплине'));for(const [i,text] of info.knowledge.entries()){const section=el('section','aw-item');section.append(el('strong','',['Что изучает','Цель','Основные понятия','Применение'][i]??'Справка'),el('p','aw-text',text));content.append(section);}content.append(el('p','aw-muted','Общеобразовательная справка, не официальная программа курса.'));}
         }else{

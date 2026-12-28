@@ -3,7 +3,7 @@ import {openSurface} from '../engines/motion.js';
 import {drawSchedule,scheduleShareText,scheduleFilename} from '../core/schedule-sharing.js';
 import {icon} from '../ui/icons.js';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
-export function createScheduleShare({getSnapshot}){
+export function createScheduleShare({getSnapshot,sessionTitle}){
  const dialog=el('dialog','schedule-share-dialog');dialog.setAttribute('aria-labelledby','schedule-share-title');
  const head=el('header','schedule-share-head'),title=el('h2','','Поделиться расписанием');title.id='schedule-share-title';
  const close=button('',()=>dialog.close());
@@ -25,7 +25,7 @@ export function createScheduleShare({getSnapshot}){
     select.options[1].value=winter?'session':'week';
     select.options[1].textContent=winter?'Вся сессия':'Учебная неделя';
     select.value=whole?'session':'day';
-    hint.textContent=winter?'Общий график ПИ по времени Бишкека. Сверьте даты своей группы. Личные записи не передаются.':'В изображении только расписание выбранной группы. Личные записи не передаются.';
+    hint.textContent=winter&&sessionTitle?sessionTitle+' · время Бишкека. Личные записи не передаются.':winter?'Общий график ПИ по времени Бишкека. Сверьте даты своей группы. Личные записи не передаются.':'В изображении только расписание выбранной группы. Личные записи не передаются.';
     openSurface(dialog,trigger);refresh();
  }};
 }

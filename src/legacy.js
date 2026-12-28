@@ -1,4 +1,5 @@
 import {initPreferenceSummaries} from './ui/preferences.js';
+import {backupTerms} from './ui/backup-terms.js';
 import {initDirectory} from './ui/directory.js';
 import {icon} from './ui/icons.js';
 import {createAppShell} from './core/app-shell.js';
@@ -6,13 +7,16 @@ import {backupVersion,MAX_BACKUP_BYTES,parseBackup,summarizePersonal,backupFilen
 import {createScheduleShare} from './sharing/schedule-share.js';
 import {scheduleSnapshot,sessionSnapshot} from './core/schedule-sharing.js';
 import {winter} from './data/winter-session.js';
+import {installTerm,planSummary} from './ui/curriculum.js';
+import {slotCount,teachingMinutes} from './core/academic-day.js';
+import {startLabel} from './core/session-events.js';
 import {createWinterView} from './ui/winter.js';
 import {createSmartWidgets} from './widgets/smart-widgets.js';
 import {blockRoomLabel} from './core/chronos.js';
 import {createAcademicContext} from './core/academic-context.js';
 import {createSmartPanel} from './ui/smart-panel.js';
 import {createAcademicDashboard} from './dashboard/academic-dashboard.js';
-import {lessonTargetId,lessonTarget,localDate} from './core/lesson-deadlines.js';
+import {lessonTargetId,lessonTarget,localDate,lessonTime,endLabel} from './core/lesson-deadlines.js';
 import { createWorkspace, homeworkSummary } from "./workspace/workspace.js";
 import { initSoundStudio } from "./engines/sound-studio.js";
 import {setAcademicEnvironment} from './engines/atmosphere.js';
@@ -27,20 +31,25 @@ import { THEMES, normalizeTheme, paintTheme, initAccentStudio, exportAccents, re
 import { createAudioEngine } from "./engines/audio.js";
 import { storage } from "./core/storage.js";
 import { createBrowserPersonalStore } from "./core/storage/engine.js";
-import { activeSemester, semesterKey } from "./data/semester.js";
+import { activeSemester, semesterKey, groupLabel, hasSchedule, hasPackage } from "./data/semester.js";
 import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 // Storage adapter: keep the current session usable even when file:// storage is blocked.
 
 
 
+        const groupKey=semesterKey('pi-group');
+        const groupIds=Object.keys(activeSemester.groups);
         const periodKey=semesterKey('pi-schedule-period');
         let inWinter=storage.getItem(periodKey)===winter.id;
         const periodValue=()=>inWinter?winter.id:'regular';
         const session=()=>inWinter?winter.forGroup(g):null;
         const semesterInfo = document.getElementById('semester-info');
         function paintSemesterInfo(){
-            const source=inWinter?'Зимняя сессия · МУКР · график на стр. 4–5':`${activeSemester.number} семестр · ${activeSemester.year} · данные от ${activeSemester.updated}`;
+            const source=hasPackage?
+                [activeSemester.number+' семестр',activeSemester.year,inWinter?winter.title:'',
+                 activeSemester.status==='confirmed'?'данные от '+activeSemester.updated:'предварительные данные'].filter(Boolean).join(' · '):
+                inWinter?'Зимняя сессия · МУКР · график на стр. 4–5':`${activeSemester.number} семестр · ${activeSemester.year} · данные от ${activeSemester.updated}`;
             semesterInfo.textContent=source+(navigator.onLine?'':' · Без сети: сохранённая версия');
         }
         paintSemesterInfo();
@@ -52,8 +61,15 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         // switch. Keep the original controls and their selection/focus.
         const smallPhone=matchMedia('(max-width: 500px) and (max-height: 665px)');
         const groups=document.getElementById('seg'),groupLine=groups.parentNode;
+        let previewMonday='';
+        if(hasPackage)installTerm(groups,navigation,value=>{
+            previewMonday=value;day=getTodayIndex()||1;
+            slideCards('day');render();
+        });
+        const groupSelect=groups.querySelector('select');
         const quickSettings=document.querySelector('.top-btns');
         function positionGroups(){
+            if(!hasSchedule)return;
             const compact=smallPhone.matches&&navigation.route==='schedule';
             if(compact===groupLine.hidden)return;
             const focus=groups.contains(document.activeElement)?document.activeElement:null;
@@ -66,37 +82,41 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         else smallPhone.addListener(positionGroups);
         document.addEventListener('1a:screenchange',positionGroups);
         positionGroups();
-        let g = 1;
+        let g = Number(groupIds[0])||null;
 
         let subjectStatsSignature = '';
         function paintSubjectStats(){
-            if(inWinter)return;
+            if(inWinter||!hasSchedule)return;
             const out=document.getElementById('ss-rows'); if(!out)return;
-            const now=new Date(), counts=new Map(); let total=0,done=0,cancelled=0;
+            const now=new Date(), counts=new Map(); let total=0,done=0,cancelled=0,remaining=0;
             for(let d=1;d<=6;d++){
                 const view=context.view(dateOfDay(d),now);
                 for(const {item:it,cancelled:off} of view.cards){
-                    const a=counts.get(it.s)||{n:0,l:0,s:0,y:0,done:0,cancelled:0};
-                    const n=it.e-it.b+1;
+                    const a=counts.get(it.s)||{n:0,l:0,s:0,y:0,done:0,cancelled:0,remaining:0};
+                    const n=slotCount(it);
                     a.n+=n;total+=n;
                     if(it.k==='л')a.l+=n;else if(it.k==='с')a.s+=n;else a.y+=n;
                     if(off){a.cancelled+=n;cancelled+=n;}
+                    else {a.remaining+=teachingMinutes(it);remaining+=teachingMinutes(it);}
                     counts.set(it.s,a);
                 }
-                for(const slot of view.slots)if(slot.end<=now){counts.get(slot.item.s).done++;done++;}
+                for(const slot of view.slots)if(slot.end<=now){
+                    const a=counts.get(slot.item.s),mins=(slot.end-slot.start)/60000;
+                    a.done++;done++;a.remaining-=mins;remaining-=mins;
+                }
             }
             const signature=JSON.stringify([g,weekId(),[...counts]]);if(signature===subjectStatsSignature)return;
             subjectStatsSignature=signature;
             const sorted=[...counts].sort((a,b)=>S[a[0]].localeCompare(S[b[0]],'ru'));
-            const duration=n=>`${Math.floor(n*50/60)} ч ${n*50%60} мин`;
+            const duration=n=>`${Math.floor(n/60)} ч ${n%60} мин`;
             const make=(tag,cls,txt)=>{const x=document.createElement(tag);x.className=cls;if(txt!==undefined)x.textContent=txt;return x;};
             const progress=(n,max)=>{const track=make('div','ss-track ss-progress'),fill=make('span','');const pct=max?Math.round(100*n/max):0;fill.style.width=pct+'%';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Завершение по расписанию');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(pct));track.append(fill);return track;};
-            document.getElementById('ss-total').textContent=`ПИоч-${g}-25 · ${sorted.length} дисциплин`;
+            document.getElementById('ss-total').textContent=`${groupLabel(g)} · ${sorted.length} дисциплин`;
             const fragment=document.createDocumentFragment(), summary=make('div','ss-week');
             const range=dateOfDay(1).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' — '+dateOfDay(6).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
             const metrics=make("div","ss-metrics");for(const [value,label] of [[total-cancelled,"Активных"],[done,"Завершено"],[total-cancelled-done,"Осталось"]]){const tile=make("div","ss-metric");tile.append(make("strong","",String(value)),make("small","",label));metrics.append(tile);}
-            summary.append(make('strong','',`Прогресс недели · ${range}`),metrics,make('div','ss-note',`Завершено ${done} из ${total-cancelled} · Осталось ${total-cancelled-done} · Отменено ${cancelled}`),progress(done,total-cancelled),make('div','ss-count',`${total-cancelled?Math.round(100*done/(total-cancelled)):0}% · Осталось ${duration(total-cancelled-done)}`));fragment.append(summary);
-            for(const [key,a] of sorted){const active=a.n-a.cancelled,left=active-a.done;const row=make('div','ss-row'),top=make('div','ss-top');row.dataset.complete=String(active>0&&left===0);top.append(make('span','ss-name',S[key]),make('span','ss-count',`${a.done}/${active} сл.`));row.append(top,make('div','ss-note',`Завершено: ${a.done} · Осталось: ${left}${a.cancelled?' · Отменено: '+a.cancelled:''}`),progress(a.done,active),make('div','ss-count',active?`${Math.round(100*a.done/active)}% · ${left? 'Осталось '+duration(left):'Неделя завершена ✓'}`:'Все слоты отменены'));fragment.append(row);}
+            summary.append(make('strong','',`Прогресс недели · ${range}`),metrics,make('div','ss-note',`Завершено ${done} из ${total-cancelled} · Осталось ${total-cancelled-done} · Отменено ${cancelled}`),progress(done,total-cancelled),make('div','ss-count',`${total-cancelled?Math.round(100*done/(total-cancelled)):0}% · Осталось ${duration(remaining)}`));fragment.append(summary);
+            for(const [key,a] of sorted){const active=a.n-a.cancelled,left=active-a.done;const row=make('div','ss-row'),top=make('div','ss-top');row.dataset.complete=String(active>0&&left===0);top.append(make('span','ss-name',S[key]),make('span','ss-count',`${a.done}/${active} сл.`));row.append(top,make('div','ss-note',`Завершено: ${a.done} · Осталось: ${left}${a.cancelled?' · Отменено: '+a.cancelled:''}`),progress(a.done,active),make('div','ss-count',active?`${Math.round(100*a.done/active)}% · ${left? 'Осталось '+duration(a.remaining):'Неделя завершена ✓'}`:'Все слоты отменены'));fragment.append(row);}
             out.replaceChildren(fragment);
         }
 
@@ -105,13 +125,17 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         /* 0 = воскресенье: пар нет, «сегодня» и «сейчас» не подсвечиваем */
         function getTodayIndex() {
-            return new Date().getDay();
+            const now=new Date(),index=now.getDay();
+            return index&&localDate(dateOfDay(index))===localDate(now)?index:0;
         }
 
         const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
         /* Понедельник «учебной» недели: в воскресенье уже показываем следующую неделю */
         function weekMonday() {
+            if(previewMonday)return new Date(previewMonday+'T00:00:00');
+            if(activeSemester.calendar.weekOne&&localDate()<activeSemester.calendar.start)
+                return new Date(activeSemester.calendar.weekOne+'T00:00:00');
             const d = new Date();
             d.setHours(0, 0, 0, 0);
             const dow = d.getDay();
@@ -130,12 +154,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             return `${m.getFullYear()}-${m.getMonth() + 1}-${m.getDate()}`;
         }
 
-        /* Отметки и ДЗ теперь привязаны к неделе; старые записи (3-4 недели) чистим */
+        /* Поддержка старых ключей. Историю храним под исходными датами. */
         function migrateKeys(obj, keepLegacy) {
             const out = {};
             const cur = weekId();
-            const limit = weekMonday();
-            limit.setDate(limit.getDate() - 28);
             Object.keys(obj).forEach((k) => {
                 if (k.indexOf("|") === -1) {
                     if (keepLegacy) out[cur + "|" + k] = obj[k];
@@ -194,8 +216,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         function applyTheme(mode) { themeMode = paintTheme(mode); }
 
         try {
-            const savedGroup = storage.getItem("pi-group");
-            if (savedGroup === "1" || savedGroup === "2") {
+            const savedGroup = storage.getItem(groupKey);
+            if (groupIds.includes(savedGroup)) {
                 g = +savedGroup;
             }
             const savedTheme = storage.getItem("pi-theme");
@@ -205,6 +227,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             }
         } catch (_) {}
 
+        if(!winter.forGroup(g))inWinter=false;
+        paintSemesterInfo();
         loadNotes();
         loadAttended();
         const personal = createBrowserPersonalStore({
@@ -224,14 +248,19 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         function subjectInfo(code) {
             if (!Object.hasOwn(S,code)) return null;
-            const pair=session()?.pair(code);
-            if(pair)return {name:S[code],teachers:'Экзаменатор · '+pair.exam.examiner,pair,knowledge:academic[code]};
-            const lessons=[]; let slots=0; const teachers=new Set();
-            for(let d=1;d<=6;d++) for(const item of context.blocks(g,d)) if(item.s===code){
-                slots+=item.e-item.b+1; teachers.add(T[item.t]);
-                lessons.push({day:DN[d],time:`${item.b}:00–${item.e}:50`,kind:K[item.k],rooms:item.r.join(', ')});
+            const pair=session()?.pair(code),entry=activeSemester.curriculum?.[code];
+            const common={name:S[code],entry,knowledge:academic[code]};
+            if(pair){
+                const examiner=pair.exam?.examiner||pair.consultation?.examiner;
+                return {...common,teachers:examiner?'Экзаменатор · '+examiner:entry?planSummary(entry):'',pair};
             }
-            return {name:S[code],teachers:[...teachers].join(' · '),slots,lessons,knowledge:academic[code]};
+            const lessons=[];let slots=0;const teachers=new Set();
+            for(let d=1;d<=6;d++)for(const item of context.blocks(g,d,dateOfDay(d)))if(item.s===code){
+                slots+=slotCount(item);
+                if(T[item.t])teachers.add(T[item.t]);
+                lessons.push({day:DN[d],time:lessonTime(lessonTarget(dateOfDay(d),g,item)),kind:K[item.k],rooms:item.r.join(', ')});
+            }
+            return {...common,teachers:[...teachers].join(' · ')||(entry?planSummary(entry):''),slots,lessons};
         }
         function paintHomeworkBadges(){
             if(navigation.route!=='schedule')return;
@@ -260,13 +289,13 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             navigate:route=>{navigation.resetScroll(route);navigation.go(route);},openSubject:workspace.open,sound:recordFeedback});
         const widgets=createSmartWidgets({host:document.getElementById('smart-widgets'),settingsHost:document.getElementById('widget-settings-host'),storage,store:personal,ready:personalReady,
             openComposer:(source,tab,photo)=>workspace.capture(source,tab,photo,source.closest('.task-create-bar')?dashboard.plannedDate:null)});
-        const scheduleShare=createScheduleShare({getSnapshot:period=>inWinter?
+        const scheduleShare=createScheduleShare({sessionTitle:hasPackage?winter.title:null,getSnapshot:period=>inWinter?
             sessionSnapshot(session(),period==='session'?null:winterView.date,themeMode):
-            scheduleSnapshot({group:g,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
+            scheduleSnapshot({group:g,groups:activeSemester.groups,dates:period==='week'?Array.from({length:6},(_,i)=>dateOfDay(i+1)):[dateOfDay(day)],blocks:context.blocks,subjects:S,teachers:T,calendar:activeSemester.calendar,isCancelled:context.isCancelled,updated:activeSemester.updated,theme:themeMode})});
         const personalPanelOpen=()=>workspace.isOpen||dashboard.isOpen||scheduleShare.isOpen;
         function openWorkspace(trigger){
             const lesson=trigger.dataset.lesson?JSON.parse(trigger.dataset.lesson):null;
-            workspace.open(trigger.dataset.workspaceSubject,trigger,null,{lesson});
+            workspace.open(trigger.dataset.workspaceSubject,trigger,null,{lesson,tab:trigger.dataset.openTab});
         }
         document.addEventListener('click',event=>{const trigger=event.target.closest?.('[data-workspace-subject]');if(trigger)openWorkspace(trigger);});
         document.addEventListener('keydown',event=>{const trigger=event.target.closest?.('#list [data-workspace-subject]');if(trigger&&['Enter',' '].includes(event.key)){event.preventDefault();openWorkspace(trigger);}});
@@ -303,7 +332,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             const next=view.cards.find(c=>c.state==='upcoming');
             summary.className='day-summary'+(live?' is-live':next?' is-next':'');
             summary.textContent=live?`До конца блока · ${live.leftMins} мин`:
-                next?`Далее в ${next.nextHour}:00 · ${formatWait(next.waitMins)}`:
+                next?`Далее в ${next.nextHour}:${String(next.nextMinute??0).padStart(2,'0')} · ${formatWait(next.waitMins)}`:
                 view.total?`Пройдено блоков · ${view.done}/${view.total}`:'';
         }
 
@@ -358,6 +387,8 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         const locationIcon=icon('room').outerHTML,chevron=icon('next').outerHTML;
         const lessonIcons={'л':icon('exam').outerHTML,'с':icon('materials').outerHTML,'я':icon('notes').outerHTML};
         function render() {
+            if(!hasSchedule){dashboard.viewDate(localDate());return;}
+            if(groupSelect)groupSelect.value=String(g);
             const activeToday = getTodayIndex();
 
             document.querySelectorAll("#seg button").forEach((btn) => {
@@ -376,19 +407,20 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
             updateDayButtons(activeToday);
             dashboard.viewDate(localDate(dateOfDay(day)));
-            document.getElementById('smart-panel').classList.toggle('is-compact',day !== (activeToday || 1));
+            const away=!!previewMonday||day!==(activeToday||1);
+            document.getElementById('smart-panel').classList.toggle('is-compact',away);
             filterToggle.classList.toggle('filtered',kindFilter !== 'all' || !!query.trim());
 
             const dtEl = document.getElementById("dt");
             if (dtEl) {
                 const dd = dateOfDay(day);
+                const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
                 const dayTag = day === activeToday
                     ? '<span class="dt-tag">сегодня</span>'
-                    : (day === activeToday + 1 ? '<span class="dt-tag is-tomorrow">завтра</span>' : "");
+                    : (localDate(dd)===localDate(tomorrow) ? '<span class="dt-tag is-tomorrow">завтра</span>' : "");
                 dtEl.innerHTML = `${DN[day]}<span class="dt-date">${dd.getDate()} ${MONTHS[dd.getMonth()]}</span>${dayTag}`;
-                const away=day!==(activeToday||1);
                 if(away)dtEl.append(icon('today'));
-                const action=away?(activeToday?'Вернуться на сегодня':'Вернуться к понедельнику'):'Показать ближайшую пару';
+                const action=previewMonday?'Вернуться к календарю':away?(activeToday?'Вернуться на сегодня':'Вернуться к понедельнику'):'Показать ближайшую пару';
                 dtEl.setAttribute('aria-label',DN[day]+', '+dd.getDate()+' '+MONTHS[dd.getMonth()]+' · '+action);
                 dtEl.title=action;
             }
@@ -397,7 +429,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             const search=query.trim().toLowerCase();
             const list=view.cards.filter(({item})=>
                 (kindFilter==='all'||item.k===kindFilter)&&
-                (!search||[S[item.s],T[item.t],K[item.k],...item.r].some(value=>value.toLowerCase().includes(search))));
+                (!search||[S[item.s],T[item.t],K[item.k],...item.r].some(value=>value?.toLowerCase().includes(search))));
             updateSummary(view);
 
             const container = document.getElementById("list");
@@ -406,6 +438,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 container.innerHTML = hasFilters
                     ? '<div class="empty"><span>По фильтру или поиску пар нет</span><button type="button" class="reset-btn" id="reset-filters-btn">Сбросить фильтр и поиск</button></div>'
                     : '<div class="empty"><span>Пар в этот день нет</span></div>';
+                if(!hasFilters&&hasPackage){
+                    const period=activeSemester.calendar.periods.find(p=>['holiday','vacation'].includes(p.type)&&p.start<=view.date&&view.date<=p.end);
+                    if(period)container.querySelector('.empty span').textContent=period.name||(period.type==='holiday'?'Нерабочий день':'Каникулы');
+                }
                 container.querySelector('.empty').prepend(icon(hasFilters?'search':'free'));
 
                 const resetBtn = document.getElementById("reset-filters-btn");
@@ -442,7 +478,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 if (!isCancelled) {
                     if (state === "live") {
                         extraClass += " is-live";
-                        badgeHtml += `<span class="tag-live">${item.e>item.b?"Блок":"Идёт"} · ещё ${leftMins} мин</span>`;
+                        badgeHtml += `<span class="tag-live">${slotCount(item)>1?"Блок":"Идёт"} · ещё ${leftMins} мин</span>`;
                         const pct = Math.round(progress);
                         progressHtml = `<div class="prog" role="progressbar" aria-label="Прогресс занятия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
                     } else if (state === "past") {
@@ -453,21 +489,23 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     }
                 }
 
-                const rooms=blockRoomLabel(item);
-                const label=`${S[item.s]} · ${K[item.k]} · ${item.b}:00–${item.e}:50 · ауд. ${rooms} · ${T[item.t]} · открыть дисциплину`;
+                const rooms=blockRoomLabel(item)||'уточнить';
+                const ref=lessonTarget(dateOfDay(day),g,item);
+                const teacher=T[item.t]||'Преподаватель уточняется';
+                const label=`${S[item.s]} · ${K[item.k]} · ${lessonTime(ref)} · ауд. ${rooms} · ${teacher} · открыть дисциплину`;
                 html += `
-                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-return-key="lesson:${escapeHtml(target)}" data-lesson="${escapeHtml(JSON.stringify(lessonTarget(dateOfDay(day),g,item)))}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(target)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">
-                        <div class="t"><span class="lesson-start">${item.b}:00</span><small>до ${item.e}:50</small>${progressHtml}</div>
+                    <div class="card ${item.k}${extraClass}" data-card-key="${escapeHtml(key)}" data-return-key="lesson:${escapeHtml(target)}" data-lesson="${escapeHtml(JSON.stringify(ref))}" data-workspace-subject="${item.s}" data-deadline-target="${escapeHtml(target)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">
+                        <div class="t"><span class="lesson-start">${item.lessonId?startLabel(ref):item.b+":00"}</span><small>до ${endLabel(ref)}</small>${progressHtml}</div>
                         <div>
                             <div class="meta">
                                 <span class="b">${lessonIcons[item.k]??''}${K[item.k]}</span>
                                 ${badgeHtml}
                                 ${isDone ? '<span class="auto-done">Завершено</span>' : ""}
                             </div>
-                            <div class="n">${S[item.s]}${chevron}</div>
+                            <div class="n">${escapeHtml(S[item.s])}${chevron}</div>
                             <span class="r${getRoomClass(item.r)}">${locationIcon}${item.r.length===1?'ауд. ':''}${escapeHtml(rooms)}</span>
                             <div class="aw-card-hint">
-                                <span class="tc">${T[item.t]}</span>
+                                <span class="tc">${escapeHtml(teacher)}</span>
                                 <span class="aw-due-badge" hidden></span><span class="aw-badge" hidden></span>
                             </div>
                         </div>
@@ -481,7 +519,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                 <div class="foot-hint touch-only">Свайп ← / → меняет день · тап по дате возвращает на сегодня</div>
                 <footer class="app-footer">
                     <span id="footer-done">Пройдено за день: ${view.done} из ${view.total}</span>
-                    <span>Обновлено: ${activeSemester.updated}</span>
+                    ${activeSemester.updated?`<span>Обновлено: ${activeSemester.updated}</span>`:""}
                 </footer>
             `;
             const focused=container.contains(document.activeElement)?document.activeElement?.dataset.returnKey:null;
@@ -493,17 +531,16 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         }
 
-        document.querySelectorAll("#seg button").forEach((btn) => {
-            btn.addEventListener("click", () => {
-                const changed = g !== +btn.dataset.g;
-                g = +btn.dataset.g;
-                if (changed) { resetContext(); slideCards('group'); feedback('group', btn); }
-                try {
-                    storage.setItem("pi-group", String(g));
-                } catch (_) {}
-                render();
-            });
-        });
+        function selectGroup(id,trigger){
+            if(!groupIds.includes(id)||g===+id)return;
+            g=+id;
+            resetContext();slideCards('group');feedback('group',trigger);
+            try{storage.setItem(groupKey,id);}catch{}
+            if(hasPackage)applyPeriod();
+            render();
+        }
+        for(const btn of groups.querySelectorAll('button'))btn.onclick=()=>selectGroup(btn.dataset.g,btn);
+        if(groupSelect)groupSelect.onchange=()=>selectGroup(groupSelect.value,groupSelect);
 
         document.querySelectorAll("#filters button").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -573,6 +610,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         },true);
 
         function advanceDay(step){
+            if(!hasSchedule)return false;
             if(inWinter)return winterView.advance(step);
             day=(day-1+step+6)%6+1;
             slideCards("day",step<0?"prev":"next");
@@ -581,7 +619,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             return true;
         }
         initDaySwipe(document.getElementById('list'),
-            ()=>navigation.route==='schedule'&&!personalPanelOpen()&&!(inWinter&&winterView.whole),advanceDay);
+            ()=>hasSchedule&&navigation.route==='schedule'&&!personalPanelOpen()&&!(inWinter&&winterView.whole),advanceDay);
 
         // Keep the bottom shortcut, and make both day and full-period export
         // reachable without scrolling through the timetable.
@@ -602,7 +640,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             if(inWinter)winterView.sync(now);
             if(now.toDateString()===stampDay)return;
             stampDay=now.toDateString();
-            day=now.getDay()||1;
+            day=getTodayIndex()||1;
         }
 
         /* ===== Механика v5: двойной тап, «на сегодня», автопрокрутка, клавиши ===== */
@@ -619,6 +657,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
         }
 
         function goToday() {
+            if(previewMonday){
+                previewMonday='';document.getElementById('term-week').value='';
+                day=getTodayIndex()||1;render();return;
+            }
             const t = getTodayIndex();
             if ((t || 1) === day) {
                 focusCurrent();
@@ -662,15 +704,23 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
 
         const periodButtons=[...document.querySelectorAll('#period button')];
-        for(const b of periodButtons)b.prepend(icon(b.dataset.period==='winter'?'winter':'calendar'));
+        const sessionButton=periodButtons.find(b=>b.dataset.period==='winter');
+        if(hasPackage)sessionButton.textContent=winter.title.length<=17?winter.title:'Сессия';
+        for(const b of periodButtons)b.prepend(icon(b===sessionButton?hasPackage?'exam':'winter':'calendar'));
         function periodTitle(){
-            if(navigation.route==='schedule')document.getElementById('app-title').textContent=inWinter?'Зимняя сессия':'Расписание';
+            if(navigation.route==='schedule')document.getElementById('app-title').textContent=inWinter?(hasPackage?sessionButton.textContent:'Зимняя сессия'):'Расписание';
         }
         function applyPeriod(){
+            sessionButton.disabled=!winter.forGroup(g);
+            if(sessionButton.disabled)inWinter=false;
+            else if(hasPackage)inWinter=storage.getItem(periodKey)===winter.id;
             document.documentElement.dataset.period=inWinter?'winter':'regular';
             for(const b of periodButtons)b.setAttribute('aria-pressed',String((b.dataset.period==='winter')===inWinter));
             document.getElementById('winter-controls').hidden=!inWinter;
-            document.getElementById('period-note').textContent=inWinter?
+            document.getElementById('period-note').textContent=hasPackage?
+                (inWinter?winterView.range+' · время Бишкека':
+                    activeSemester.number+' семестр · '+(sessionButton.disabled?'графика сессии пока нет':activeSemester.year)):
+                inWinter?
                 '11–23 января 2027 · время Бишкека':
                 `${activeSemester.half} полугодие ${activeSemester.year} · 2 смена`;
             document.getElementById('smart-panel').classList.remove('is-compact');
@@ -724,10 +774,13 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(navigation.route==='schedule')panel.paint(ctx);
   if(event&&!personalPanelOpen()&&!focusActive())feedback(event,panel.target(ctx));
  }
- document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{smart()}));
+ groups.addEventListener(groupSelect?'change':'click',()=>smart());
  const bc={preview:$('bc-preview'),file:$('bc-file'),counts:$('bc-counts'),warning:$('bc-warning'),settings:$('bc-settings'),error:$('bc-error'),result:$('bc-result'),restore:$('bc-restore'),cancel:$('bc-cancel'),input:$('premium-file'),choose:$('premium-import'),export:$('premium-export')};
  const showBackupSize=initPreferenceSummaries();
  let pendingBackup=null,backupBusy=false;
+ const targets=backupTerms(personal,()=>({notes:lessonNotes,attendance:attendedLessons}),()=>{
+  clearBackup();bc.error.textContent='';bc.result.textContent='';paintBackup();
+ });
  function paintBackup(){
   if(personal.status==='loading'||navigation.route!=='settings'||document.hidden)return;
   const summary=personal.summary();
@@ -744,34 +797,42 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(navigator.storage?.persisted)navigator.storage.persisted().then(value=>{
     $('bc-persistent').textContent=value?'Постоянное хранение разрешено':'Браузер может освободить место';
   }).catch(()=>{});
-  const stamp=read('pi-backup-request');
+  const stamp=read(targets.requestKey());
   $('bc-last').textContent=stamp&&Number.isFinite(Date.parse(stamp))?'Последний запрос экспорта: '+new Date(stamp).toLocaleString('ru-RU'):'Экспорт ещё не запрашивался на этом устройстве.';
  }
- function setBackupBusy(value){backupBusy=value;for(const button of [bc.export,bc.choose,bc.restore,bc.cancel,bc.settings])button.disabled=value;}
+ function setBackupBusy(value){backupBusy=value;for(const button of [bc.export,bc.choose,bc.restore,bc.cancel,bc.settings,targets.select])button.disabled=value;}
  function clearBackup(){pendingBackup=null;bc.preview.hidden=true;bc.settings.checked=false;bc.input.value='';}
  function backupError(error){bc.error.textContent=error?.message||'Не удалось обработать резервную копию';}
  personal.subscribe(paintBackup);personalReady.then(paintBackup);
  bc.export.addEventListener('click',async ()=>{
   if(backupBusy)return;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
-  try{await personalReady;await personal.refresh();
-   if(personal.status==='recovery'&&!confirm('Хранилище требует восстановления. Экспорт содержит только доступные записи. Продолжить?'))return;
-   const date=new Date(),snapshot=await personal.snapshot(),data={version:backupVersion(snapshot),semester:activeSemester.id,createdAt:date.toISOString(),settings:{period:periodValue(),fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:snapshot};
+  try{
+   const target=await targets.target();
+   await target.store.refresh();
+   if(target.store.status==='recovery'&&!confirm('Хранилище требует восстановления. Экспорт содержит только доступные записи. Продолжить?'))return;
+   const date=new Date(),snapshot=await target.store.snapshot();
+   const settings=target.active?{period:periodValue(),fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked}:{};
+   const data={version:backupVersion(snapshot),semester:target.semester,createdAt:date.toISOString(),settings,
+       notes:target.notes,attendance:target.attendance,personal:snapshot};
    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});if(blob.size>MAX_BACKUP_BYTES)throw Error('Копия превышает допустимый размер импорта');
-   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=backupFilename(date);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-   write('pi-backup-request',date.toISOString());paintBackup();bc.result.textContent='Запрошено скачивание ('+formatBackupBytes(blob.size)+'). Проверьте файл в загрузках и храните его отдельно.';
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=backupFilename(date,targets.select.isConnected?target.semester:'');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   write(targets.requestKey(),date.toISOString());paintBackup();bc.result.textContent='Запрошено скачивание ('+formatBackupBytes(blob.size)+'). Проверьте файл в загрузках и храните его отдельно.';
   }catch(error){backupError(error);}finally{setBackupBusy(false);}
  });
  bc.choose.addEventListener('click',()=>{if(!backupBusy){bc.input.value='';bc.input.click();}});
  bc.cancel.addEventListener('click',()=>{clearBackup();bc.error.textContent='';bc.choose.focus();});
  bc.input.addEventListener('change',async ()=>{
   const f=bc.input.files[0];if(!f||backupBusy)return;clearBackup();setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
-  try{if(f.size>MAX_BACKUP_BYTES)throw Error('Файл резервной копии слишком большой');await personalReady;await personal.refresh();
-   if(personal.status==='recovery')throw Error('Хранилище требует восстановления. Исходные данные не перезаписаны; сначала экспортируйте доступные записи.');
-   const v=parseBackup(await f.text(),{semester:activeSemester.id,validatePersonal:personal.validateBackup});
-   v.plan=await personal.previewRestore(v.personal,v.notes,v.fileManifest,v.relationManifest);
+  try{if(f.size>MAX_BACKUP_BYTES)throw Error('Файл резервной копии слишком большой');
+   const text=await f.text();
+   const target=await targets.target();
+   if(target.store.status==='recovery')throw Error('Хранилище требует восстановления. Исходные данные не перезаписаны; сначала экспортируйте доступные записи.');
+   const v=parseBackup(text,{semester:target.semester,validatePersonal:target.store.validateBackup});
+   if(!target.active||!Object.keys(v.settings??{}).length)v.settings=null;
+   v.plan=await target.store.previewRestore(v.personal,v.notes,v.fileManifest,v.relationManifest);
    delete v.personal;
    const total=summarizePersonal(v.plan.merged),incoming=v.summary;
-   bc.file.textContent=f.name+' · '+formatBackupBytes(f.size)+' · v'+v.version+(v.createdAt?' · '+new Date(v.createdAt).toLocaleString('ru-RU'):'');
+   bc.file.textContent=(targets.select.isConnected?v.semester+' · ':'')+f.name+' · '+formatBackupBytes(f.size)+' · v'+v.version+(v.createdAt?' · '+new Date(v.createdAt).toLocaleString('ru-RU'):'');
    bc.counts.textContent=`В копии: ДЗ ${incoming.homework}, заметок ${incoming.notes}, материалов ${incoming.materials}, фото ${incoming.photos}, документов ${incoming.documents}. После объединения: ДЗ ${total.homework}, заметок ${total.notes}, материалов ${total.materials}.`;
    const {total:links,unavailable}=v.plan.links;
    if(links)bc.counts.textContent+=' Связей между записями — '+links+'.';
@@ -786,9 +847,17 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  });
  bc.restore.addEventListener('click',async ()=>{
   if(!pendingBackup||backupBusy)return;const v=pendingBackup,restoreSettings=bc.settings.checked;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
-  try{await personalReady;await personal.restoreBackup(v.plan);
+  try{
+   if(targets.id()!==v.semester)throw Error('Семестр изменился. Выберите копию заново.');
+   const target=await targets.target();
+   await target.store.restoreBackup(v.plan);
+   if(!target.active){
+    target.mergeLegacy(v);clearBackup();paintBackup();feedback('restore',bc.choose);
+    bc.result.textContent='Данные объединены · '+v.semester+'. Текущий семестр не изменён.';
+    bc.choose.focus({preventScroll:true});return;
+   }
    lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();
-   if(restoreSettings&&v.settings){const p=v.settings;if([winter.id,"regular"].includes(p.period)){inWinter=p.period===winter.id;write(periodKey,p.period);applyPeriod();}setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;audio.stopAudio();audio.updateAudioGain();}
+   if(restoreSettings&&v.settings){const p=v.settings;if(groupIds.includes(p.group)){g=Number(p.group);write(groupKey,p.group);}if([winter.id,"regular"].includes(p.period)){inWinter=p.period===winter.id;write(periodKey,p.period);}applyPeriod();setQuality(p.fxQuality);restoreAccents(p.accents);if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;audio.stopAudio();audio.updateAudioGain();}
    render();resetContext();smart();feedback('restore',bc.choose);document.dispatchEvent(new Event('student-settings-restored'));clearBackup();paintBackup();
    bc.result.textContent=storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные объединены.':'Данные объединены, но часть изменений может быть доступна только в текущем сеансе. Сделайте экспорт.';
    bc.choose.focus({preventScroll:true});
@@ -831,4 +900,4 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 })();
 
 
-initDirectory({store:personal,workspace,group:()=>g,session});
+initDirectory({store:personal,workspace,group:()=>g,session,dateOfDay});

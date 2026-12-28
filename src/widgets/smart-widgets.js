@@ -33,7 +33,9 @@ export function createSmartWidgets({host,settingsHost,storage,store,ready=store.
         const window=context?.window,exam=context?.nextExam;
         if(context?.session){
             put(gapValue,exam?sessionLabel(exam):'Новых дат нет');
-            put(gapDetail,exam?exam.name+' · ауд. '+exam.room+' · Бишкек':'В графике нет следующих экзаменов');
+            put(gapDetail,exam?exam.name+' · ауд. '+(exam.room||'уточнить')+' · Бишкек':'В графике нет следующих экзаменов');
+        }else if(context?.unpublished){
+            put(gapValue,'Нет графика');put(gapDetail,'Окна появятся вместе с расписанием');
         }else{
             put(gapValue,!context?'—':window?`${window.minutes} мин`:'Нет окон');
             put(gapDetail,!context?'Загрузка расписания…':window?`${window.active?'Сейчас · до '+clock(window.end):clock(window.start)+'–'+clock(window.end)}`:'Между оставшимися занятиями сегодня');

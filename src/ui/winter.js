@@ -11,12 +11,21 @@ const node=(tag,cls,text)=>{
 const button=(cls,fn)=>{
     const b=node('button',cls);b.type='button';b.onclick=fn;return b;
 };
+const dateLabel=iso=>new Date(iso+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const dateRange=dates=>{
+    if(!dates.length)return '';
+    const first=dates[0],last=dates.at(-1);
+    const from=first.slice(0,7)===last.slice(0,7)?Number(first.slice(-2)):dateLabel(first);
+    return (first===last?'':from+'–')+dateLabel(last)+' '+last.slice(0,4);
+};
 const weekday=date=>new Date(date+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short'});
 
 // Date navigation is independent of the live Chronos clock. There are no
 // weekly repetitions and the day without published events stays reachable.
 export function createWinterView({winter,session,context,render,sound}){
     const dates=winter.dates,rail=el('winter-dates'),toggle=el('winter-whole'),heading=el('winter-date');
+    const range=dateRange(dates);
+    rail.setAttribute('aria-label',range||'Дни сессии');
     let date,whole=false,stamp='',signature='',centred='';
     const clamp=iso=>iso<dates[0]?dates[0]:iso>dates.at(-1)?dates.at(-1):iso;
     const toToday=()=>select(clamp(sessionDate()));
@@ -66,10 +75,7 @@ export function createWinterView({winter,session,context,render,sound}){
         const b=button('',()=>select(iso));
         b.dataset.date=iso;
         b.append(node('span','',weekday(iso)),node('strong','',iso.slice(-2)));
-        const marks=node('span','ws-marks'),events=winter.forGroup(1).on(iso);
-        for(const event of events)marks.append(node('i',event.kind));
-        b.append(marks);
-        b.setAttribute('aria-label',Number(iso.slice(-2))+' января · '+(events.map(e=>sessionKinds[e.kind]).join(', ')||'нет событий'));
+        b.append(node('span','ws-marks'));
         rail.append(b);
     }
     function showDate(){
@@ -97,7 +103,7 @@ export function createWinterView({winter,session,context,render,sound}){
         const name=node('strong','ws-name',event.name);
         name.append(icon('next'));
         const meta=node('span','ws-meta');
-        if(event.kind==='exam')meta.append(node('span','','Экзаменатор · '+event.examiner));
+        if(event.kind==='exam'&&event.examiner)meta.append(node('span','','Экзаменатор · '+event.examiner));
         for(const cls of ['aw-due-badge','aw-badge']){
             const badge=node('small',cls);badge.hidden=true;meta.append(badge);
         }
@@ -109,21 +115,25 @@ export function createWinterView({winter,session,context,render,sound}){
         card.dataset.state=live.starting===event?'start':live.next===event?'next':event.at<=(live.previous?.at??0)?'past':'';
         const pair=session().pair(event.subject);
         const other=event.kind==='exam'?pair.consultation:pair.exam;
-        const jump=button('ws-jump',()=>select(other.date,true));
-        jump.append(icon(other.kind),node('span','',sessionKinds[other.kind]),node('strong','',sessionLabel(other)),icon('next'));
         const open=openEvent(event);
         if(card.dataset.state==='past')open.querySelector('.ws-meta').prepend(node('span','','Время начала прошло'));
-        card.append(open,jump);
+        card.append(open);
+        if(other){
+            const jump=button('ws-jump',()=>select(other.date,true));
+            jump.append(icon(other.kind),node('span','',sessionKinds[other.kind]),node('strong','',sessionLabel(other)),icon('next'));
+            card.append(jump);
+        }
         return card;
     }
     function pairCard({exam,consultation}){
         const card=node('article','ws-card ws-pair');
         const title=button('ws-name');
-        title.dataset.workspaceSubject=exam.subject;
-        title.dataset.returnKey='pair:'+exam.subject;
-        title.append(exam.name,icon('next'));
+        const main=exam??consultation;
+        title.dataset.workspaceSubject=main.subject;
+        title.dataset.returnKey='pair:'+main.subject;
+        title.append(main.name,icon('next'));
         card.append(title);
-        for(const event of [consultation,exam]){
+        for(const event of [consultation,exam].filter(Boolean)){
             const b=button('ws-point '+event.kind,()=>select(event.date,true));
             b.dataset.date=event.date;
             b.append(node('span','',sessionKinds[event.kind]),node('strong','',sessionLabel(event)));
@@ -142,11 +152,17 @@ export function createWinterView({winter,session,context,render,sound}){
         rail.hidden=whole;
         guide.hidden=whole;
         for(const b of rail.children){
+            if(b.dataset.group!==String(live.group)){
+                const events=period.on(b.dataset.date);
+                b.querySelector('.ws-marks').replaceChildren(...events.map(e=>node('i',e.kind)));
+                b.setAttribute('aria-label',dateLabel(b.dataset.date)+' · '+(events.map(e=>sessionKinds[e.kind]).join(', ')||'нет событий'));
+                b.dataset.group=String(live.group);
+            }
             b.setAttribute('aria-pressed',String(b.dataset.date===date));
             if(b.dataset.date===live.date)b.setAttribute('aria-current','date');
             else b.removeAttribute('aria-current');
         }
-        heading.textContent=whole?'11–23 января 2027':Number(date.slice(-2))+' января · '+(same?'сегодня':weekday(date));
+        heading.textContent=whole?range:dateLabel(date)+' · '+(same?'сегодня':weekday(date));
         heading.title='Вернуться к текущей или ближайшей дате графика';
         if(!whole&&date!==clamp(stamp))heading.append(icon('today'));
         heading.setAttribute('aria-label',heading.textContent+' · '+heading.title);
@@ -159,7 +175,7 @@ export function createWinterView({winter,session,context,render,sound}){
             const {events}=context.view(date,now);
             for(const event of events)fragment.append(dayCard(event,live));
             if(!events.length){
-                const empty=node('div','ws-empty','На эту дату в графике ПИ событий нет.');
+                const empty=node('div','ws-empty','На эту дату в графике событий нет.');
                 const next=period.events.find(e=>e.date>date);
                 if(next){
                     const b=button('ws-jump',()=>select(next.date));
@@ -176,5 +192,5 @@ export function createWinterView({winter,session,context,render,sound}){
         if(focused)[...list.querySelectorAll('[data-return-key]')].find(el=>el.dataset.returnKey===focused)?.focus({preventScroll:true});
         showDate();
     }
-    return {sync,paint,advance,toToday,get date(){return date;},get whole(){return whole;}};
+    return {sync,paint,advance,toToday,range,get date(){return date;},get whole(){return whole;}};
 }

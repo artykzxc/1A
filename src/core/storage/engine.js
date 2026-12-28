@@ -15,12 +15,12 @@ const currentMeta=async(s,term)=>{
 
 /** @typedef {{id:string,revision:number,baseTime?:string}} SaveOperation */
 /** One database connection per app. The synchronous UI cache never contains file bytes. */
-export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
+export function createBrowserPersonalStore({semester,subjects,legacyNotes={}},sharedDB=null){
     const codec=personalCodec(semester,subjects),data=table(),listeners=new Set();
     const signal='1a:storage:'+semester;
     let channel;
     try{
-        if(typeof BroadcastChannel==='function')channel=new BroadcastChannel(signal);
+        if(!sharedDB&&typeof BroadcastChannel==='function')channel=new BroadcastChannel(signal);
     }catch{/* Some embedded browsers expose the constructor but restrict it. */}
     let db,meta,status='loading',problem='',ready;
     function emit(draftsChanged=false){
@@ -43,7 +43,7 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
             block(error);throw error;
         }
     }
-    window.addEventListener('storage',event=>{
+    if(!sharedDB)window.addEventListener('storage',event=>{
         if(event.key===signal){refresh().catch(block);return;}
         if(status==='indexeddb'&&(!event.key||event.key==='1a:personal:'+semester)){
             try{checkWriter();}catch{}
@@ -67,7 +67,7 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         if(rows.length||changed)emit(draftsChanged);
     }
     ready=(async()=>{
-        db=await openDatabase('1a-personal',schema,()=>block(Error('База обновлена. Перезагрузите приложение.')),3);
+        db=sharedDB??await openDatabase('1a-personal',schema,()=>block(Error('База обновлена. Перезагрузите приложение.')),3);
         await migrate(db,{semester,codec,legacyNotes});
         await sync();
         status='indexeddb';emit();
@@ -77,8 +77,8 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         if(status==='indexeddb')await sync();
     }
     if(channel)channel.onmessage=()=>refresh().catch(block);
-    window.addEventListener('pageshow',e=>{if(e.persisted)refresh().catch(block);});
-    document.addEventListener('visibilitychange',()=>{
+    if(!sharedDB)window.addEventListener('pageshow',e=>{if(e.persisted)refresh().catch(block);});
+    if(!sharedDB)document.addEventListener('visibilitychange',()=>{
         if(!document.hidden&&status==='indexeddb')refresh().catch(block);
     });
 
@@ -273,11 +273,11 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
         }).length;
         const lost=changes.reduce((n,{type,item})=>n+(data[type].get(item.id)?.links??[]).filter(link=>
             !item.links?.some(x=>x.type===link.type&&x.id===link.id)).length,0);
-        return {merged,changes,pending,revision,removed,lost,links};
+        return {semester,merged,changes,pending,revision,removed,lost,links};
     }
     function restoreBackup(plan){
         return commit(async(s,next)=>{
-            if(plan.revision!==next.revision)throw Error('Данные изменились после проверки. Откройте файл ещё раз.');
+            if(plan.semester!==semester||plan.revision!==next.revision)throw Error('Данные изменились после проверки. Откройте файл ещё раз.');
             const changed=new Map();
             const rows=await insertRows(s,next,plan.changes,changed);
             await reconcile(s,next,changed,plan.pending);
@@ -304,6 +304,13 @@ export function createBrowserPersonalStore({semester,subjects,legacyNotes={}}){
     }
     return {
         ready,refresh,list,drafts,snapshot,previewRestore,restoreBackup,validateBackup:codec.validate,
+        // Only after an explicit request in Backup Center. Borrow the open
+        // connection without extra lifecycle hooks or a second broadcast
+        // channel. Let the temporary metadata view go after the operation.
+        forBackup(options){
+            if(!db||sharedDB)throw Error('Хранилище не готово');
+            return createBrowserPersonalStore(options,db);
+        },
         get status(){return status;},get problem(){return problem;},
         subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
         blob:ref=>loadBlob(db,semester,ref),

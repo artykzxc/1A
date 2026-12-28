@@ -10,7 +10,7 @@ export const tables={
     assessments:'id subject form credits source',
     teachers:'id name source',
     rooms:'id name source',
-    periods:'id type start end source',
+    periods:'id type start end name? source',
     lessons:'id groups subject kind teacher? room? period weekday? weeks? date? start end source',
     events:'id groups subject kind teacher? assistant? room? period date start source',
     continuations:'id fromSemester fromSubject toSubject source',

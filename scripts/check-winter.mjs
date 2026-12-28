@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {winter,winterSchedule} from '../src/data/winter-session.js';
+import {winterSchedule} from '../src/data/winter-session.js';
 import data from '../docs/1a-winter-session-2027.json' with {type:'json'};
 import {S,E} from '../src/data/semesters/semester-03.js';
 import {createAcademicContext} from '../src/core/academic-context.js';
@@ -11,6 +11,7 @@ import {backupVersion,parseBackup} from '../src/core/backup.js';
 import {relationManifest} from '../src/core/storage/relations.js';
 import {fileManifest} from '../src/core/storage/vault.js';
 
+const winter=winterSchedule(data);
 const date=(day,time='00:00:00')=>new Date('2027-01-'+day+'T'+time+'+06:00');
 assert.equal(sessionDate(date(17)),'2027-01-17');
 assert.equal(winter.dates.length,13);

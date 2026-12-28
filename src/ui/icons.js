@@ -1,10 +1,14 @@
+import {activeSemester} from '../data/semester.js';
 import {createElement, Network, Globe, ChartNoAxesCombined, ShieldCheck, Users, Binary, Cpu, CodeXml, Sparkles, Languages,
+    Brain,Leaf,ScrollText,BriefcaseBusiness,Blocks,Terminal,Landmark,Hash,
     Maximize2, Minimize2, MapPin, X, Minus, RotateCw, Download, FileText, Volume1, Volume2, VolumeX, Palette, SlidersHorizontal,
     Link2, Unlink, Pin, ChevronLeft, Plus, NotebookPen, Camera, Paperclip, Images, ChevronRight, BookOpen, CornerUpLeft,
     Share, Snowflake, CalendarDays, GraduationCap, MessagesSquare, Info, Layers, DatabaseBackup, Clock3, Circle, CircleCheck, ListChecks, Search,
     Bell, MousePointerClick, Square, Sunrise, Sunset, Moon, ArrowLeftRight, CalendarOff, Play, CircleAlert, Save} from 'lucide';
 
 const shapes = {
+    book:BookOpen,brain:Brain,leaf:Leaf,scroll:ScrollText,graduation:GraduationCap,case:BriefcaseBusiness,
+    blocks:Blocks,terminal:Terminal,landmark:Landmark,hash:Hash,
     play:Play,error:CircleAlert,save:Save,
     share:Share, winter:Snowflake, calendar:CalendarDays, exam:GraduationCap, consultation:MessagesSquare, info:Info,
     network:Network, globe:Globe, chart:ChartNoAxesCombined, shield:ShieldCheck, people:Users,
@@ -18,7 +22,15 @@ const shapes = {
 };
 
 const glyphs={A:'network',G:'globe',ST:'chart',IB:'shield',SO:'people',TI:'binary',AV:'chip',AY:'code',DG:'spark',IY:'languages'};
-export const courseIcon=code=>icon(glyphs[code]??'materials');
+export function courseIcon(code,container){
+    const entry=activeSemester.curriculum?.[code];
+    if(container){
+        container.dataset.course=code;
+        if(entry)container.dataset.tone=entry.tone;
+        else delete container.dataset.tone;
+    }
+    return icon(entry?.icon??glyphs[code]??'materials');
+}
 
 export function icon(name) {
     const svg = createElement(shapes[name]);
