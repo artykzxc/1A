@@ -28,8 +28,11 @@ export function createWinterView({winter,session,context,render,sound}){
     sync();
     function select(iso,fromList=false){
         if(!iso)return;
-        slideCards('day',iso<date?'prev':'next');
-        date=iso;whole=false;centred='';sound('day',new Date(date+'T12:00:00').getDay()||1);
+        if(iso!==date||whole){
+            slideCards('day',iso<date?'prev':'next');
+            sound('day');
+        }
+        date=iso;whole=false;centred='';
         render();
         if(fromList){
             heading.focus({preventScroll:true});

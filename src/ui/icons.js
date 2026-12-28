@@ -2,9 +2,10 @@ import {createElement, Network, Globe, ChartNoAxesCombined, ShieldCheck, Users, 
     Maximize2, Minimize2, MapPin, X, Minus, RotateCw, Download, FileText, Volume1, Volume2, VolumeX, Palette, SlidersHorizontal,
     Link2, Unlink, Pin, ChevronLeft, Plus, NotebookPen, Camera, Paperclip, Images, ChevronRight, BookOpen, CornerUpLeft,
     Share, Snowflake, CalendarDays, GraduationCap, MessagesSquare, Info, Layers, DatabaseBackup, Clock3, Circle, CircleCheck, ListChecks, Search,
-    Bell, MousePointerClick, Square, Sunrise, Sunset, Moon, ArrowLeftRight, CalendarOff} from 'lucide';
+    Bell, MousePointerClick, Square, Sunrise, Sunset, Moon, ArrowLeftRight, CalendarOff, Play, CircleAlert, Save} from 'lucide';
 
 const shapes = {
+    play:Play,error:CircleAlert,save:Save,
     share:Share, winter:Snowflake, calendar:CalendarDays, exam:GraduationCap, consultation:MessagesSquare, info:Info,
     network:Network, globe:Globe, chart:ChartNoAxesCombined, shield:ShieldCheck, people:Users,
     binary:Binary, chip:Cpu, code:CodeXml, spark:Sparkles, languages:Languages,

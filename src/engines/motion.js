@@ -179,6 +179,8 @@ export function recordMotion(event,target){
     if(!profile||!target||target.hidden)return;
     if(event==='attach'){
         play(target,'attach',[{scale:'.94'},{scale:'1.04',offset:.6},{scale:'1'}],profile.step);
+    }else if(event==='error'){
+        play(target,event,arrival(0,0,.6),profile.micro);
     }else if(event==='save'||event==='done'||event==='undo'){
         const x=event==='undo'?-profile.distance:0;
         play(target,event,arrival(x,x?0:profile.distance,.72),profile.step);

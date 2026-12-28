@@ -114,7 +114,11 @@ test.describe('Academic Flow',()=>{
             await targets('.st-links button,.st-about,.aw-directory-link');
             await page.tap('[data-route=settings]');
             await page.tap('[data-icon=soft]');
-            await targets('.utility-details>summary,[data-sound-preview],#studio-stop');
+            await targets('.utility-details>summary,#sound-studio button:not([hidden]),#sound-studio select,#premium-volume');
+            for(const category of ['interface','study']){
+                await page.tap('#sound-studio [data-category='+category+']');
+                await targets('[data-sound-preview]');
+            }
         });
     }
     const editor='#academic-workspace';

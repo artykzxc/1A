@@ -83,7 +83,7 @@ export function initAccentStudio(){
   const option=document.createElement("option");option.value=key;option.textContent=labels[key];select.append(option);
   const button=document.createElement("button");button.type="button";button.className="accent-choice";button.dataset.accent=key;
   const swatch=document.createElement("span");swatch.className="accent-swatch";swatch.setAttribute("aria-hidden","true");button.append(swatch,document.createTextNode(labels[key]));grid.append(button);
-  button.addEventListener("click",()=>{select.value=key;select.dispatchEvent(new Event("change"));});
+  button.addEventListener("click",()=>{if(select.value===key)return;select.value=key;select.dispatchEvent(new Event("change"));});
  }
  const preview=document.createElement("div");preview.className="accent-live-preview";preview.setAttribute("aria-label","Предпросмотр цветов интерфейса");
  const previewTitle=document.createElement("strong");previewTitle.textContent="Предпросмотр";preview.append(previewTitle);
@@ -92,7 +92,7 @@ export function initAccentStudio(){
  const semantic=document.createElement("div");semantic.className="accent-semantic-preview";
  for(const [kind,label] of [["lecture","Лекция"],["seminar","Семинар"],["session","Занятие"]]){const chip=document.createElement("span");chip.dataset.previewKind=kind;chip.textContent=label;semantic.append(chip);}
  preview.append(semantic);
- const reset=document.createElement("button");reset.type="button";reset.className="accent-reset";reset.textContent="Восстановить стандартный цвет";reset.addEventListener("click",()=>{select.value="default";select.dispatchEvent(new Event("change"));});panel.append(preview,select,grid,reset);themeSelect.closest("label").after(panel);
+ const reset=document.createElement("button");reset.type="button";reset.className="accent-reset";reset.textContent="Восстановить стандартный цвет";reset.addEventListener("click",()=>{if(select.value==="default")return;select.value="default";select.dispatchEvent(new Event("change"));});panel.append(preview,select,grid,reset);themeSelect.closest("label").after(panel);
  select.addEventListener("change",()=>{const theme=normalizeTheme(document.documentElement.dataset.theme);storage.setItem("pi-accent-"+theme,select.value);applyAccent(theme);});
  applyAccent(normalizeTheme(document.documentElement.dataset.theme));
 }

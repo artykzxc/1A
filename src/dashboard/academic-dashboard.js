@@ -103,7 +103,7 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
             const direction=position(key)-position(status);
             status=key;if(key==='today')date.value='';
             expanded=null;render();
-            if(direction)moveContent(list,direction);
+            if(direction){moveContent(list,direction);sound('filter');}
         });
         b.dataset.status=key;
         $(key==='overdue'||key==='all'?'.ad-more-filters':'.ad-filters').append(b);
@@ -306,9 +306,9 @@ export function createAcademicDashboard({store,ready=store.ready,subjects,openSu
         try{
             const result=await store.saveHomework(item.subject,{done:!item.done},item.id,item.updatedAt);
             message=receipt.confirmed(result,reversing?null:revision=>void complete(revision,true));
-            sound(result.done?'done':'undo',message);
+            sound(store.status==='memory'?'error':result.done?'done':'undo',message);
         }catch(error){
-            receipt.failed(error,reversing);
+            sound('error',receipt.failed(error,reversing));
         }finally{
             pending=false;
             refresh();

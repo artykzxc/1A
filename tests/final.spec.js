@@ -120,6 +120,7 @@ for(const [theme,label] of [['almighty','eclipse'],['requiem','requiem'],['trans
         expect(new Set(previews).size).toBe(3);
         await page.tap('[data-icon=theme]');
         await page.tap('[data-icon=soft]');
+        await page.tap('#sound-studio [data-category=study]');
         await page.locator('#sound-studio').evaluate(node=>node.scrollIntoView({block:'center'}));
         // A generic settings button rule must not override the event colors.
         for(const [event,kind] of [['lesson-start','lecture'],['lesson-end','seminar'],['day-end','session']]){

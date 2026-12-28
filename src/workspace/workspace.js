@@ -128,6 +128,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         notice.dataset.state=message?state:'idle';
         notice.textContent=message;
     }
+    function warn(message){tell(message);sound('error',notice);}
     const writable=()=>loaded && store.status!=='recovery' && !pending;
     const dirty=()=>session&&session.status!=='idle';
     $('.aw-photo-add').prepend(icon('photo'));
@@ -208,6 +209,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             photoMessage.textContent=[added.length?`Добавлено фото: ${added.length}.`:'',...errors].filter(Boolean).join(' ');
         }finally{pending=false;paintDraftPhotos();render();autosave();}
         if(added.length)sound('attach',$('.aw-photo-add'));
+        else if(errors.length)sound('error',photoMessage);
     });
     const docInput=$('.aw-doc-input'),docMessage=$('.aw-doc-message');docInput.accept=DOCUMENT_ACCEPT;
     function documentList(files,editable=false){
@@ -255,6 +257,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             docMessage.textContent=[added.length?`Добавлено документов: ${added.length}.`:'',...errors].filter(Boolean).join(' ');
         }finally{pending=false;paintDraftDocuments();render();autosave();}
         if(added.length)sound('attach',$('.aw-doc-add'));
+        else if(errors.length)sound('error',docMessage);
     });
     function paintDeadlineChoices(item){
         const options=$('.aw-deadline-options');options.replaceChildren();deadlineChoices=new Map();
@@ -290,7 +293,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
                 }
             }
         };
-        options.onchange=autosave;
+        options.onchange=()=>{autosave();sound('touch');};
         const addOption=(key,target,date,title,detail,kind)=>{
             deadlineChoices.set(key,{dueDate:date,dueLesson:target});
             const label=el('label','aw-deadline-option');if(kind)label.dataset.kind=kind;
@@ -472,7 +475,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             paintDeadlineChoices(due.value==='date'?deadlineChoices.get('date'):null);
         }
         sourceLesson=ref;
-        paintTypes();autosave();
+        paintTypes();autosave();sound('touch');
     }
     subjectSelect.addEventListener('change',()=>{
         const ref=choices.find(c=>c.ref.subject===subjectSelect.value&&!isSessionEvent(c.ref))?.ref;
@@ -481,7 +484,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
     for(const control of kindButtons)control.addEventListener('click',()=>{
         if(pending||editing.id||tab===control.dataset.capture)return;
         tab=control.dataset.capture;
-        paintTypes();tell('');autosave();
+        paintTypes();tell('');autosave();sound('touch');
         (tab==='materials'?materialTitle:body).focus({preventScroll:true});
     });
     function begin(item=null,options={}){
@@ -585,7 +588,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             const result=await operation();
             if(result&&!result.deleted)saved=result.id;
             after?.(result);
-            if(store.status==='memory')tell('Изменено только в текущем сеансе. Сделайте экспорт.');
+            if(store.status==='memory')warn('Изменено только в текущем сеансе. Сделайте экспорт.');
             else if(statusChange){
                 tell('');
                 const message=receipt.confirmed(result,reversing?null:revision=>void toggleTask(revision,true));
@@ -595,8 +598,8 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
             }
         }catch(error){
             if(statusChange){
-                tell('');receipt.failed(error,reversing);
-            }else tell('Не удалось сохранить. '+(error?.message??''));
+                tell('');sound('error',receipt.failed(error,reversing));
+            }else warn('Не удалось сохранить. '+(error?.message??''));
         }finally{
             pending=false;render();
             if(dialog.open&&(!saved||!form.hidden||!reveal(saved))){
@@ -605,11 +608,11 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         }
     }
     form.addEventListener('submit',event=>{
-        event.preventDefault();if(!editing||(!body.value.trim()&&!draftPhotos.length&&!draftDocuments.length&&!(tab==='materials'&&materialUrl.value.trim()))){tell(tab==='materials'?'Добавьте описание, ссылку, фото или документ':'Введите текст или прикрепите файл');body.focus();return;}
+        event.preventDefault();if(!editing||(!body.value.trim()&&!draftPhotos.length&&!draftDocuments.length&&!(tab==='materials'&&materialUrl.value.trim()))){warn(tab==='materials'?'Добавьте описание, ссылку, фото или документ':'Введите текст или прикрепите файл');body.focus();return;}
         const value=body.value.trim(),id=editing.id;
-        if(tab==='materials'&&!materialTitle.value.trim()){tell('Введите название материала');writing.collapse();materialTitle.focus();return;}
+        if(tab==='materials'&&!materialTitle.value.trim()){warn('Введите название материала');writing.collapse();materialTitle.focus();return;}
         const target=deadlineChoices.get(due.value);
-        if(tab==='homework'&&!target){tell('Выберите занятие или «Без срока»');return;}
+        if(tab==='homework'&&!target){warn('Выберите занятие или «Без срока»');return;}
         // Keep an exact saved or restored deadline even after cancellations, midnight or a group change.
         const shared={links:draftLinks,photos:draftPhotos,documents:draftDocuments,sourceLesson};
         const fields=tab==='homework'?{title:value,...target}:tab==='materials'?
@@ -630,6 +633,7 @@ export function createWorkspace({store, previousLesson, getPair, ready=store.rea
         tab=value;tell('');render();
         scroll.scrollTop=offsets.get(viewKey())??0;
         moveContent(content,direction);
+        sound('filter');
     }
     dialog.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
     function render(){

@@ -1,8 +1,8 @@
-// Short, deterministic earcons. No timers, random pitch or background music.
+// Short, deterministic synth fallbacks. Recordings remain in the Classic bank.
 const PROFILES = Object.freeze({
-    almighty: Object.freeze({name:'Eclipse · Electric Pulse', type:'triangle', pitch:0.9, gain:0.19, attack:0.008, length:1}),
-    requiem: Object.freeze({name:'Requiem · Crystal Air', type:'sine', pitch:1.15, gain:0.21, attack:0.006, length:0.9}),
-    transcendence: Object.freeze({name:'Transcendence · Velvet Resonance', type:'sine', pitch:0.78, gain:0.22, attack:0.014, length:1.15})
+    almighty: Object.freeze({name:'Eclipse', character:'Кристалл · точная атака', type:'triangle', pitch:0.9, gain:0.19, attack:0.008, length:1}),
+    requiem: Object.freeze({name:'Requiem', character:'Дерево · тёплый отклик', type:'sine', pitch:1.15, gain:0.21, attack:0.006, length:0.9}),
+    transcendence: Object.freeze({name:'Transcendence', character:'Пространство · мягкое эхо', type:'sine', pitch:0.78, gain:0.22, attack:0.014, length:1.15})
 });
 // Each note: frequency, offset, duration, relative volume; optional end frequency.
 const RECIPES = {

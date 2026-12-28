@@ -23,12 +23,6 @@ export function initPreferenceSummaries(){
         if(summary.dataset.icon==='theme')themeCover(summary);
         else summary.prepend(icon(summary.dataset.icon));
     }
-    const previews={route:'route',theme:'theme',accent:'spark',save:'done',notification:'notification',
-        touch:'touch','lesson-start':'sunrise','lesson-end':'sunset','day-end':'moon'};
-    for(const button of el('sound-studio').querySelectorAll('[data-sound-preview]')){
-        button.prepend(icon(previews[button.dataset.soundPreview]));
-    }
-    el('studio-stop').prepend(icon('stop'));
     const selected=id=>el(id).selectedOptions[0]?.text??'';
     function paint(){
         sections.theme.textContent=selected('premium-theme')+' · '+selected('accent-select');

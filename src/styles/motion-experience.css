@@ -31,7 +31,7 @@ html[data-theme] #list .card:is(:hover,:active) {transform:none}
         }
         :is(.cw-check,.aw-check,.utility-details>summary):active .flow-icon {scale:.88}
         #smart-progress {transition:stroke-dashoffset var(--motion-sheet) var(--motion-ease)}
-        :is(.aw-tabs,.aw-types,.cw-switch,.ad-filters,#period,#seg,#days,#winter-dates,#filters) button,
+        :is(.aw-tabs,.aw-types,.cw-switch,.ad-filters,#period,#seg,#days,#winter-dates,#filters,#sound-studio) button,
         :is(#task-camera,#smart-capture,.aw-check,.cw-check,.st-links button,.reader-tools button,.aw-tools button,.aw-close,.cw-close,.ad-refine,.receipt-undo) {
             transition:scale var(--motion-micro) var(--motion-ease),background-color var(--motion-micro) ease,
                        border-color var(--motion-micro) ease,color var(--motion-micro) ease;

@@ -318,6 +318,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
                     btn.dataset.d = String(i);
                     btn.textContent = DS[i];
                     btn.addEventListener("click", () => {
+                        if(i!==day){
+                            slideCards("day",i<day?"prev":"next");
+                            recordFeedback('day');
+                        }
                         day = i;
                         render();
                     });
@@ -493,7 +497,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             btn.addEventListener("click", () => {
                 const changed = g !== +btn.dataset.g;
                 g = +btn.dataset.g;
-                if (changed) { resetContext(); feedback('group', btn); }
+                if (changed) { resetContext(); slideCards('group'); feedback('group', btn); }
                 try {
                     storage.setItem("pi-group", String(g));
                 } catch (_) {}
@@ -503,6 +507,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
 
         document.querySelectorAll("#filters button").forEach((btn) => {
             btn.addEventListener("click", () => {
+                if(kindFilter!==btn.dataset.k){slideCards('filter');recordFeedback('filter');}
                 kindFilter = btn.dataset.k;
                 render();
             });
@@ -517,6 +522,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             const nextIndex = (THEMES.indexOf(themeMode) + 1) % THEMES.length;
             const nextTheme = THEMES[nextIndex];
             applyTheme(nextTheme);
+            audio.stopPreview();sfx("theme");
             try { storage.setItem("pi-theme", nextTheme); } catch (_) {}
 
         });
@@ -525,7 +531,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
             if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
             const step=event.key==='ArrowLeft'?-1:1;
-            const group=event.target.closest?.('#days,#seg,#filters,#winter-dates,.aw-tabs,.ad-filters');
+            const group=event.target.closest?.('#days,#seg,#filters,#winter-dates,.aw-tabs,.ad-filters,.studio-categories');
             if(group&&event.target.matches('button')){
                 const buttons=[...group.querySelectorAll('button:enabled:not([hidden])')];
                 const next=buttons[buttons.indexOf(event.target)+step];
@@ -541,113 +547,36 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             advanceDay(step);
         });
 
-        const { SND_KEY, SND_MODES, sfx, buzz, stopAudio,
-            updateAudioGain, unlockAudio } = audio;
-        const winterView=createWinterView({winter,session,context,render,sound:sfx});
-
-        const soundBtn = document.getElementById("sound-btn");
-
-        const SND_NAMES = { on: "Звук включён", soft: "Звук тише", off: "Звук выключен" };
-
-        function paintSound() {
-            soundBtn.replaceChildren(icon(audio.soundMode));
-            soundBtn.setAttribute("aria-label", SND_NAMES[audio.soundMode]);
-            soundBtn.title = SND_NAMES[audio.soundMode];
-            document.getElementById("studio-mode").value = audio.soundMode;
-            soundBtn.setAttribute("aria-pressed", String(audio.soundMode !== "off"));
-        }
-        paintSound();
-
-        soundBtn.addEventListener("click", () => {
-            audio.soundMode = SND_MODES[(SND_MODES.indexOf(audio.soundMode) + 1) % SND_MODES.length];
-            try {
-                storage.setItem(SND_KEY, audio.soundMode);
-            } catch (_) {}
-            paintSound();
-            stopAudio(); updateAudioGain();
-            if (audio.soundMode === "on") sfx("on");
-            else if (audio.soundMode === "soft") sfx("soft");
-        });
-
-        /* Разблокировка звука при первом касании (правило браузеров) */
-        // Capture before route handlers; click follows touch activation on mobile browsers.
-        const unlockFromGesture = event => {
-            // Typing and moving a caret should not wake an idle audio graph.
-            if(event.type==='keydown'&&(event.isComposing||event.repeat||
-                !['Enter',' '].includes(event.key)||event.target.matches?.('textarea,input[type=text],input[type=search]')))return;
-            if (event.isTrusted) unlockAudio();
-        };
-        document.addEventListener("click", unlockFromGesture, { capture: true, passive: true });
-        document.addEventListener("keydown", unlockFromGesture, { capture: true, passive: true });
-
-        document.addEventListener("visibilitychange", () => {
-            if (document.hidden) { stopAudio(); try { navigator.vibrate?.(0); } catch (_) {} }
-            updateAudioGain();
-        });
-        const volumeInput = document.getElementById("premium-volume");
-        const volumeLabel = document.getElementById("premium-volume-label");
-        const hapticInput = document.getElementById("premium-haptics");
-        volumeInput.value = audio.audioVolume; volumeLabel.textContent = audio.audioVolume + "%";
-        hapticInput.checked = audio.hapticsEnabled;
-        volumeInput.addEventListener("input", () => {
-            audio.audioVolume = Number(volumeInput.value); volumeLabel.textContent = audio.audioVolume + "%";
-            if (!audio.audioVolume) stopAudio(); updateAudioGain();
-            try { storage.setItem("pi-audio-volume", String(audio.audioVolume)); } catch (_) {}
-        });
-        volumeInput.addEventListener("change", () => sfx("soft"));
-        hapticInput.addEventListener("change", () => {
-            audio.hapticsEnabled = hapticInput.checked;
-            try { storage.setItem("pi-haptics", audio.hapticsEnabled ? "1" : "0"); } catch (_) {}
-            if (audio.hapticsEnabled) buzz(10); else { try { navigator.vibrate?.(0); } catch (_) {} }
-        });
-        if (typeof navigator.vibrate !== "function") { hapticInput.disabled = true; document.getElementById("premium-haptic-note").textContent = "Вибрация недоступна в этом браузере"; }
-        const studio = document.getElementById("sound-studio");
-        initSoundStudio(audio, studio, () => { storage.setItem(SND_KEY, audio.soundMode); paintSound(); });
+        const {SND_KEY,SND_MODES,sfx} = audio;
+        const winterView=createWinterView({winter,session,context,render,sound:recordFeedback});
+        const studio=document.getElementById("sound-studio");
+        initSoundStudio(audio,studio,storage);
         const searchEl = document.getElementById("search-input");
-        const contextSound = document.getElementById("studio-context");
-        contextSound.checked = audio.contextualEnabled;
-        contextSound.addEventListener("change", () => {audio.contextualEnabled=contextSound.checked;storage.setItem("pi-context-audio",contextSound.checked?"1":"0");});
+
+        // Unlock on deliberate gestures, never on a scroll, text input or mute.
+        const unlockFromGesture = event => {
+            if (!event.isTrusted||!event.target.closest?.('button,summary,[role=button]')||
+                event.target.closest('#sound-btn,#sound-studio'))return;
+            if (event.type==='keydown'&&(event.isComposing||event.repeat||!['Enter',' '].includes(event.key)))return;
+            audio.unlockAudio();
+        };
+        document.addEventListener("click",unlockFromGesture,{capture:true,passive:true});
+        document.addEventListener("keydown",unlockFromGesture,{capture:true,passive:true});
         document.addEventListener("1a:screenchange", event => {if(event.detail.previous)sfx("route");});
-        document.addEventListener("change", event => {
-            if (event.target.id === "accent-select") sfx("accent");
-        });
-        // Accent Studio dispatches a non-bubbling change; use its actual buttons.
-        document.addEventListener("click", event => {
-            if (event.target.closest(".accent-choice, .accent-reset")) sfx("accent");
-        });
         document.addEventListener("toggle", event => {
-            if (event.target.matches("details.utility-details") && event.target !== studio) sfx(event.target.open ? "open" : "close");
+            if (event.target.matches("details.utility-details") && event.target !== studio.closest('details')) sfx(event.target.open ? "open" : "close");
         }, true);
         // Do not emit a wave when a touch merely starts a vertical scroll.
         document.addEventListener('click',event=>{
-            if(!event.detail||!event.target.closest?.('[data-sound-preview],#sound-btn,.accent-choice'))return;
+            if(!event.detail||!event.target.closest?.('[data-sound-preview],[data-take],#sound-btn,.accent-choice'))return;
             ripple(event.clientX,event.clientY);
         },true);
-
-        /* Звуки и эффекты на клики (делегирование: карточки перерисовываются) */
-        document.addEventListener("click", (event) => {
-            const el = event.target.closest ? event.target.closest("button") : null;
-            if (!el || el.id === "sound-btn") return;
-            if (el.id === "theme-btn") {
-                queueMicrotask(() => sfx("theme"));
-            } else if (el.closest("#days")) {
-                const nd = +el.dataset.d;
-                sfx("day", nd);
-                if (nd !== day) slideCards("day", nd < day ? "prev" : "next");
-            } else if (el.closest("#seg")) {
-                sfx("group");
-                if (+el.dataset.g !== g) slideCards("group");
-            } else if (el.closest("#filters")) {
-                sfx("filter");
-                if (el.dataset.k !== kindFilter) slideCards("filter");
-            }
-        }, true);
 
         function advanceDay(step){
             if(inWinter)return winterView.advance(step);
             day=(day-1+step+6)%6+1;
             slideCards("day",step<0?"prev":"next");
-            sfx("day",day);
+            recordFeedback('day');
             render();
             return true;
         }
@@ -754,7 +683,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
             const next=button.dataset.period==='winter';
             if(next===inWinter)return;
             inWinter=next;storage.setItem(periodKey,periodValue());
-            applyPeriod();render();sfx('filter');
+            applyPeriod();render();recordFeedback('filter');
         };
         document.addEventListener('1a:screenchange',periodTitle);
         applyPeriod();
@@ -780,8 +709,9 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   el.addEventListener('change',()=>{apply();write('pi-'+attr,el.checked?'1':'0')});
  }
  initAccentStudio();
+ $('accent-select').addEventListener('change',()=>sfx('accent'));
  $('premium-theme').value=themeMode;
- $('premium-theme').addEventListener('change',e=>{applyTheme(e.target.value);write('pi-theme',themeMode);sfx('theme')});
+ $('premium-theme').addEventListener('change',e=>{applyTheme(e.target.value);write('pi-theme',themeMode);audio.stopPreview();sfx('theme')});
  $('theme-btn').addEventListener('click',()=>{$('premium-theme').value=themeMode});
 
  const panel=createSmartPanel({subjects:S,kinds:K,workspace,personal,ready:personalReady});
@@ -857,7 +787,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(!pendingBackup||backupBusy)return;const v=pendingBackup,restoreSettings=bc.settings.checked;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.restoreBackup(v.plan);
    lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();
-   if(restoreSettings&&v.settings){const p=v.settings;if([winter.id,"regular"].includes(p.period)){inWinter=p.period===winter.id;write(periodKey,p.period);applyPeriod();}setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);paintSound();}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;contextSound.checked=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;volumeInput.value=audio.audioVolume;volumeLabel.textContent=audio.audioVolume+'%';write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;hapticInput.checked=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;stopAudio();updateAudioGain();}
+   if(restoreSettings&&v.settings){const p=v.settings;if([winter.id,"regular"].includes(p.period)){inWinter=p.period===winter.id;write(periodKey,p.period);applyPeriod();}setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;audio.stopAudio();audio.updateAudioGain();}
    render();resetContext();smart();feedback('restore',bc.choose);document.dispatchEvent(new Event('student-settings-restored'));clearBackup();paintBackup();
    bc.result.textContent=storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные объединены.':'Данные объединены, но часть изменений может быть доступна только в текущем сеансе. Сделайте экспорт.';
    bc.choose.focus({preventScroll:true});

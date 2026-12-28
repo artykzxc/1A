@@ -48,6 +48,7 @@ export function taskReceipt(footer){
         failed(error,reversing){
             const reason=error?.message||'Не удалось сохранить задание';
             show(reversing?'Не удалось отменить. '+reason:reason,null,true);
+            return panel;
         }
     };
 }

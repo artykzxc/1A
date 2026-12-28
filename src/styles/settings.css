@@ -18,24 +18,6 @@ html[data-theme] .utility-details .quick-tools button{min-height:44px;}
 html[data-theme][data-lite] .theme-art{aspect-ratio:3/1;}
 @media(max-width:340px){.theme-gallery-grid{grid-template-columns:1fr;}.theme-art{aspect-ratio:3/1;}.theme-choice strong{font-size:13px;}}
 
-#studio-wave{
-    --division:color-mix(in srgb,var(--accent-text) 12%,transparent);
-    display:block;width:100%;height:48px;margin:10px 0;border:1px solid var(--line);border-radius:10px;
-    background:
-        linear-gradient(90deg,transparent,var(--accent-text),transparent) center / 100% 1px no-repeat,
-        linear-gradient(90deg,transparent calc(50% - .5px),var(--division) calc(50% - .5px) calc(50% + .5px),transparent 0) center / 6.25% 50% repeat-x,
-        radial-gradient(ellipse at center,var(--flow-wash),transparent 80%),var(--field);
-}
-#premium-volume-label,#sound-studio #sonic-profile {color:var(--accent-text)}
-#sound-studio .sound-preview-grid [data-sound-preview=save] {color:var(--live);background:var(--livebg)}
-#sound-studio .sound-preview-grid [data-sound-preview=lesson-start] {color:var(--lecture-marker);background:var(--lecture-fill)}
-#sound-studio .sound-preview-grid [data-sound-preview=lesson-end] {color:var(--seminar-marker);background:var(--seminar-fill)}
-#sound-studio .sound-preview-grid [data-sound-preview=day-end] {color:var(--session-marker);background:var(--session-fill)}
-#studio-stop{min-height:44px;width:100%;margin-top:8px;}
-#studio-mode{min-height:44px;}
-html[data-lite] #studio-wave{display:none;}
-@media(prefers-reduced-motion:reduce){#studio-wave{display:none;}}
-
 /* Theme Studio — useful miniature previews, independent of active accent. */
 html[data-theme] .theme-studio-caption{font-size:12px;line-height:1.5;color:var(--mute);margin:4px 0 12px;}
 html[data-theme] .theme-gallery-grid{grid-template-columns:minmax(0,1fr);gap:10px;}
@@ -118,31 +100,98 @@ html[data-theme] .app-settings details.studio-cover>summary {
     content:"";width:7px;height:7px;flex:none;border-radius:50%;background:currentColor;
 }
 html[data-theme] .app-settings .utility-details :is(input[type=checkbox],input[type=range]) {accent-color:var(--acc)}
-html[data-theme] .app-settings .utility-details>label.studio-level,
-html[data-theme] #sound-studio .studio-mode {
-    display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 var(--space-2);
-    font-weight:650;margin:10px 0 0;
+/* Sound Studio — immediate preferences above a single, local A/B player. */
+html[data-theme] .app-settings .utility-details #sound-studio {margin:0;padding:10px 0}
+#sound-studio label {margin:0}
+#sound-studio .studio-mode,#sound-studio .studio-level,#sound-studio .studio-head {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;
+    min-height:var(--hit);font-weight:650;
 }
-#premium-volume-label {font-variant-numeric:tabular-nums;font-weight:740}
-#premium-volume {grid-column:1/-1;width:100%;height:var(--hit);margin:0;cursor:pointer}
-html[data-theme] .app-settings .utility-details #sound-studio {margin:0;padding:6px 0 0}
-#sound-studio>strong {display:block;font-size:var(--type-body);color:var(--ink);letter-spacing:var(--tracking-item)}
-#sound-studio .smart-sub {font-size:var(--type-meta);line-height:1.45;margin:4px 0}
-#sound-studio #studio-mode {padding-inline:10px;border-radius:var(--r-ctl);font-size:var(--type-body)}
-#sound-studio label:has(#studio-context) {display:flex;align-items:center;gap:var(--space-2);min-height:var(--hit);margin-top:var(--space-2)}
-#sound-studio .sound-preview-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sound-studio .studio-level {grid-template-columns:auto minmax(0,1fr) 3.25em}
+#premium-volume-label {margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:740;color:var(--accent-text)}
+#premium-volume {width:100%;height:var(--hit);min-width:0;margin:0;cursor:pointer}
+#sound-studio .studio-switch,#sound-studio .studio-switch label {
+    display:flex;align-items:center;gap:var(--space-2);min-height:var(--hit);
+}
+#sound-studio .studio-switch label {flex:1}
+#sound-studio input[type=checkbox] {margin:0}
+#sound-studio .smart-sub,#premium-haptic-note {font-size:var(--type-meta);line-height:1.4;color:var(--mute);margin:0}
+#premium-haptic-note:not(:empty),#sound-studio #context-note {display:block;padding-left:28px}
+#sound-studio #context-note {margin-top:-3px}
+#sound-studio .studio-head {
+    border-top:1px solid var(--line);padding-top:12px;margin-top:14px;
+    font-size:var(--type-body);color:var(--ink);letter-spacing:var(--tracking-item);
+}
+html[data-theme] .app-settings #sound-studio select {
+    padding-inline:9px;border-radius:var(--r-ctl);font-size:var(--type-label);
+    min-height:var(--hit);max-width:46vw;cursor:pointer;
+}
+#sound-studio .studio-monitor {
+    margin:10px 0 6px;padding:10px;border:1px solid var(--sky-line);border-radius:var(--r-ctl);
+    background:linear-gradient(125deg,var(--flow-wash),transparent 85%),var(--field);
+}
+.studio-caption {display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:var(--ink)}
+#studio-duration {font-variant-numeric:tabular-nums;color:var(--mute);font-size:var(--type-caption)}
+#studio-wave {
+    display:block;width:100%;height:52px;margin:5px 0 8px;color:var(--accent-text);
+    --division:color-mix(in srgb,currentColor 16%,transparent);
+    background:
+        linear-gradient(var(--division),var(--division)) center / 100% 1px no-repeat,
+        linear-gradient(90deg,transparent calc(50% - .5px),var(--division) calc(50% - .5px) calc(50% + .5px),transparent 0) center / 10% 100% repeat-x;
+}
+#sound-studio :is(.studio-transport,.studio-categories,.sound-preview-grid) {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+}
+#sound-studio .studio-transport {grid-template-columns:1fr 1fr var(--hit)}
+#sound-studio .flow-icon {flex:none;width:18px;height:18px}
+html[data-theme] .app-settings #sound-studio button:not([hidden]) {
+    display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+    background:var(--ui-raised);color:var(--ink);font:inherit;font-size:var(--type-meta);font-weight:650;
+    padding:5px 2px;line-height:1.25;min-height:var(--hit);min-width:0;border:1px solid var(--line);border-radius:10px;
+}
+#sound-studio .studio-transport [aria-pressed=true] .flow-icon {fill:currentColor}
+html[data-theme] .app-settings #sound-studio #studio-haptic:enabled {
+    color:var(--accent-text);background:none;border-color:transparent;padding-inline:6px;
+}
+html[data-theme] .app-settings #sound-studio button:disabled {color:var(--mute);cursor:default;background:transparent}
+html[data-theme] .app-settings #sound-studio .studio-transport [aria-pressed=true] {
+    background:var(--accent-text);color:var(--bg);border-color:transparent;
+}
+#sound-studio #sound-studio-status {min-height:1.4em;text-align:center}
+#sound-studio .studio-categories {margin:6px 0 8px;gap:0;border-bottom:1px solid var(--line)}
+html[data-theme] .app-settings #sound-studio .studio-categories button {
+    position:relative;color:var(--mute);font-size:var(--type-label);background:none;border-color:transparent;
+}
+html[data-theme] .app-settings #sound-studio .studio-categories [aria-pressed=true] {color:var(--accent-text)}
+.studio-categories [aria-pressed=true]::after {
+    content:'';position:absolute;bottom:-2px;inset-inline:8%;height:3px;border-radius:2px;background:currentColor;
+}
 html[data-theme] .app-settings #sound-studio .sound-preview-grid button {
-    display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;
-    font-size:var(--type-caption);line-height:1.2;min-height:60px;padding:7px 2px;
+    flex-direction:column;font-size:var(--type-caption);min-height:56px;
+    color:var(--cue-ink,var(--ink));background:var(--cue-fill,var(--ui-raised));
 }
-#sound-studio .flow-icon {width:18px;height:18px}
-html[data-theme] .app-settings #studio-stop {display:flex;justify-content:center;align-items:center;gap:8px}
-#sound-studio .sound-preview-grid [data-sound-preview]:active {box-shadow:inset 0 0 0 2px currentColor}
-@media(max-width:349px){
-    #sound-studio .sound-preview-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-    html[data-theme] .app-settings #sound-studio .sound-preview-grid button {flex-direction:row;min-height:var(--hit);gap:4px}
-    #sound-studio .sound-preview-grid button:last-child {grid-column:1/-1}
-    #sound-studio .flow-icon {width:15px;height:15px}
+#sound-studio [data-sound-preview=save],#sound-studio [data-sound-preview=done] {--cue-ink:var(--live);--cue-fill:var(--livebg)}
+#sound-studio [data-sound-preview=lesson-start] {--cue-ink:var(--lecture-marker);--cue-fill:var(--lecture-fill)}
+#sound-studio [data-sound-preview=lesson-end] {--cue-ink:var(--seminar-marker);--cue-fill:var(--seminar-fill)}
+#sound-studio [data-sound-preview=day-end] {--cue-ink:var(--session-marker);--cue-fill:var(--session-fill)}
+#studio-events [aria-pressed=true] {box-shadow:inset 0 0 0 1.5px currentColor}
+#sound-studio button:enabled:active {box-shadow:inset 0 0 0 2px currentColor}
+#sound-studio #studio-note {margin-top:8px;text-align:center}
+#sound-studio :is(input,select,button) {scroll-margin-block:10px calc(84px + env(safe-area-inset-bottom))}
+@media(max-height:780px){
+    html[data-theme] .app-settings .utility-details #sound-studio {padding-block:6px}
+    #sound-studio .studio-head {margin-top:8px;padding-top:8px}
+    #sound-studio .studio-monitor {margin:4px 0;padding:6px}
+    #studio-wave {height:36px;margin:3px 0}
+    #sound-studio .studio-categories {margin:2px 0 6px}
+    #sound-studio #studio-note {margin-top:5px}
+    html[data-theme] .app-settings #sound-studio .sound-preview-grid button {min-height:48px;gap:3px}
+}
+@media(max-width:349px) {
+    #sound-studio .studio-head {font-size:var(--type-label);gap:4px}
+    html[data-theme] .app-settings #sound-studio select {padding-inline:5px;font-size:var(--type-meta);max-width:48vw}
+    html[data-theme] .app-settings #sound-studio .studio-categories button {font-size:var(--type-meta)}
+    #sound-studio .flow-icon {width:16px;height:16px}
 }
 @media(min-width:360px){
     html[data-theme] .accent-studio .accent-choice {font-size:var(--type-caption)}

@@ -32,7 +32,7 @@
     "check:backup": "node scripts/check-backup.mjs",
     "check:shell": "node scripts/check-shell.mjs",
     "check:motion": "node scripts/check-motion.mjs",
-    "check:sonic": "node scripts/check-sonic.mjs",
+    "check:sonic": "node scripts/check-sonic.mjs && node scripts/check-sonic-samples.mjs",
     "check:atmosphere": "node scripts/check-atmosphere.mjs",
     "check:performance": "node scripts/check-performance.mjs",
     "check:semester": "node scripts/check-semester.mjs",

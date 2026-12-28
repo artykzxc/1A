@@ -163,24 +163,33 @@ export function createSampleBank({fetcher=globalThis.fetch,base=import.meta.env?
         if(packs.has(key))return null;
         if(pending.has(key))return pending.get(key);
         if((retries.get(key)??0)>Date.now())return null;
-        const promise=Promise.resolve().then(()=>fetcher(`${base.replace(/\/?$/,'/')}sonic/${pack.file}`)).then(response=>{
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),4000);
+        const promise=Promise.resolve().then(()=>fetcher(`${base.replace(/\/?$/,'/')}sonic/${pack.file}`,{signal:controller.signal})).then(response=>{
             if(!response.ok)throw new Error('Unavailable audio pack');
             return response.arrayBuffer();
         }).then(bytes=>{
             const view=new DataView(bytes);
             if(view.byteLength!==44+pack.frames*2||view.getUint32(0)!==0x52494646||view.getUint32(8)!==0x57415645||view.getUint32(12)!==0x666d7420||view.getUint32(36)!==0x64617461||view.getUint32(16,true)!==16||view.getUint16(20,true)!==1||view.getUint16(22,true)!==1||view.getUint32(24,true)!==RATE||view.getUint16(34,true)!==16||view.getUint32(40,true)!==pack.frames*2)throw new Error('Invalid audio pack');
             packs.set(key,view);retries.delete(key);
-        }).catch(()=>{retries.set(key,Date.now()+15000);}).finally(()=>pending.delete(key));
+        }).catch(()=>{retries.set(key,Date.now()+15000);}).finally(()=>{clearTimeout(timeout);pending.delete(key);});
         pending.set(key,promise);return promise;
     }
     function get(ctx,theme,event){
         const key=themeKey(theme),pack=PACKS[key];
         if(!supported(ctx)||!Object.hasOwn(pack.events,event)||!packs.has(key))return null;
         let cache=buffers.get(ctx);if(!cache){cache=new Map();buffers.set(ctx,cache);}
-        const id=key+'/'+event;if(cache.has(id))return cache.get(id);
+        const id=key+'/'+event;
+        if(cache.has(id)){
+            const existing=cache.get(id);cache.delete(id);cache.set(id,existing);
+            return existing;
+        }
         try{
             const [offset,count]=pack.events[event],view=packs.get(key),buffer=ctx.createBuffer(1,count,RATE),channel=buffer.getChannelData(0);
             for(let i=0;i<count;i++)channel[i]=view.getInt16(44+(offset+i)*2,true)/32768;
+            // Keep a full theme plus the last comparison. A playing source
+            // holds its own reference, so eviction cannot interrupt it.
+            if(cache.size>=12)cache.delete(cache.keys().next().value);
             cache.set(id,buffer);return buffer;
         }catch{return null;}
     }
