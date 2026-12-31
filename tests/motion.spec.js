@@ -75,7 +75,7 @@ for(const [width,height,theme] of [[320,568,'almighty'],[360,740,'requiem'],[390
     });
 }
 
-test('reduced motion and low power stop an active expansion without replaying it',async({page})=>{
+test('reduced motion stops an active expansion without replaying it',async({page})=>{
     await watch(page);
     await start(page);
     await page.evaluate(()=>{
@@ -92,17 +92,12 @@ test('reduced motion and low power stop an active expansion without replaying it
     await expect(page.locator('#smart-capture')).toBeFocused();
     await route(page,'tasks');
     await page.tap('[data-status=done]');
-    await route(page,'settings');
-    await page.tap('[data-icon=filters]');
-    await page.selectOption('#fx-quality','lite');
-    await page.emulateMedia({reducedMotion:'no-preference'});
     await route(page,'subjects');
     await page.tap('[data-return-key="notes:A"]');
     await page.tap(close);
     await expect(page.locator('[data-return-key="notes:A"]')).toBeFocused();
     expect(await page.evaluate(()=>window.started)).toEqual([]);
-    await route(page,'settings');
-    await page.selectOption('#fx-quality','balanced');
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await route(page,'schedule');
     await page.tap('#list .card.is-live');
     expect(await page.evaluate(()=>window.started)).toContain('expand');

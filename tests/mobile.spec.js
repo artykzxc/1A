@@ -295,14 +295,16 @@ test.describe('Academic Flow',()=>{
             await page.locator('.ad-refine').tap();
             await checkWidth(page);
             await route(page,'settings');
-            for(const section of ['theme','filters','soft','widgets','backup']){
+            for(const section of ['theme','soft','widgets','backup']){
                 await page.locator('[data-icon='+section+']').tap();
                 await checkWidth(page);
             }
             await page.locator('[data-theme-choice=requiem]').tap();
             await expect(page.locator('html')).toHaveAttribute('data-theme','requiem');
-            await page.locator('#premium-lite').check();
-            await expect(page.locator('html')).toHaveAttribute('data-lite','');
+            await expect(page.locator('html')).toHaveAttribute('data-fx-quality','cinematic');
+            await expect(page.locator('html')).toHaveAttribute('data-compact','');
+            await expect(page.locator('html[data-lite]')).toHaveCount(0);
+            await expect(page.locator('.app-settings [data-icon=filters]')).toHaveCount(0);
             await page.locator('#theme-btn').tap();
             await expect(page.locator('html')).toHaveAttribute('data-theme','transcendence');
             await page.locator('#sound-btn').tap();

@@ -111,21 +111,31 @@ test('editors, nested readers and keyboard return to the original field without 
     await expect(canvas(page)).toBeVisible();
 });
 
-test('quality, reduced motion, idle and background respect the saved preference',async({page})=>{
+test('fixed experience, legacy preferences, reduced motion, idle and background',async({page})=>{
     await monitor(page);
+    await page.addInitScript(()=>{
+        if(sessionStorage.getItem('legacy-ui-seeded'))return;
+        sessionStorage.setItem('legacy-ui-seeded','1');
+        localStorage.setItem('1a:pi-fx-quality','lite');
+        localStorage.setItem('1a:pi-lite','1');
+        localStorage.setItem('1a:pi-compact','0');
+    });
     await start(page,'transcendence');
     await route(page,'settings');
-    await page.tap('[data-icon=filters]');
-    const select=page.locator('#fx-quality');
-    for(const [value,expected] of [['lite','minimal'],['essential','essential'],['balanced','balanced'],['cinematic','immersive']]){
-        await select.selectOption(value);
-        await level(page,expected);
-        if(['lite','essential'].includes(value))await expect(canvas(page)).toBeHidden();
-        else await expect(canvas(page)).toBeVisible();
-    }
-    await page.check('#premium-lite');
-    await level(page,'minimal');
-    await page.uncheck('#premium-lite');
+    const fixedPreferences=async()=>{
+        await expect(root(page)).toHaveAttribute('data-fx-quality','cinematic');
+        await expect(root(page)).toHaveAttribute('data-compact','');
+        await expect(page.locator('html[data-lite]')).toHaveCount(0);
+        await expect(page.locator('.app-settings [data-icon=filters],#fx-quality,#premium-lite,#premium-compact')).toHaveCount(0);
+        expect(await page.evaluate(()=>[
+            localStorage.getItem('1a:pi-fx-quality'),
+            localStorage.getItem('1a:pi-lite'),
+            localStorage.getItem('1a:pi-compact')
+        ])).toEqual(['cinematic','0','1']);
+    };
+    await fixedPreferences();
+    await level(page,'immersive');
+    await expect(canvas(page)).toBeVisible();
     await page.emulateMedia({reducedMotion:'reduce'});
     await level(page,'minimal');
     await expect(canvas(page)).toBeHidden();
@@ -142,7 +152,7 @@ test('quality, reduced motion, idle and background respect the saved preference'
     expect(await paints(page)).toBe(paused);
     await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
     await expect(canvas(page)).toBeVisible();
-    await expect(select).toHaveValue('cinematic');
+    await fixedPreferences();
     const resumed=await paints(page);
     await page.waitForTimeout(330);
     expect(await paints(page)).toBe(resumed);
@@ -153,7 +163,7 @@ test('quality, reduced motion, idle and background respect the saved preference'
     await page.waitForTimeout(430);
     expect(await paints(page)).toBe(idle);
     await page.reload();
-    await expect(select).toHaveValue('cinematic');
+    await fixedPreferences();
     await expect(page.locator('.st-course').first()).toBeVisible();
 });
 

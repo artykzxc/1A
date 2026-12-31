@@ -19,7 +19,7 @@ import {setAcademicEnvironment} from './engines/atmosphere.js';
 import { lightTarget } from './engines/lighting.js';
 import { createFeedback } from './engines/feedback.js';
 import { observeContext, contextualFeedback, resetContext } from './engines/contextual.js';
-import { motionOff, quality, setQuality, curTheme, onMotionChange, lowFX, focusActive } from './engines/performance.js';
+import { motionOff, quality, curTheme, onMotionChange, lowFX, focusActive } from './engines/performance.js';
 import { ripple } from './engines/effects.js';
 import { initMotion, slideCards, playCards, recordMotion, moveContent } from './engines/motion.js';
 import { initDaySwipe } from './ui/day-swipe.js';
@@ -703,11 +703,10 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
  personal.subscribe(paintPersonalStatus);paintPersonalStatus();
  const read = key => {try{return storage.getItem(key)}catch(_){return null}};
  const write = (key,val) => {try{storage.setItem(key,val);return true}catch(_){return false}};
- for(const [id,attr] of [['premium-lite','lite'],['premium-compact','compact']]) {
-  const el=$(id); el.checked=read('pi-'+attr)==='1';
-  const apply=()=>document.documentElement.toggleAttribute('data-'+attr,el.checked); apply();
-  el.addEventListener('change',()=>{apply();write('pi-'+attr,el.checked?'1':'0')});
- }
+ document.documentElement.removeAttribute('data-lite');
+ document.documentElement.setAttribute('data-compact','');
+ write('pi-lite','0');
+ write('pi-compact','1');
  initAccentStudio();
  $('accent-select').addEventListener('change',()=>sfx('accent'));
  $('premium-theme').value=themeMode;
@@ -755,7 +754,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(backupBusy)return;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.refresh();
    if(personal.status==='recovery'&&!confirm('Хранилище требует восстановления. Экспорт содержит только доступные записи. Продолжить?'))return;
-   const date=new Date(),snapshot=await personal.snapshot(),data={version:backupVersion(snapshot),semester:activeSemester.id,createdAt:date.toISOString(),settings:{period:periodValue(),fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:$('premium-lite').checked,compact:$('premium-compact').checked},notes:lessonNotes,attendance:attendedLessons,personal:snapshot};
+   const date=new Date(),snapshot=await personal.snapshot(),data={version:backupVersion(snapshot),semester:activeSemester.id,createdAt:date.toISOString(),settings:{period:periodValue(),fxQuality:quality(),accents:exportAccents(),group:String(g),theme:themeMode,sound:audio.soundMode,contextSound:audio.contextualEnabled,volume:audio.audioVolume,haptics:audio.hapticsEnabled,lite:false,compact:true},notes:lessonNotes,attendance:attendedLessons,personal:snapshot};
    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});if(blob.size>MAX_BACKUP_BYTES)throw Error('Копия превышает допустимый размер импорта');
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=backupFilename(date);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    write('pi-backup-request',date.toISOString());paintBackup();bc.result.textContent='Запрошено скачивание ('+formatBackupBytes(blob.size)+'). Проверьте файл в загрузках и храните его отдельно.';
@@ -788,7 +787,7 @@ import { S, T, K, DN, DS, E, academic } from "./data/schedule.js";
   if(!pendingBackup||backupBusy)return;const v=pendingBackup,restoreSettings=bc.settings.checked;setBackupBusy(true);bc.error.textContent='';bc.result.textContent='';
   try{await personalReady;await personal.restoreBackup(v.plan);
    lessonNotes={...lessonNotes,...v.notes};attendedLessons={...attendedLessons,...v.attendance};saveNotes();saveAttended();
-   if(restoreSettings&&v.settings){const p=v.settings;if([winter.id,"regular"].includes(p.period)){inWinter=p.period===winter.id;write(periodKey,p.period);applyPeriod();}setQuality(p.fxQuality);restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;write('pi-haptics',p.haptics?'1':'0');}for(const k of ['lite','compact'])if(typeof p[k]==='boolean'){$('premium-'+k).checked=p[k];document.documentElement.toggleAttribute('data-'+k,p[k]);write('pi-'+k,p[k]?'1':'0');}$('premium-theme').value=themeMode;audio.stopAudio();audio.updateAudioGain();}
+   if(restoreSettings&&v.settings){const p=v.settings;if([winter.id,"regular"].includes(p.period)){inWinter=p.period===winter.id;write(periodKey,p.period);applyPeriod();}restoreAccents(p.accents);if(['1','2'].includes(p.group)){g=Number(p.group);write('pi-group',p.group);}if(typeof p.theme==='string'){applyTheme(p.theme);write('pi-theme',themeMode);}if(SND_MODES.includes(p.sound)){audio.soundMode=p.sound;write(SND_KEY,audio.soundMode);}if(typeof p.contextSound==='boolean'){audio.contextualEnabled=p.contextSound;write('pi-context-audio',p.contextSound?'1':'0');}if(typeof p.volume==='number'&&Number.isFinite(p.volume)&&p.volume>=0&&p.volume<=100){audio.audioVolume=p.volume;write('pi-audio-volume',String(audio.audioVolume));}if(typeof p.haptics==='boolean'){audio.hapticsEnabled=p.haptics;write('pi-haptics',p.haptics?'1':'0');}$('premium-theme').value=themeMode;audio.stopAudio();audio.updateAudioGain();}
    render();resetContext();smart();feedback('restore',bc.choose);document.dispatchEvent(new Event('student-settings-restored'));clearBackup();paintBackup();
    bc.result.textContent=storage.persistent&&!['memory','recovery'].includes(personal.status)?'Данные объединены.':'Данные объединены, но часть изменений может быть доступна только в текущем сеансе. Сделайте экспорт.';
    bc.choose.focus({preventScroll:true});

@@ -1,20 +1,18 @@
 import {storage} from '../core/storage.js';
 import {motionDisabled} from '../core/motion-policy.js';
 import {clearThemeVeil} from './theme.js';
-import {qualityModes,immersionLevel,createFrameGuard} from '../core/immersion.js';
+import {immersionLevel,createFrameGuard} from '../core/immersion.js';
 
 const root=document.documentElement;
 const query=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const listeners=new Set(),environmentListeners=new Set();
 const guard=createFrameGuard();
-const select=document.getElementById('fx-quality');
-const hint=document.getElementById('fx-description');
-const saved=storage.getItem('pi-fx-quality');
-root.dataset.fxQuality=qualityModes.includes(saved)?saved:'auto';
+root.dataset.fxQuality='cinematic';
+storage.setItem('pi-fx-quality','cinematic');
 let suspended=false,environment;
 
 export function curTheme(){return root.dataset.theme||'almighty';}
-export function quality(){return root.dataset.fxQuality||'auto';}
+export function quality(){return 'cinematic';}
 export function constrainedDevice(){return (navigator.hardwareConcurrency||4)<=4||(navigator.deviceMemory||8)<=4;}
 export function motionOff(){
     return motionDisabled({hidden:suspended||document.hidden,lite:root.hasAttribute('data-lite'),reduced:query?.matches,quality:quality()});
@@ -23,18 +21,6 @@ export function fxOff(){return !environment.decorative||motionOff();}
 export function focusActive(){return environment.focus;}
 export function lowFX(){return environment.level!=='immersive';}
 export function particleBudget(){return fxOff()?0:lowFX()?12:quality()==='cinematic'?30:24;}
-export function setQuality(value){
-    if(!qualityModes.includes(value))return false;
-    root.dataset.fxQuality=value;
-    if(select)select.value=value;
-    storage.setItem('pi-fx-quality',value);
-    return true;
-}
-if(select){
-    select.value=quality();
-    select.addEventListener('change',()=>setQuality(select.value));
-}
-
 export function onMotionChange(fn){listeners.add(fn);fn();return ()=>listeners.delete(fn);}
 // A sheet, a slow transition or a keyboard must not reset Motion's active
 // gestures, change stored preferences or interrupt the Sonic mixer.
@@ -44,12 +30,6 @@ export function onEnvironmentChange(fn){
     return ()=>environmentListeners.delete(fn);
 }
 
-const descriptions={
-    minimal:'Минимум · без движения и фоновых эффектов.',
-    essential:'Основное · статичный пейзаж и переходы интерфейса.',
-    balanced:'Баланс · мягкий свет и немного частиц.',
-    immersive:'Погружение · объёмный свет и детальные пейзажи.'
-};
 function inFocus(){
     const el=document.activeElement;
     if(root.dataset.screen==='tasks'&&document.querySelector('.ad-photo-grid'))return true;
@@ -64,12 +44,6 @@ function refresh(){
     const options={quality:preference,off:motionOff(),compact:innerWidth<360||innerHeight<620,constrained:constrainedDevice()};
     const wanted=immersionLevel(options);
     const level=immersionLevel({...options,ceiling:guard.ceiling});
-    if(hint&&!paused){
-        const text=root.hasAttribute('data-lite')?'Экономия энергии · движение и фоновые эффекты отключены.':
-            query?.matches?'В системе включено уменьшение движения.':
-            wanted!==level?'Для плавности временно снижена детализация. '+descriptions[level]:descriptions[level];
-        if(hint.textContent!==text)hint.textContent=text;
-    }
     const last=environment;
     if(last&&last.theme===theme&&last.level===level&&last.focus===focus&&last.paused===paused&&last.preference===preference)return;
     const decorative=!focus&&(level==='immersive'||level==='balanced');

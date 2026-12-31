@@ -158,9 +158,20 @@ test('consultation → preparation → deadline → offline recovery → v9 in a
     const fresh=await browser.newPage({timezoneId:'Asia/Bishkek',hasTouch:true});
     try{
         await open(fresh);await route(fresh,'settings');await fresh.tap('[data-icon=backup]');
-        await importCopy(fresh,copy,true);await importCopy(fresh,copy);
+        const legacyCopy={
+            ...copy,
+            settings:{...copy.settings,fxQuality:'lite',lite:true,compact:false}
+        };
+        await importCopy(fresh,legacyCopy,true);
+        await expect(fresh.locator('html')).toHaveAttribute('data-fx-quality','cinematic');
+        await expect(fresh.locator('html')).toHaveAttribute('data-compact','');
+        await expect(fresh.locator('html[data-lite]')).toHaveCount(0);
+        await importCopy(fresh,copy);
         const result=await backup(fresh);
         expect(result.personal).toEqual(copy.personal);
+        expect(result.settings).toMatchObject({
+            fxQuality:'cinematic',lite:false,compact:true
+        });
         await route(fresh,'schedule');await expect(fresh.locator('#winter-controls')).toBeVisible();
         await day(fresh,"2027-01-27");await fresh.tap('.ws-card.exam .ws-primary');
         await fresh.tap('.ws-workspace .ac-continue');
